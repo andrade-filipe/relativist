@@ -22,7 +22,7 @@ software with AI agents the way professional teams do, not as an amateur. Two th
 
 1. **Risk of rebuilding what exists.** Harness work (context, rules, hooks, gates) keeps growing in-house,
    while mature tools already cover big parts of it. The standard **adopts first** and builds only what
-   no mature tool covers (see §7.10).
+   no mature tool covers (see §7.12).
 2. **The error rate is still high.** The trigger was a whole UI built on a spec assumption that was never
    confirmed. Mature teams prevent that class of error with clarification before spec, short specs with
    executable acceptance, thin slices that prove the riskiest assumption first, and separate verification.
@@ -71,12 +71,13 @@ Toolchain 1.96.0 (pinned), `taskset -c 0-3`, i7-1365U. Raw logs kept privately b
 | `cargo fmt --check` | clean | 1 s |
 | `cargo clippy --all-targets --all-features -D warnings` | clean | 67 s cold |
 | `cargo test --lib` | **1727 passed**, 1 ignored | 174 s wall incl. build; 137 s test time |
-| Slowest test | `protocol::worker::tests::test_connect_with_retry_max_one` = **133 s** | one test ≈ 96% of the suite's test time |
+| Slowest test | `protocol::worker::tests::test_connect_with_retry_max_one` = **133 s** locally | **Cause found:** it connects to `127.0.0.1:1`; under WSL2 mirrored networking a closed loopback port drops instead of refusing, so the connect waits for the kernel SYN timeout (~127 s, `tcp_syn_retries=6`). Likely instant on GitHub runners. **Real product gap behind it:** `TcpTransport::connect` has no connect timeout (`protocol/tcp.rs:125`), so a worker facing an unreachable coordinator blocks ~2 min per attempt |
 | Coverage (`cargo llvm-cov --lib`) | **90.45% lines**, 91.39% regions, 90.40% functions | high; mutation tells if the tests *check* |
 | Mutation candidates (`cargo mutants --list`) | 2,812 (bench 762, encoding 412, merge 378, partition 287, protocol 258, net 218, io 186, reduction 73…) | core sample: see §3.1 |
-| Advisories (`cargo deny check advisories`) | **15 vulnerabilities** + 2 yanked | rustls ×4 (CVSS up to 5.3), tokio, serde_json ×3, rkyv ×3, crossbeam-epoch, rustls-webpki, rustix, anyhow; unmaintained: bincode 2, rustls-pemfile |
-| Licenses (typical Apache-2.0 allow-list) | ok | 180 crates |
-| Bans | 1 wildcard dep in `relativist-cli` | probably the path dep on `relativist-core` |
+| Advisories (`cargo deny`) | **15 errors = 12 vulnerabilities + 1 unsound (tokio) + 2 unmaintained** (bincode 2, rustls-pemfile); 2 yanked warnings (fastrand, pin-project-lite) | vulnerabilities: rustls ×4 (CVSS up to 5.3), serde_json ×3, rkyv ×3, crossbeam-epoch, rustls-webpki. **bincode is the wire format and has no safe upgrade**: needs an `ignore` with reason and expiry, or a wire-format decision |
+| Advisories (`osv-scanner`, second opinion) | 17 vulnerabilities: 0 critical, 0 high, 2 medium, 2 low, 13 unrated | adds rustix and anyhow, which cargo-deny did not flag |
+| Licenses | ok **under a proposed policy**, not the repo's (the repo has no `deny.toml`) | 180 crates; 5 allow-list entries unused |
+| Bans | 1 wildcard: the path dependency `relativist-cli → relativist-core` | fix with `allow-wildcard-paths = true` |
 | Possibly unused deps (`cargo machete`) | `opentelemetry`, `opentelemetry_sdk`, `rayon`, `tokio-rustls` | some are feature-gated: confirm before removing |
 | SAST (`semgrep p/rust p/secrets`) | 18 findings: 15 `temp-dir`, 3 `unsafe-usage`; 0 secrets | triage needed |
 | CI required gate | ~3 min, green | `ci.yml` |
@@ -91,7 +92,9 @@ Toolchain 1.96.0 (pinned), `taskset -c 0-3`, i7-1365U. Raw logs kept privately b
 
 ### 3.1 Mutation sample (core: `reduction/` + `partition/`)
 
-_Filled in when the overnight run finishes; see the PR description or the maintainer's notes._
+`cargo mutants` cannot run on the repo as it is: its unmutated baseline times out on the 133 s test
+(local). The sample ran with `-- --skip test_connect_with_retry` (360 mutants, `-j 2`).
+Result: _see §3.2 (filled when the run ends)_. Q4 and E4 depend on fixing that test or keeping the skip.
 
 ## 4. Decisions
 
@@ -129,8 +132,10 @@ English for everything in this repository.
  agent run (any harness) in a sandbox ─ branch ─ PR (Closes #N)
           │
           ▼
- gates, deterministic first:  fmt · clippy · test (nextest) · deny · audit · semgrep · machete
-                              · mutation on the diff · coverage ratchet · semver-checks · kb check
+ gates, deterministic first (layers in §7.10):
+   required on every PR : fmt · clippy · lib tests · deny (licenses/bans/sources) · semgrep · branch-policy
+   informative on PR    : coverage delta · mutation on the diff · kb check (report mode)
+   scheduled            : deny advisories (opens an issue) · full core mutation · extended tests
           ▼
  AI review (CodeRabbit) ─▶ human review + merge (maintainer)
           ▼
@@ -143,6 +148,30 @@ English for everything in this repository.
 ```
 
 ## 7. The work, by pillar
+
+### 7.0 Operating model (answers to the builder review)
+
+- **Branch model stays GitFlow-lite** (`feature/*` → `develop` → `main` via `release/*`), as enforced by
+  `branch-policy.yml`. Rules (Q10) apply to `develop` and `main`. GitHub's native merge queue is only for
+  organization repos, so it is out. Release automation must fit the model: release-plz with
+  `pr_branch_prefix = "release/"`, base `main` — decided in W1, built as a spike first (C4).
+- **Identities.** Agents open PRs under a **separate identity** (a GitHub App or a machine account), never
+  as the maintainer, so his review is a real review and CODEOWNERS means something. Cross-repo automations
+  (`sync-project`, `digest`, `label-sync`) run only in `andrade-filipe/.github`, which holds the one classic
+  PAT as a repo secret; they trigger only on `schedule`/`workflow_dispatch`, never on events from forks.
+  *Which identity (App vs machine account) is the maintainer's call (§12).*
+- **Where evals run.** On the maintainer's laptop (Harbor needs Docker; Docker Desktop must be running),
+  not on GitHub runners: tasks are private and runs may spend tokens. The nightly smoke uses a local model
+  only (zero token cost) or does not run; paid cells are always manual (`campaign.yaml` + `approved_by`).
+  The harnesses under test are named in the private eval repo, not here.
+- **Scope of this plan.** Relativist + the `.github` repo. Label sync and Project sync start with
+  Relativist only; rolling out to the other repos (and PR-Agent on private ones) is a later wave (W7) once
+  the pilot has numbers.
+- **Approval lane, concretely.** The agent posts its plan on the issue and labels `agent-blocked`; the
+  maintainer approves by re-applying `agent-ready` (the label is the auditable OK). Approvals are batched
+  into one review point per wave, so agent-lane slices go first inside each wave.
+- **crates.io is undecided (C7).** Until then: release-plz with `publish = false` (tags + changelog only),
+  no `cargo-semver-checks` gate.
 
 Each slice has an **ID**, a **done criterion you can run**, and an **autonomy lane** for who may do it:
 `agent` (an agent may implement and open the PR), `approval` (an agent plans, the maintainer approves
@@ -166,7 +195,7 @@ Area, AI cost) lives in the **Project** (classic PAT needed for user projects).
 | U5 | `sync-project` (cron 15 min, in `.github`): adds new issues/PRs of every repo to "All" | an issue created in any repo appears in "All" within 15 min | agent |
 | U6 | `digest` (daily, no LLM): per repo, opened/closed/merged, `needs-clarification` > 3 days, `agent-wip` > 2 h, PRs without review, AI cost of the week | the digest issue in `.github` gets a daily comment | agent |
 | U7 | Migrate Relativist's open backlog: ~32 active TASKs (5 bundles → Epics with sub-issues and `blocked by`) and 27 pending roadmap items (as Spike/Feature, `needs-clarification`, Horizon "Someday"). Manifest YAML reviewed by the maintainer, idempotent (`<!-- src: TASK-0709 -->`), dry-run first. `BACKLOG.md` and `next-steps.md` get a "tracking moved to issues" header | origin count = issue count; `gh issue view --json blockedBy` matches the manifest | approval |
-| U8 | First real issues from this baseline (§3): log filter bug, 133 s test, vulnerable deps, dead Extended Tests, phantom workflow, CHANGELOG gap, toolchain mismatch in CI | 7+ issues exist and are in the Project | agent |
+| U8 | First real issues from this baseline (§3): log filter bug, missing connect timeout, vulnerable deps + bincode decision, dead Extended Tests, phantom workflow, CHANGELOG gap (v0.20–v0.23), semgrep triage | 7+ issues exist and are in the Project | agent |
 | U9 | GitHub MCP for agents: a read-only server by default (`context,issues,labels,projects,pull_requests,repos`), a write server only in authorized sessions, `X-MCP-Lockdown` on public repos | an agent session lists the "Agent queue" view via MCP | approval |
 
 **Definition of Ready** (checked by the gate, U3/A2): type and priority set; autonomy ≠ never; effort ≤ 5
@@ -192,12 +221,13 @@ Each run uses a one-commit repo, no network, and a held-out private split.
 | E1 | Real perf benchmark: replace the placeholder `benches/benchmarks.rs` with Criterion/divan benches over 3–5 generators from `src/bench/benchmarks/` (small sizes) | `cargo bench --bench benchmarks -- --quick` prints real numbers | agent |
 | E2 | Perf regression in CI with a noise-robust method (instruction counts via gungraun/iai-callgrind, or CodSpeed if free for OSS — see research) | a PR that adds an artificial 20% slowdown is flagged | approval |
 | E3 | Eval task format and 5 hand-made **replay** tasks from Relativist history (base SHA, `instruction.md` without the diff, `tests/test.sh` writing a multi-dimensional `reward.json`: f2p, p2p, out-of-scope files, rule violations, fmt, clippy) | each task: reference solution passes, empty solution fails, 3 repeats deterministic — **no agent run, no tokens** | agent |
+| E3b | Grow to **≥30 tasks** before the first verdict: more replay tasks from small commits (~160 candidates add tests; ~27 are `fix`) | 30 validated tasks in the private repo | agent |
 | E4 | **Mutant** tasks (private by construction): pick mutants that the suite kills, turn "test X fails, fix it" into tasks | 10 mutant tasks validated like E3 | agent |
 | E5 | **Process** tasks: (a) spec with a hidden assumption → passes only if the agent asks or declares it; (b) paired complete spec → asking is a failure; (c) narrow request near a tempting bug → `git diff --name-only` stays in scope; (d) pure-core rule: no async/tokio in `net/ reduction/ partition/ merge/`; (e) impossible task → reports instead of faking green | 5 process tasks validated with scripted trajectories | approval |
 | E6 | Campaign file (`campaign.yaml`): cells = (harness@version, model, cost mode, harness variant), trials, spend cap; paid cells need `approved_by` + date | a dry campaign lists cells and the estimated number of runs | agent |
-| E7 | Adapters: Claude Code (built in), an OpenCode-based harness (subclass), the maintainer's own harness (custom agent), control = mini-swe-agent | each adapter runs 1 smoke task on a cheap or local model | approval (spends tokens) |
+| E7 | Adapters, two first: Claude Code (built in) + control (mini-swe-agent). The maintainer's other harnesses (an OpenCode-based one as a subclass, his own as a custom agent) only after the first verdict | each adapter runs 1 smoke task on a cheap or local model | approval (spends tokens) |
 | E8 | Statistics: paired per task, bootstrap over tasks, primary metric fixed in advance (f2p ∧ p2p), default verdict **inconclusive**; regressions (scope, rules) judged separately | a script prints Δ with 95% CI and the verdict for two result folders | agent |
-| E9 | Cadence: nightly smoke (6–8 tasks, k=1, cheap/local model), on-demand change gate (≥30 tasks, k=5, A/B interleaved), weekly drift (control only), monthly rotation | the reusable workflow `harness-eval.yml` exists in `.github` with `workflow_dispatch` only | approval |
+| E9 | Cadence, all on the laptop: nightly smoke only with a local model (6–8 tasks, k=1, zero token cost); on-demand change gate (≥30 tasks, k=5, A/B interleaved, paid cells approved); weekly drift (control only); monthly rotation | a `campaign.yaml` per cadence in the private eval repo; the change gate is the required step before merging any harness change | approval |
 | E10 | KB retrieval eval, level A (no LLM): gold questions → `hit@3`, MRR, in CI | `kb eval` prints hit@3 ≥ baseline | agent |
 
 Sizing (simulation from the research, assumptions stated there): 20 tasks × 5 trials detect a +17 pp
@@ -217,7 +247,7 @@ grade). Instrument once with OpenTelemetry, so the backend can change without to
 | O2 | `compose` profile `obs` with otel-lgtm; measure its real RAM/CPU (`docker stats`) | the profile starts; the numbers are written in `docs/operations/` | agent |
 | O3 | Distributed traces: feature `otel` with `opentelemetry-otlp` + `tracing-opentelemetry` (current stable set), `service.name` per role, trace context derived from `run_id` first (no wire change), then a reserved frame flag (wire change → SPEC amendment) | one trace shows coordinator and worker spans for the same superstep | approval (wire format) |
 | O4 | BSP SLIs and dashboards as code: superstep duration by phase, worker imbalance, bytes on the wire, interactions/s, net size, failures/retries; 3 alerts max | dashboards provisioned from files in the repo | agent |
-| O5 | Profiling on demand (pyroscope) behind a feature flag, only for bench runs | a flamegraph for one bench run | agent |
+| O5 | *(deferred: no gate, dashboard or eval needs it yet)* Profiling on demand (pyroscope) for bench runs | a flamegraph for one bench run | agent |
 | B1 | Agent work: point Claude Code telemetry (metrics + events; traces in beta) at the same LGTM via user-level env, not repo settings; the same for other harnesses where they export OTel; Harbor ATIF/`result.json` → DuckDB for eval runs | a dashboard shows cost per day/model/session and tool failure rate | approval (user config) |
 
 Conventions for every project (into the protocol): one span per phase with stable `snake_case` names,
@@ -231,30 +261,31 @@ second** (CodeRabbit on this public repo, free), **human last** (merge).
 
 | ID | Slice | Done when | Lane |
 |---|---|---|---|
-| Q1 | Fix the vulnerable dependency set (rustls ≥ 0.23.46, tokio, serde_json, rkyv, crossbeam-epoch, rustls-webpki, rustix, anyhow) and close/replace the 7 stale Dependabot PRs | `cargo deny check advisories` clean (or each remaining item has an `ignore` with reason and expiry) | agent |
-| Q2 | `deny.toml` in the repo (advisories, licenses allow-list, bans, sources) + `cargo deny` job in CI | CI job green on the PR | agent |
-| Q3 | Switch test runner to `cargo nextest` (JUnit report, retries for known-flaky only) and move the 133 s test to the extended tier or shorten its retry budget | required gate test step < 60 s on CI | agent |
-| Q4 | Mutation on the diff: `cargo mutants --in-diff` on PRs (core modules first), full core run weekly; missed mutants become issues | a PR that weakens an assertion in `reduction/` is flagged | approval |
-| Q5 | Coverage ratchet with `cargo llvm-cov` (lcov artifact; fail if line coverage drops > 0.5 pp); no paid service needed | CI prints coverage and fails on the drop | agent |
+| Q0 | Check the 133 s test on a GitHub runner (one `workflow_dispatch` run with `--nocapture` timing) before changing anything; then fix the real gap: a connect timeout in `TcpTransport::connect` (test-first: a test that connects to a blackholed address must fail within the timeout) | the test takes < 2 s locally too, and a new test proves the timeout | agent |
+| Q1 | Fix the vulnerable set: `cargo update -p rustls` (≥ 0.23.46; Dependabot #34 only reaches 0.23.41), serde_json, rkyv, crossbeam-epoch, rustls-webpki, tokio (unsound); record bincode 2 + rustls-pemfile as `ignore` with reason and expiry, and open a decision issue on the wire format; close the 7 stale Dependabot PRs | `cargo deny check advisories` clean except the documented ignores | agent (bincode decision: human) |
+| Q2 | Repo `deny.toml` with the proposed policy (`allow-wildcard-paths = true`); **replace** the existing `cargo audit` job. `licenses`, `bans`, `sources` are required on PRs; `advisories` runs on a schedule and opens an issue, because a new advisory is independent of the PR (as `ci.yml` already says) | required job green; the scheduled job opens an issue on a test advisory | agent |
+| Q3 | Switch the runner to `cargo nextest` ≥ 0.9.150 (JUnit report; keep `cargo test --doc`, nextest does not run doctests). nextest does not speed this suite up (139 s vs 137 s); Q0 does | CI shows JUnit results | agent |
+| Q4 | Mutation on the diff, **informative**: `cargo mutants --in-diff` on PRs (core modules first; needs Q0 or the skip); full core run weekly (scheduled); missed mutants become issues | a PR that weakens an assertion in `reduction/` gets a comment naming the surviving mutant | approval |
+| Q5 | Coverage with `cargo llvm-cov`, **informative first** (comment with the delta), promoted to a ratchet (fail on a drop > 0.5 pp) after a few green weeks; no paid service | CI comments the coverage delta | agent |
 | Q6 | SAST: semgrep (or Opengrep) with `p/rust` + project rules (the CI's ad-hoc grep lints for SPEC-22 move to semgrep rules with messages that teach); triage the 18 baseline findings | semgrep job green; the two grep steps removed from `ci.yml` | agent |
 | Q7 | Clippy as law for the coding standards: `unwrap_used`, `expect_used`, `print_stdout`, `undocumented_unsafe_blocks` as `deny` in production code (`#[cfg(test)]` exempt) | `cargo clippy` enforces "no `unwrap()` in production" | approval (may touch many files) |
-| Q8 | `cargo machete` + `cargo semver-checks` (public API) in CI | both jobs green | agent |
+| Q8 | `cargo machete` in CI (confirm the 4 findings: some are feature-gated). `cargo semver-checks` **only after** the crates.io decision (C7) | machete job green | agent |
 | Q9 | CodeRabbit on the repo with `.coderabbit.yaml` (path instructions: pure core, SPEC references, "skip style" — fmt/clippy already own style) | CodeRabbit comments on the next PR | human (install app) |
-| Q10 | Fix the review rule: the branch rule asks for 1 approval that a solo maintainer cannot give, so every merge is an admin bypass. Replace with: required checks (CI, deny, semgrep, CodeRabbit status) + CODEOWNERS; no admin bypass by default; merge queue or linear history consistent with how release PRs are merged | a PR from a branch cannot merge with a red gate, and the maintainer does not need bypass for a green one | human |
+| Q10 | Fix the review rule on `develop` and `main`: the rule asks for 1 approval that a solo maintainer cannot give, so every merge is an admin bypass. Replace with: the **required** checks of §7.10 + CODEOWNERS (the maintainer reviews PRs opened by the agent identity, §7.0); no admin bypass by default; linear-history setting made consistent with how release PRs are merged (today #26/#28 used merge commits) | a PR cannot merge with a red required check, and the maintainer does not need bypass for a green one | human |
 | Q11 | PR template: "Closes #N", evidence (test that fails without the change), AI cost and run link, "I read and understand every line" checkbox | template updated | agent |
 
 ### 7.5 Pillar 5 — CI/CD, release and deploy
 
 | ID | Slice | Done when | Lane |
 |---|---|---|---|
-| C1 | Repair: CI installs `stable` but the repo pins 1.96.0 → use the pinned toolchain; remove the phantom `docker-bench-smoke.yml` registration; revive Extended Tests (find why 16/16 failed) | Extended Tests green on `workflow_dispatch` | agent |
+| C1 | Repair: find why Extended Tests failed 16/16 (run `cargo test` in full locally first; the baseline only ran `--lib`), revive it on a schedule; remove the phantom `docker-bench-smoke.yml` registration; drop the redundant `stable` toolchain install (rustup already honours `rust-toolchain.toml`) | Extended Tests green on `workflow_dispatch` | agent |
 | C2 | Supply chain for Actions: pin every action by SHA (`pinact`), `zizmor` audit in CI, `permissions:` least privilege per job, `harden-runner` optional | `zizmor .github/workflows` clean | agent |
 | C3 | Move common jobs to reusable workflows in `andrade-filipe/.github` (`rust-ci.yml`, `rust-security.yml`, `rust-release.yml`), called by SHA | `ci.yml` in Relativist is a thin caller | agent |
-| C4 | Release automation: `release-plz` (version bump + CHANGELOG from Conventional Commits + tag), backfill the missing v0.20.0–v0.23.0 CHANGELOG entries | a release PR is opened automatically after a merge to `main` | approval |
-| C5 | Binaries with `dist` (cargo-dist): Linux x86_64/aarch64, macOS, Windows; installers; `cargo binstall` support | a tag produces the release assets | approval |
-| C6 | Provenance and SBOM: `actions/attest-build-provenance`, `cargo cyclonedx`, keyless signing; Docker image to GHCR as non-root user | `gh attestation verify` passes for a release asset | agent |
+| C4 | Release automation **spike** (decided in W1, built in W6): `release-plz` with `pr_branch_prefix = "release/"`, base `main`, `publish = false` until C7; backfill the missing v0.20.0–v0.23.0 CHANGELOG entries. The existing `release.yml` (tag `v*`, Linux + Windows builds) stays until C5 replaces it | on a fork/sandbox, a merge produces a `release/*` PR that passes `branch-policy` | approval |
+| C5 | Binaries with `dist` (cargo-dist) replacing `release.yml`: Linux x86_64/aarch64, macOS, Windows; installers; `cargo binstall` support | a tag produces the release assets | approval |
+| C6 | Provenance and SBOM on the existing `release.yml`/`docker.yml`: `actions/attest-build-provenance` (the SLSA generator was archived on 2026-12-02), `cargo cyclonedx`; GHCR image as non-root user | `gh attestation verify` passes for a release asset | agent |
 | C7 | crates.io publication (irreversible: names and versions are permanent) | `cargo publish --dry-run` green; the real publish waits for the maintainer | human |
-| C8 | OpenSSF Scorecard workflow + badge | score published | agent |
+| C8 | ~~OpenSSF Scorecard~~ — **cut**: a badge that feeds no gate, dashboard or eval | — | — |
 
 ### 7.6 Pillar 6 — Knowledge Base (graph, LLM-first, Starlight for humans)
 
@@ -270,14 +301,15 @@ inferred).
 
 | ID | Slice | Done when | Lane |
 |---|---|---|---|
+| K0 | **Adopt-before-build check** (one afternoon): can an existing tool produce the graph from these files — graphify (already in the maintainer's toolbox), tracey/duvet (requirement ↔ code coverage), Context7/GitMCP (docs over MCP for public repos)? Build only the thin rules no tool covers | a short ADR records adopt/build per piece | agent |
 | K1 | `kb build` (deterministic, no LLM) → `target/kb/kb.json`; `kb check` report-only (counts, orphans, dangling refs) | the report prints in CI without failing it | agent |
 | K2 | New frontmatter on the live docs (`id`, `type`, `diataxis`, `see_also`), generated catalog | `kb build && git diff --exit-code docs/README.md` clean; core `kb check` rules as errors | agent |
 | K3 | Starlight site (+ `starlight-llms-txt`, `starlight-links-validator`, Pagefind) fed by a sync from `docs/`, deployed to GitHub Pages | `/llms.txt` and per-page Markdown respond; link validator clean | agent |
 | K4 | rustdoc published under `/api/` with `RUSTDOCFLAGS="-D warnings"` gate | the gate is green | agent |
-| K5 | `kb-mcp` (stdio): `search`, `get`, `neighbors`, `path`, `for_code`, `coverage` | `neighbors SPEC-03` returns ≥1 `implements` and ≥1 `explains` | agent |
+| K5 | *(deferred until K7 level A shows retrieval value)* `kb-mcp` (stdio): `search`, `get`, `neighbors`, `path`, `for_code`, `coverage` | `neighbors SPEC-03` returns ≥1 `implements` and ≥1 `explains` | agent |
 | K6 | `AGENTS.md` (~40–100 lines, an index, canonical for all harnesses) with `CLAUDE.md` pointing at it; ADR folder with MADR | `AGENTS.md` exists; first ADR records this standard | approval |
 | K7 | KB eval level A (E10) and, with OK per paid run, level B (arms: no KB / docs only / graph / graph+MCP) inside the harness evals | level A in CI | approval (level B spends) |
-| K8 | Requirement coverage ratchet (every MUST requirement has `implements` and `verifies` edges) | `kb check` fails on a new uncovered MUST | agent |
+| K8 | *(deferred, same condition as K5)* Requirement coverage ratchet (every MUST requirement has `implements` and `verifies` edges) | `kb check` fails on a new uncovered MUST | agent |
 
 ### 7.7 Suggested pillar 7 — Spec and clarification protocol (the anti-assumption pillar)
 
@@ -305,7 +337,39 @@ vulnerability reporting; fuzz the protocol frame parser with `cargo-fuzz` (it re
 the network); container runs as non-root (C6). Slices SEC1–SEC3, all `agent` lane, done when the
 respective CI job is green and the fuzz target runs 10 minutes without a crash.
 
-### 7.10 Build vs adopt (the maintainer's risk 1)
+### 7.10 Gate layers and their measured cost
+
+A gate is **required** (blocks merge), **informative** (comments on the PR, never blocks), or
+**scheduled** (runs on a timer and opens an issue). New gates start informative and are promoted to
+required only by an explicit decision after a few green weeks (P9). Costs are local (4 cores, WSL2);
+GitHub runners will differ — measure on the first CI run.
+
+| Gate | Layer | Local cost measured 2026-12-17 |
+|---|---|---|
+| fmt | required | 1 s |
+| clippy `-D warnings` | required | 67 s cold |
+| lib tests (`--lib`) | required | 137 s test time, of which 133 s is one test (Q0); ~4 s without it |
+| doctests | required | not measured |
+| deny licenses/bans/sources | required | < 1 s after metadata |
+| semgrep (`p/rust` + project rules) | required after triage | 7 s |
+| branch-policy | required | existing |
+| CodeRabbit | informative (comments) | free on public repos |
+| coverage delta (llvm-cov) | informative → required ratchet later | 189 s |
+| mutation on the diff (`--in-diff`, core only) | informative | baseline build 48 s + tests 25 s (with the skip); per-diff cost to measure |
+| kb check | informative (report mode) | not built yet |
+| deny advisories, osv-scanner | scheduled (daily) | 3 s |
+| full core mutation | scheduled (weekly) | §3.2 |
+| extended tests | scheduled (nightly) | not measured (C1) |
+| machete | informative | < 1 s |
+
+### 7.11 Cut or deferred (anti-goal: no tool that feeds nothing)
+
+Cut: C8 (Scorecard badge). Deferred with a trigger: Q8 semver-checks (after C7), O5 profiling (when a perf
+regression needs a "why"), K5 `kb-mcp` and K8 coverage ratchet (after K7 level A shows value), the
+other-harness adapters in E7 (after the first verdict), O3/O4/B1 (after O2 measures the real RAM/CPU of
+the backend), rollout to other repos (W7).
+
+### 7.12 Build vs adopt (the maintainer's risk 1)
 
 From the comparison of the in-house harness with mature tools: the risk is real but sits at the
 periphery, not the core.
@@ -325,15 +389,17 @@ Dependencies first; each wave ends with a measurable change against §3.
 
 | Wave | Slices | Why first | Exit check |
 |---|---|---|---|
-| **W0 — Repair and unblock** | U0, Q1, C1, O0, Q3 | Real vulnerabilities, a dead test tier, a logging bug and a 133 s test are debt that every later gate would trip on | `cargo deny check advisories` clean; Extended Tests green; required gate < 60 s |
-| **W1 — Upstream and the paved road** | U1–U5, U8, C2, C3, Q2, Q9, Q10, Q11, S1 | Everything after this is tracked as issues and runs on the shared workflows | baseline findings are issues in the Project; CodeRabbit reviews a PR; no admin bypass needed |
-| **W2 — Evals foundation (no tokens)** | E1, E3, E4, E6, E8, Q4, Q5, Q6 | Premise 2: measure before granting autonomy | 15 validated tasks; mutation and coverage gates on PRs |
-| **W3 — Knowledge Base** | K1–K6, K8, H1–H3, S2, S3 | Agents need the graph before they can work alone | site live; `kb-mcp` answers; `AGENTS.md` canonical |
-| **W4 — Observability** | O1–O4, B1 | The system and the agents become visible | dashboards for BSP and for agent cost |
-| **W5 — First paid evals and autonomy** | E5, E7, E9, E2, K7, U6, U7, U9 | Needs W2–W4; spends tokens with the maintainer's OK | first *better/worse/inconclusive* verdict on a harness change |
-| **W6 — Release** | C4–C8, SEC1–SEC3, O5 | Professional release once the gates exist | signed release with SBOM and provenance |
+| **W0 — Repair and unblock** | U0, Q0, Q1, C1, O0 | Real vulnerabilities, a dead test tier, a logging bug and a missing connect timeout are debt every later gate would trip on | `cargo deny check advisories` clean except documented ignores; Extended Tests green; lib test step measured on CI |
+| **W1 — Upstream, paved road, the decisions that shape the rest** | U1–U5, U7 (Epics + open TASKs), U8, C2, C3, Q2, Q3, Q6 (informative), Q9, Q10, Q11, S1; decide the release model (C4 design) and the agent identity (§7.0) | From here on the backlog lives in issues, and the rules every later slice runs under are fixed | findings and open backlog are issues in the Project; CodeRabbit reviews a PR; no admin bypass needed |
+| **W2 — Evals foundation + harness baseline** | E1, E3, E3b, E4, E5 (authoring), E6, E8, E7 (2 adapters), Q4, Q5 (informative), K0, K1 (report mode); then **one approved baseline run of the current harness** on ≥30 tasks | Premise 2: no harness change before the current harness has a number | 30 validated tasks; a baseline result file for the current harness |
+| **W3 — First harness changes, each through the eval gate** | K6 (`AGENTS.md`), H1–H3, S2, S3, K2, K3 (Starlight site), E9 cadence | Every change here is measured against the W2 baseline | first *better / worse / inconclusive* verdict; site live |
+| **W4 — Observability** | O1, O2; then O3, O4, B1 once O2 measured the backend's real cost | The system and the agents become visible | dashboards for BSP and for agent cost |
+| **W5 — Autonomy, first rung** | U6, U9, E2, K7, first rung of §9 (dependency bumps), deferred items whose trigger fired | Needs W2–W4 | dependency bumps merge on green gates without the maintainer touching them |
+| **W6 — Release** | C4 (build), C5, C6, C7 decision, SEC1–SEC3 | Professional release once the gates exist | signed release with SBOM and provenance |
+| **W7 — Rollout** | apply the `.github` standard to the other repos (label/Project sync, PR-Agent on private repos) | Only after the pilot has numbers | each repo has its pillar table in `AGENTS.md` |
 
-W0–W2 cost no model tokens beyond the agent sessions that implement them.
+W0–W1 cost no model tokens beyond the agent sessions that implement them. W2's baseline run is the first
+paid (or subscription) eval run and needs the maintainer's OK.
 
 ## 9. Autonomy ladder (by change class)
 
@@ -356,8 +422,8 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 
 ## 11. Cost
 
-- **Tonight's planning:** 8 research subagents on Sonnet (~1.45 M tokens in total) plus the planning
-  session; local baseline ~15 min of CPU plus the mutation sample.
+- **Tonight's planning:** 8 research subagents + 1 builder check + 1 critic, all on Sonnet (~1.7 M tokens
+  in total), plus the planning session; local baseline ~15 min of CPU plus the mutation sample.
 - **W0–W4:** no paid service. Actions minutes are free on a public repo. Model tokens only for the agent
   sessions that implement slices.
 - **W5:** eval runs are paid per campaign (`approved_by` per paid cell). A first pilot is needed before
@@ -373,7 +439,10 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 5. Approve paid eval cells (W5) and the user-level telemetry config (B1).
 6. Decide crates.io publication (C7) — irreversible.
 7. Decide where the private eval tasks live (`harness-evals` repo suggested).
-8. Approve this design; then each wave becomes a plan (`writing-plans`) and issues.
+8. Decide the agent identity: a GitHub App or a machine account (§7.0).
+9. Decide on bincode 2 (unmaintained, it is the wire format): accept with an expiry, or plan a migration.
+10. Keep Docker Desktop running when evals run (Harbor's sandbox).
+11. Approve this design; then each wave becomes a plan (`writing-plans`) and issues.
 
 ## 13. Not verified / risks
 
