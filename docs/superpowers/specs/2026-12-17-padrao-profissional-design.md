@@ -94,7 +94,25 @@ Toolchain 1.96.0 (pinned), `taskset -c 0-3`, i7-1365U. Raw logs kept privately b
 
 `cargo mutants` cannot run on the repo as it is: its unmutated baseline times out on the 133 s test
 (local). The sample ran with `-- --skip test_connect_with_retry` (360 mutants, `-j 2`).
-Result: _see §3.2 (filled when the run ends)_. Q4 and E4 depend on fixing that test or keeping the skip.
+Q4 and E4 depend on fixing that test or keeping the skip.
+
+| Outcome | Count |
+|---|---|
+| caught | 251 |
+| **missed** | **79** |
+| unviable | 29 |
+| timeout | 1 |
+| **mutation score** (caught / (caught + missed)) | **76%**, against 90% line coverage |
+| wall time | 2 h 07 min for 360 mutants, `-j 2`, 4 cores (≈ 21 s per mutant) |
+
+Where the survivors are: `partition/streaming.rs` 22, `partition/types.rs` 11, `reduction/engine.rs` 9,
+`partition/remap.rs` 9, `partition/helpers.rs` 9, `partition/compact.rs` 8, `reduction/rules.rs` 7,
+`partition/split.rs` 4. Patterns: the interaction counters in `reduce_n`/`reduce_border_once`
+(`+=` → `-=`/`*=` survive: no test asserts the stats), `&&` → `||` guards in `interact_anni`/
+`interact_eras` (survive: either an untested guard or an equivalent mutant — triage needed), and
+border-id arithmetic in `PartitionPlan::allocate_border_ids`. Consequences for the plan: a full core run
+is a **scheduled** job (≈ 2 h locally), never a PR gate; the 79 survivors are the seed of E4 (mutant eval
+tasks) and of test-hardening issues; the score is the number Q4 must not let drop.
 
 ## 4. Decisions
 
@@ -358,7 +376,7 @@ GitHub runners will differ — measure on the first CI run.
 | mutation on the diff (`--in-diff`, core only) | informative | baseline build 48 s + tests 25 s (with the skip); per-diff cost to measure |
 | kb check | informative (report mode) | not built yet |
 | deny advisories, osv-scanner | scheduled (daily) | 3 s |
-| full core mutation | scheduled (weekly) | §3.2 |
+| full core mutation | scheduled (weekly) | ≈ 2 h 07 min for 360 mutants (§3.1) |
 | extended tests | scheduled (nightly) | not measured (C1) |
 | machete | informative | < 1 s |
 
