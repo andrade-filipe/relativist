@@ -444,7 +444,7 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
   in total), plus the planning session; local baseline ~15 min of CPU plus the mutation sample.
 - **W0–W4:** no paid service. Actions minutes are free on a public repo. Model tokens only for the agent
   sessions that implement slices.
-- **W5:** eval runs are paid per campaign (`approved_by` per paid cell). A first pilot is needed before
+- **W2 onward:** eval runs are paid (or use the subscription) per campaign (`approved_by` per paid cell). A first pilot is needed before
   any monthly estimate.
 - **CodeRabbit:** free on public repos. PR-Agent (private repos) costs the tokens of the key it uses.
 
@@ -454,7 +454,7 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 2. Create the public `andrade-filipe/.github` repo (a local draft is ready).
 3. Install the CodeRabbit app on Relativist (Q9).
 4. Change the branch rules (Q10): it removes the admin bypass habit.
-5. Approve paid eval cells (W5) and the user-level telemetry config (B1).
+5. Approve paid eval cells (from the W2 baseline run on) and the user-level telemetry config (B1).
 6. Decide crates.io publication (C7) — irreversible.
 7. Decide where the private eval tasks live (`harness-evals` repo suggested).
 8. Decide the agent identity: a GitHub App or a machine account (§7.0).
