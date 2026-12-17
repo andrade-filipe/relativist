@@ -1,38 +1,30 @@
 ---
-title: Grelha — Padrão profissional na era da IA (Relativist como cobaia)
+title: Decision log — professional AI-era engineering standard (Relativist as the pilot)
 date: 2026-12-17
 status: decided
 audience: [maintainer]
 ---
 
-# Grelha de 17/12/2026 (00:44–00:53 BRT)
+# Decision log, 2026-12-17
 
-Contexto: o Filipe quer parar de programar com IA "como amador". Ele usa o Relativist como cobaia para
-aprender as ferramentas que as empresas usam e, ao mesmo tempo, aparelhar o repo para seguir como
-open-source. O plano completo fica em `2026-12-17-padrao-profissional-design.md`.
+The maintainer wants to stop building software with AI in an amateur way and adopt the practices and tools
+that professional teams use. Relativist is the pilot: it is where the tools are learned, and it gets equipped
+to keep going as an open-source project. The plan is in `2026-12-17-padrao-profissional-design.md`.
 
-Premissas dele:
-1. Não há receita mágica: cada projeto precisa de ferramentas diferentes. A intenção é extrair protocolos,
-   regras gerais, boas práticas e o que é desejável num projeto na era da IA.
-2. Não há progresso de harness sem benchs e evals: eles são obrigatórios.
-
-Gatilho: o erro do Ágora (15/12). Um front inteiro foi feito sobre uma suposição nunca confirmada
-(`produto.md:139`, "painel servido pelo núcleo"), quando a tela devia viver dentro do Chatwoot.
+Premises set by the maintainer:
+1. There is no one recipe for every project. The goal is to extract protocols, general rules and good
+   practices for projects in the AI era; each project picks its own tools.
+2. There is no harness progress without benchmarks and evals. They are mandatory.
 
 | ROUND | QUESTION | RECOMMENDED | ANSWER |
 |---|---|---|---|
-| R1 | Onde fica o upstream central (cards, tasks, planejamento) dos projetos pessoais | GitHub Projects (issues por repo + um Project do usuário que junta todos) | **GitHub Projects** |
-| R2 | Quem paga as rodadas de eval do harness | Assinatura via `claude -p` | **Outra:** "vai depender do caso". Ele não usa só o Claude Code (há QH, Wobble e, no futuro, talvez um Hermes). Os benchs e evals precisam ser flexíveis, testados com vários modelos e harnesses. → o conjunto de tarefas é agnóstico; cada harness e cada modelo entra por um adaptador; o custo se decide por rodada |
-| R3 | Revisor de PR por IA | CodeRabbit (público) + PR-Agent (privado, BYOK) | **CodeRabbit + PR-Agent** |
-| R4 | Onde mora o padrão executável (workflows reutilizáveis, templates, configs) | Repo `andrade-filipe/.github` | **`andrade-filipe/.github`**. O protocolo escrito vai para o hub context-engineering |
-| R5 | Medir a linha de base no Relativist durante a madrugada | Sim, local, só com ferramentas abertas | **Sim, medir local** |
+| R1 | Where does the central upstream (cards, tasks, planning) of the maintainer's own projects live | GitHub Projects (issues per repo + one user-level Project aggregating all) | **GitHub Projects** |
+| R2 | Who pays for harness eval runs | Subscription via headless CLI | **Other:** "it depends on the case". More than one agent harness is in use, and more may come, so benches and evals must be harness- and model-agnostic. → the task set is neutral, each harness/model plugs in through an adapter, and cost is decided per run |
+| R3 | AI PR reviewer | CodeRabbit (public repos) + PR-Agent (private repos, own key) | **CodeRabbit + PR-Agent** |
+| R4 | Where the executable standard lives (reusable workflows, templates, configs) | `andrade-filipe/.github` repo | **`andrade-filipe/.github`** |
+| R5 | Measure a local baseline of Relativist overnight | Yes, local, open tools only | **Yes** |
 
-## Decisões que tomei sozinho (ele corrige de manhã)
-- O plano vai para a branch `docs/padrao-profissional`, com push e sem PR. `main` e `develop` não são tocadas.
-- O repo `.github` fica só como rascunho local. Criar o repo no GitHub espera o OK dele.
-- O merge continua com ele. A autonomia sobe por classe de mudança (a primeira candidata são as
-  atualizações de dependência) e só com evidência dos evals.
-- Documentação: o Markdown no repo é a fonte. Um grafo gerado serve aos agentes por MCP, e o Starlight
-  renderiza os mesmos arquivos para gente.
-- O plano tem uma seção que compara o EGIDE com o mercado (o risco 1 dele: construir o que já existe).
-- Os subagentes estão liberados para a madrugada (00:53).
+Calls made by the planner (the maintainer may override): the plan lives on the branch
+`docs/padrao-profissional` (no PR, `main` and `develop` untouched); merge stays human, and autonomy grows
+per change class only with eval evidence; Markdown in the repo is the knowledge source, a generated graph
+serves agents over MCP, and Starlight renders the same files for humans.
