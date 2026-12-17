@@ -307,15 +307,24 @@ second** (CodeRabbit on this public repo, free), **human last** (merge).
 
 ### 7.6 Pillar 6 — Knowledge Base (graph, LLM-first, Starlight for humans)
 
-Starting point: the 2026-06 LLM-native documentation design already gives frontmatter and a catalog;
-specs already declare `Depends on:`; ~95 of 97 source files cite their SPEC. What is missing is the graph
-build, the CI gate, the MCP and the published site. **No graph database**: the corpus is already
-structured; LightRAG/GraphRAG/Graphiti need extraction LLMs and do not fit the machine.
+**Decision (maintainer, 2026-12-17): the SDD format is retired.** Relativist was built with Spec-Driven
+Development. In hindsight the specs grow context too much: they are verbose, hard for humans and for the
+AI to read, and expensive in tokens. Since Relativist is the exemplar repo, its whole SDD corpus is
+**consumed and turned into Knowledge Base nodes** (§7.6.1), and the old format is discarded from the live
+tree. Git history (plus an archive tag) keeps every word.
 
-Graph: nodes = spec, requirement, invariant, doc (with a `diataxis` attribute), adr (MADR 4.0), design,
-module, source. Edges = `depends_on`, `amends`, `defines`, `explains`, `implements`, `verifies`, `decides`,
-`supersedes`, `links_to`, `cites`, `see_also`, each with file:line and provenance (declared / extracted /
-inferred).
+What the KB inherits: the 2026-06 LLM-native design (frontmatter, catalog) and the dependency structure the
+specs already declare; ~95 of 97 source files cite a SPEC, so the code↔knowledge links exist and must be
+carried over. **No graph database**: the corpus is structured; LightRAG/GraphRAG/Graphiti need extraction
+LLMs and do not fit the machine.
+
+Graph: nodes = **concept** (what and why, incl. theory), **contract** (an externally observable promise:
+wire format, public API, CLI, file formats), **invariant** (a property that must always hold, each linked
+to the test that checks it), **decision** (ADR, MADR 4.0), **guide** (how-to / operations), **module**,
+**source**. Edges = `depends_on`, `defines`, `explains`, `implements`, `verifies`, `decides`, `supersedes`,
+`links_to`, `see_also`, each with file:line and provenance (declared / extracted / inferred). Retired SPEC
+IDs survive only as `aliases` on the nodes that replace them, so the ~1,731 `SPEC-NN` references in the code
+keep resolving until they are rewritten.
 
 | ID | Slice | Done when | Lane |
 |---|---|---|---|
@@ -324,10 +333,52 @@ inferred).
 | K2 | New frontmatter on the live docs (`id`, `type`, `diataxis`, `see_also`), generated catalog | `kb build && git diff --exit-code docs/README.md` clean; core `kb check` rules as errors | agent |
 | K3 | Starlight site (+ `starlight-llms-txt`, `starlight-links-validator`, Pagefind) fed by a sync from `docs/`, deployed to GitHub Pages | `/llms.txt` and per-page Markdown respond; link validator clean | agent |
 | K4 | rustdoc published under `/api/` with `RUSTDOCFLAGS="-D warnings"` gate | the gate is green | agent |
-| K5 | *(deferred until K7 level A shows retrieval value)* `kb-mcp` (stdio): `search`, `get`, `neighbors`, `path`, `for_code`, `coverage` | `neighbors SPEC-03` returns ≥1 `implements` and ≥1 `explains` | agent |
+| K5 | *(deferred until K7 level A shows retrieval value)* `kb-mcp` (stdio): `search`, `get`, `neighbors`, `path`, `for_code`, `coverage` | `neighbors invariant/strong-confluence` returns ≥1 `implements` and ≥1 `verifies` | agent |
 | K6 | `AGENTS.md` (~40–100 lines, an index, canonical for all harnesses) with `CLAUDE.md` pointing at it; ADR folder with MADR | `AGENTS.md` exists; first ADR records this standard | approval |
 | K7 | KB eval level A (E10) and, with OK per paid run, level B (arms: no KB / docs only / graph / graph+MCP) inside the harness evals | level A in CI | approval (level B spends) |
-| K8 | *(deferred, same condition as K5)* Requirement coverage ratchet (every MUST requirement has `implements` and `verifies` edges) | `kb check` fails on a new uncovered MUST | agent |
+| K8 | *(deferred, same condition as K5)* Coverage ratchet: every contract and invariant has `implements` and `verifies` edges | `kb check` fails on a new uncovered contract or invariant | agent |
+
+### 7.6.1 Retiring SDD: consuming the specs into the Knowledge Base
+
+**The corpus, measured (2026-12-17):**
+
+| Source | Files | Words | ≈ Tokens | Fate |
+|---|---|---|---|---|
+| `docs/specs/` (SPEC-00…27) | 29 | 212,728 | ~280 k | **distilled** into KB nodes, then removed from the tree |
+| — of which normative requirements (`**Rn.**`) | — | 1,044 requirements | — | each is mapped: contract, invariant, test, or dropped with a reason |
+| `docs/_archive/` (backlog, QA, reviews, handoffs, plans, SDD agents) | 1,146 | 1,256,349 | ~1.7 M | **not migrated**. Decisions still in force are mined into ADRs; the rest is history: removed from the tree |
+| Live docs (`architecture`, `reference`, `guides`, `operations`, `benchmarks`, `theory`, `analysis`, `demos`) | 28 | ~38,500 | ~50 k | rewritten into KB node types; the benchmark campaign data stays |
+| `.claude/` (RPI + SDD-era agents, skills, packs) | 30 | 20,832 | ~28 k | harness: rewritten to read the KB (a harness change, measured against the W2 baseline) |
+| `reproduce_article/`, `docs/article_read_only/` | — | — | — | **untouched**: frozen evidence of the published article |
+
+Size target: the whole live knowledge ≤ **~40 k words** (≈ 80% less than the specs alone), with no loss of
+a contract or invariant. The target is a hypothesis; M6 measures it.
+
+**How a spec becomes knowledge:**
+- the *why* and the theory → a **concept** node, short;
+- what other code or users rely on (wire bytes, public API, CLI flags, file formats) → a **contract** node,
+  precise, with examples;
+- what must always hold (strong confluence, G1 `reduce_all ≅ run_grid`, pure core, …) → an **invariant**
+  node, each pointing at the test (or proptest) that checks it — **tests are the executable spec**;
+- design choices with alternatives → a **decision** (ADR);
+- requirements that only restate what the code obviously does → **dropped**, with the reason in the
+  migration ledger. The code and its tests are the source of truth for behaviour; the KB holds what the
+  code cannot say.
+
+| ID | Slice | Done when | Lane |
+|---|---|---|---|
+| M0 | Freeze and tag: `git tag sdd-archive-2026-12` on `develop` before anything moves; `docs/specs/README.md` says "retired, being migrated" | the tag exists on GitHub | agent |
+| M1 | Node templates (concept, contract, invariant, decision, guide) with frontmatter (`id`, `type`, `aliases`, `modules`, `verified_by`, `depends_on`) and a **migration ledger** format: one row per old requirement → node / test / dropped + reason | templates + ledger schema committed; `kb check` validates them | agent |
+| M2 | **Pilot on one cluster**: SPEC-02 (net) + SPEC-03 (reduction) + their invariants from SPEC-01. Distil, fill the ledger, link tests | ledger covers 100% of the pilot's requirements; gold questions (M5) answer as well from the new nodes as from the old specs; words and tokens before/after recorded | approval |
+| M3 | The maintainer reviews the pilot: the shape of the nodes and a sample of the "dropped" rows | his OK on the pilot | human |
+| M4 | Roll out by cluster, in dependency order: core (00, 01, 04, 05) → protocol (06, 17, 18, 19) → distribution (13, 15, 16, 20, 24) → data (12, 14, 21, 22, 23, 27) → ops (07, 08, 09, 10, 11) → product (25, 26). One PR per cluster; the agent that writes does not verify (P5) | each cluster's PR passes M5 and `kb check` | agent (per cluster, after M3) |
+| M5 | **Verification eval** (premise 2): ~60 gold questions written from the old specs by one agent; answered from the old corpus and from the new KB by another; graded against the source. Also counts the tokens read to answer | new KB accuracy ≥ old, with fewer tokens; any lost answer becomes a fix before merge | agent (eval) |
+| M6 | Mine `docs/_archive/` for decisions still in force → ADRs (only those; expect tens, not hundreds) | ADR list reviewed by the maintainer | approval |
+| M7 | Rewire code references: `SPEC-NN` comments → node IDs (mechanical, scripted, one PR); aliases stay as a fallback | `grep -r "SPEC-[0-9]" src` returns 0, or only documented aliases | agent |
+| M8 | Retire the old format from the live tree: remove `docs/specs/`, `docs/_archive/`, the SDD agents/packs in `.claude/`; update `CLAUDE.md`/`AGENTS.md`, `CONTRIBUTING.md`, `docs/README.md` and the RPI agents to read the KB | tree free of SDD artefacts; the harness eval (W2 baseline vs now) shows *better* or *inconclusive*, never *worse* | approval |
+
+Order: M0–M1 right after K0/K1 (W2), the pilot M2–M3 in W2, the rollout M4–M8 in W3 together with K2/K3/K6
+(the Starlight site is built on the new nodes, not on the old specs).
 
 ### 7.7 Suggested pillar 7 — Spec and clarification protocol (the anti-assumption pillar)
 
@@ -409,8 +460,8 @@ Dependencies first; each wave ends with a measurable change against §3.
 |---|---|---|---|
 | **W0 — Repair and unblock** | U0, Q0, Q1, C1, O0 | Real vulnerabilities, a dead test tier, a logging bug and a missing connect timeout are debt every later gate would trip on | `cargo deny check advisories` clean except documented ignores; Extended Tests green; lib test step measured on CI |
 | **W1 — Upstream, paved road, the decisions that shape the rest** | U1–U5, U7 (Epics + open TASKs), U8, C2, C3, Q2, Q3, Q6 (informative), Q9, Q10, Q11, S1; decide the release model (C4 design) and the agent identity (§7.0) | From here on the backlog lives in issues, and the rules every later slice runs under are fixed | findings and open backlog are issues in the Project; CodeRabbit reviews a PR; no admin bypass needed |
-| **W2 — Evals foundation + harness baseline** | E1, E3, E3b, E4, E5 (authoring), E6, E8, E7 (2 adapters), Q4, Q5 (informative), K0, K1 (report mode); then **one approved baseline run of the current harness** on ≥30 tasks | Premise 2: no harness change before the current harness has a number | 30 validated tasks; a baseline result file for the current harness |
-| **W3 — First harness changes, each through the eval gate** | K6 (`AGENTS.md`), H1–H3, S2, S3, K2, K3 (Starlight site), E9 cadence | Every change here is measured against the W2 baseline | first *better / worse / inconclusive* verdict; site live |
+| **W2 — Evals foundation + harness baseline** | E1, E3, E3b, E4, E5 (authoring), E6, E8, E7 (2 adapters), Q4, Q5 (informative), K0, K1 (report mode), M0, M1, the SDD pilot M2–M3; then **one approved baseline run of the current harness** on ≥30 tasks | Premise 2: no harness change before the current harness has a number | 30 validated tasks; a baseline result file for the current harness |
+| **W3 — First harness changes, each through the eval gate** | SDD retirement M4–M8, K6 (`AGENTS.md`), H1–H3, S2, S3, K2, K3 (Starlight site on the new nodes), E9 cadence | Every change here is measured against the W2 baseline | first *better / worse / inconclusive* verdict; specs retired from the tree; site live |
 | **W4 — Observability** | O1, O2; then O3, O4, B1 once O2 measured the backend's real cost | The system and the agents become visible | dashboards for BSP and for agent cost |
 | **W5 — Autonomy, first rung** | U6, U9, E2, K7, first rung of §9 (dependency bumps), deferred items whose trigger fired | Needs W2–W4 | dependency bumps merge on green gates without the maintainer touching them |
 | **W6 — Release** | C4 (build), C5, C6, C7 decision, SEC1–SEC3 | Professional release once the gates exist | signed release with SBOM and provenance |
@@ -446,6 +497,10 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
   sessions that implement slices.
 - **W2 onward:** eval runs are paid (or use the subscription) per campaign (`approved_by` per paid cell). A first pilot is needed before
   any monthly estimate.
+- **SDD retirement (M2–M8):** reading the specs is ~280 k tokens once; with writing, the separate verifier
+  and the M5 eval, expect a few million tokens on Sonnet in total. The pilot (M2) measures the real cost per
+  cluster before the rollout is approved; the archive (~1.7 M tokens) is only searched for decisions, never
+  read whole.
 - **CodeRabbit:** free on public repos. PR-Agent (private repos) costs the tokens of the key it uses.
 
 ## 12. What only the maintainer can do or decide
@@ -460,7 +515,8 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 8. Decide the agent identity: a GitHub App or a machine account (§7.0).
 9. Decide on bincode 2 (unmaintained, it is the wire format): accept with an expiry, or plan a migration.
 10. Keep Docker Desktop running when evals run (Harbor's sandbox).
-11. Approve this design; then each wave becomes a plan (`writing-plans`) and issues.
+11. Review the SDD-migration pilot (M3): the node shapes and a sample of dropped requirements.
+12. Approve this design; then each wave becomes a plan (`writing-plans`) and issues.
 
 ## 13. Not verified / risks
 
@@ -476,3 +532,87 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 
 Exact action versions and SHAs at implementation time; the exact semgrep rule set; dashboard layout;
 task selection for E3/E4 (prefer small commits, < 200 lines).
+
+## Appendix A — The tools Relativist will use
+
+Status: **adopt** (in the plan), **keep** (already in the repo, stays), **deferred** (with the trigger in
+§7.11), **cut**. Layer: where it runs and whether it blocks (§7.10). Licenses come from the research notes and the tool catalog; re-check each one when it is adopted.
+
+### Upstream and process
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| GitHub Issues (types, fields, sub-issues, dependencies) | every piece of work, with Definition of Ready | GitHub (free) | repo | W1 | adopt |
+| GitHub Projects (user-level "All" + public "Relativist Roadmap") | one view of all projects, filters, insights | GitHub (free) | account | W1 | adopt |
+| Issue forms + `intake` workflow (draft in `.github`) | assumptions register, runnable acceptance, blocks agents | own (thin glue) | PR/issue events | W1 | adopt |
+| `gh` CLI ≥ 2.108 + GitHub MCP server (read-only by default) | agents read/write issues and the Project | MIT | agent sessions | W1/W5 | adopt |
+| `label-sync`, `sync-project`, `digest` workflows | labels, Project membership, daily digest without LLM | own (thin glue) | `.github`, scheduled | W1/W5 | adopt |
+
+### Benchmarks and evals
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| Harbor (pinned) | harness- and model-agnostic agent evals; adapters for Claude Code, OpenCode, Hermes, Codex, Goose, Aider, mini-swe-agent; custom agents | Apache-2.0 | laptop + Docker | W2 | adopt |
+| Inspect AI + inspect_swe | plan B runner | MIT | laptop | — | fallback |
+| mini-swe-agent | control arm (detects model/infra drift) | MIT | laptop | W2 | adopt |
+| DuckDB | query eval results (ATIF, `result.json`) | MIT | laptop | W2 | adopt |
+| Criterion or divan | real product benchmarks (replace the placeholder) | Apache-2.0/MIT | local + CI | W2 | adopt |
+| gungraun (ex iai-callgrind) or CodSpeed (simulation) | noise-robust perf regression in CI (instruction counts) | MIT/Apache-2.0 · CodSpeed: free for OSS, unverified | CI, informative | W5 | adopt (pick one in E2) |
+| Existing `src/bench/` suite + `reproduce_article/` | research benchmarks and frozen article evidence | Apache-2.0 | local | — | keep (frozen) |
+
+### Observability
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| `tracing` + `tracing-subscriber` | structured logs and spans | MIT | product | W0/W4 | keep (fix filter) |
+| `prometheus-client` | the 10 coordinator metrics on `/metrics` | Apache-2.0/MIT | product | W4 | keep (wire it) |
+| OpenTelemetry SDK + `opentelemetry-otlp` + `tracing-opentelemetry` | distributed traces coordinator ↔ workers | Apache-2.0 | product, feature `otel` | W4 | adopt |
+| `grafana/otel-lgtm` | one-container backend: traces, metrics, logs, profiles | Apache-2.0 (components AGPL) | laptop, compose profile `obs` | W4 | adopt |
+| Claude Code OpenTelemetry export | agents' cost, tokens, tool failures | Anthropic | user-level env | W4 | adopt (B1) |
+| Pyroscope | profiling on demand | Apache-2.0 / AGPL server | laptop | — | deferred |
+
+### Code quality and review
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| rustfmt, clippy (`-D warnings` + `unwrap_used`, `expect_used`, `print_stdout`, `undocumented_unsafe_blocks`) | style and coding standards as law | MIT/Apache-2.0 | required | W0/W1 | keep + extend |
+| cargo-nextest ≥ 0.9.150 | test runner, JUnit report (doctests stay on `cargo test --doc`) | MIT/Apache-2.0 | required | W1 | adopt |
+| cargo-mutants | mutation: on the diff (informative), full core (weekly) | MIT | CI | W2 | adopt |
+| cargo-llvm-cov | coverage delta → ratchet | MIT/Apache-2.0 | CI, informative first | W2 | adopt |
+| semgrep CE (or Opengrep) + project rules | SAST; replaces the ad-hoc grep lints of SPEC-22 | LGPL-2.1 | required after triage | W1 | adopt |
+| cargo-machete | unused dependencies | MIT/Apache-2.0 | informative | W1 | adopt |
+| cargo-semver-checks | public API breaks | MIT/Apache-2.0 | required (if published) | — | deferred (after C7) |
+| CodeRabbit | AI review on every PR (free on public repos) | proprietary | app, informative | W1 | adopt |
+| PR-Agent | AI review on private repos, any model | MIT | — (not used in Relativist) | W7 | adopt elsewhere |
+| proptest | property tests for invariants | MIT/Apache-2.0 | required (in tests) | — | keep |
+
+### Security and supply chain
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| cargo-deny | licenses/bans/sources (required) + advisories (scheduled); replaces the `cargo audit` job | MIT/Apache-2.0 | CI | W1 | adopt |
+| osv-scanner | second opinion on advisories (caught rustix, anyhow) | Apache-2.0 | scheduled | W1 | adopt |
+| Dependabot | dependency PRs (grouped) | GitHub (free) | repo | — | keep (fix the stale PRs) |
+| pinact | pin every Action by SHA | MIT | one-off + review | W1 | adopt |
+| zizmor | audit workflows | MIT | required | W1 | adopt |
+| actions/attest-build-provenance + cargo-cyclonedx | provenance and SBOM for releases | MIT/Apache-2.0 | release | W6 | adopt |
+| Betterleaks | secrets scan (gitleaks successor) | MIT | pre-commit + CI | W6 | adopt |
+| cargo-fuzz | fuzz the frame parser (reads untrusted bytes) | MIT/Apache-2.0 | scheduled | W6 | adopt |
+| OpenSSF Scorecard | badge | Apache-2.0 | — | — | cut |
+
+### CI/CD and release
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| GitHub Actions + reusable workflows from `andrade-filipe/.github` | the paved road, called by SHA | — | CI | W1 | adopt |
+| `branch-policy.yml` (GitFlow-lite) | branch naming and targets | own | required | — | keep |
+| release-plz (`pr_branch_prefix = "release/"`, `publish = false`) | version bump, CHANGELOG, tag | MIT/Apache-2.0 | `main` | W6 (spike) | adopt |
+| dist (cargo-dist) | binaries and installers for Linux/macOS/Windows; replaces `release.yml` | MIT/Apache-2.0 | tag | W6 | adopt |
+| Docker image on GHCR (`docker.yml`) | container distribution, non-root | — | tag | W6 | keep (harden) |
+| crates.io | library publication | — | — | — | maintainer's decision (C7) |
+
+### Knowledge Base
+| Tool | What for | License | Layer / where | Wave | Status |
+|---|---|---|---|---|---|
+| Markdown + typed frontmatter (concept, contract, invariant, decision, guide) | the knowledge itself, replacing the SDD specs | — | repo | W2/W3 | adopt |
+| graphify / tracey / duvet / Context7 | candidates to build the graph and requirement coverage before writing our own (K0) | various | — | W2 | evaluate (K0) |
+| `kb build` / `kb check` | graph build and gate — only the parts no tool covers | own (thin) | CI, report → required | W2/W3 | adopt (after K0) |
+| Starlight + `starlight-llms-txt` + `starlight-links-validator` + Pagefind | human-readable site, `llms.txt`, link check, search; GitHub Pages | MIT | CI + Pages | W3 | adopt |
+| rustdoc (`-D warnings`) | API reference under `/api/` | MIT/Apache-2.0 | CI | W3 | adopt |
+| MADR 4.0 | decision records | CC0/MIT | repo | W3 | adopt |
+| `AGENTS.md` | short index for every harness; `CLAUDE.md` points at it | — | repo | W3 | adopt |
+| `kb-mcp` | graph queries for agents over MCP | own | agent sessions | — | deferred (after K7) |

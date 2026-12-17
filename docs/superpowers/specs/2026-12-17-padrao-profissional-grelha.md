@@ -23,6 +23,8 @@ Premises set by the maintainer:
 | R3 | AI PR reviewer | CodeRabbit (public repos) + PR-Agent (private repos, own key) | **CodeRabbit + PR-Agent** |
 | R4 | Where the executable standard lives (reusable workflows, templates, configs) | `andrade-filipe/.github` repo | **`andrade-filipe/.github`** |
 | R5 | Measure a local baseline of Relativist overnight | Yes, local, open tools only | **Yes** |
+| R6 (2026-12-17, morning) | What happens to the SDD corpus (29 specs, 1,044 requirements, 1,146 archived files) | — (raised by the maintainer) | **Retire SDD**: it grows context, is verbose and expensive in tokens. Consume the specs into Knowledge Base nodes and discard the old format from the live tree (history keeps it) |
+| R7 (2026-12-17, morning) | List the tools Relativist will use | — (raised by the maintainer) | Appendix A of the design |
 
 Calls made by the planner (the maintainer may override): the plan lives on the branch
 `docs/padrao-profissional` (no PR, `main` and `develop` untouched); merge stays human, and autonomy grows
