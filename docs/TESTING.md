@@ -17,15 +17,23 @@ break**, and keeps everything else available but **optional**. Three tiers.
 
 ## 1. Essential — the required CI gate (`ci.yml`)
 
-Fast (~2-3 min). Blocks merges. Run on every push/PR:
+Fast (~2-3 min). Blocks merges. Run on every push/PR. `ci.yml` is a thin caller
+of the shared `rust-ci.yml` (`andrade-filipe/.github`, pinned by SHA); the
+equivalent local commands are:
 
 ```bash
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --all-targets --all-features -- -D warnings
-cargo test --lib                              # core engine + G1
-cargo test --lib --features streaming-no-recycle
+cargo nextest run --workspace --lib           # core engine + G1 (CI uploads the JUnit report)
+cargo nextest run --lib --features streaming-no-recycle
+cargo test --doc --workspace
 cargo build --release
+semgrep scan --config .semgrep --error .      # SPEC-22 R23 / R31 structure rules
 ```
+
+(`cargo test --lib` is equivalent to the nextest line when nextest is not installed.)
+The required check `Check, Lint, Test, Build` is an aggregator job that fails
+unless every job of the caller succeeded.
 
 `cargo test --lib` runs the **library unit tests** (~1700). These cover the
 reduction engine (the six rules), partition/merge, the SPEC-01 invariants, and —

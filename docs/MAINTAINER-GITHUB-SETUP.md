@@ -185,7 +185,7 @@ Four workflows (see [`docs/TESTING.md`](TESTING.md) for the test tiers):
 
 | Workflow | Trigger | Required gate? |
 |---|---|---|
-| `ci.yml` | push/PR to `main`,`develop` | ✅ **yes** — fmt + clippy + `cargo test --lib` + build (~3 min) |
+| `ci.yml` | push/PR to `main`,`develop` | ✅ **yes** — fmt + clippy + nextest `--lib` + doctests + semgrep + build (~3 min); calls the shared `rust-ci.yml`, the required check `Check, Lint, Test, Build` is its aggregator job |
 | `branch-policy.yml` | PR | ✅ **yes** — GitFlow gate |
 | `release.yml` | tag `v*` | n/a — builds binaries/.deb + Release |
 | `docker.yml` | tag `v*` | n/a — publishes GHCR image |
