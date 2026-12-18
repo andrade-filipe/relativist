@@ -1,0 +1,21 @@
+# Issue intake gate (W1 Task 3, design U3). Thin caller of the shared reusable workflow in
+# andrade-filipe/.github, pinned by commit SHA. Deterministic, no LLM, no secrets:
+# an issue with an open `- [ ]` assumption, an empty assumptions section or acceptance without a
+# code block gets `needs-clarification` and loses `agent-ready`; fixing it clears the label.
+#
+# GitHub runs `issues` workflows from the default branch (main), so this is live once it reaches main.
+name: intake
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+jobs:
+  intake:
+    # On `labeled`, re-check only when someone marks the issue agent-ready (avoids a comment per label).
+    if: github.event.action != 'labeled' || github.event.label.name == 'agent-ready'
+    permissions:
+      issues: write
+    uses: andrade-filipe/.github/.github/workflows/intake.yml@d1c75992453ba94a2a58a7149b2c52f789077b60 # main 2026-12-18
