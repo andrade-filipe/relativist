@@ -14,6 +14,9 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -22,9 +25,11 @@ jobs:
     name: Check, Lint, Test, Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Format check
         run: cargo fmt --check
@@ -84,17 +89,22 @@ jobs:
       - name: Build release
         run: cargo build --release
 
-  # Supply-chain advisory scan (RustSec). Runs in PARALLEL with `check`, so it
-  # does not slow the essential gate. Informational: do NOT add this job's check
-  # as a required status check — a new upstream advisory is independent of a PR's
-  # code and should not block unrelated work. Dependabot opens the fix PRs.
-  audit:
-    name: Security audit (cargo audit)
+  # Dependency policy (cargo-deny): licenses, bans and sources, from deny.toml.
+  # Runs in PARALLEL with `check`, so it does not slow the essential gate, and is
+  # a required status check on PRs. Advisories are deliberately NOT checked here:
+  # a new upstream advisory is independent of a PR's code and must not block
+  # unrelated work. They run weekly in deny-advisories.yml (opens an issue on
+  # failure), and Dependabot opens the fix PRs.
+  deny:
+    name: Dependencies (cargo-deny)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-      - name: cargo audit
-        run: cargo audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny
+      - name: cargo deny
+        run: cargo deny --all-features check licenses bans sources

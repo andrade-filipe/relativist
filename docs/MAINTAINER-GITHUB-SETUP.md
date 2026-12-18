@@ -192,16 +192,24 @@ Four workflows (see [`docs/TESTING.md`](TESTING.md) for the test tiers):
 | `extended-tests.yml` | weekly + manual | ❌ **no — do NOT mark required** (slow optional integration suite) |
 
 - Open a throwaway PR into `develop` → confirm `ci` and `branch-policy` run green.
-- Add **only** `branch-policy` + `ci` as **required** checks in the §4.3 rulesets.
+- Add **only** `branch-policy` + `ci` as **required** checks in the §4.3 rulesets,
+  plus the `Dependencies (cargo-deny)` job of `ci.yml` (it replaced the old
+  `cargo audit` job; rename the required check in branch protection after its
+  first run, because the old name never reports again).
   Do NOT require `extended-tests` (it's the optional tier and runs weekly/manual).
-- Consider adding **`cargo audit`** (RustSec) and **Dependabot** — see §6.
+- Dependabot and the dependency policy (`cargo-deny`) — see §6.
 
 ## 6. Supply-chain / dependency security
 
 - **Dependabot:** Settings → **Code security and analysis** → enable *Dependabot
   alerts* + *security updates*. Optionally add `.github/dependabot.yml` for `cargo`.
   (Dependabot's `dependabot/*` branches are whitelisted by `branch-policy`.)
-- **`cargo audit` in CI:** a job running `cargo install cargo-audit && cargo audit`.
+- **`cargo-deny` in CI:** `deny.toml` holds the policy. The `Dependencies (cargo-deny)`
+  job in `ci.yml` checks licenses, bans and sources on every PR and is a required
+  check (after the first run, update branch protection to the new check name).
+  RustSec advisories are checked by the weekly `deny-advisories.yml` workflow
+  (also manual; `simulate_failure` is a dry run), which opens or updates a
+  tracking issue instead of blocking unrelated PRs.
 - **Secret scanning + push protection:** enable both (free for public repos).
 
 ## 7. Private vulnerability reporting
