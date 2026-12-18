@@ -114,9 +114,14 @@ Not verified: how 0.x breaking changes bump (docs give the `features_always_incr
 Sandbox: a **public** copy `andrade-filipe/relativist-release-sandbox` made from `main` with all tags and `develop`
 so no real tag, release or `develop` change is touched. Order, in a clone of the real repo with the sandbox as
 a new remote (not `--mirror`: it would send `refs/pull/*`, which GitHub rejects): `gh repo create
-andrade-filipe/relativist-release-sandbox --public`; `git push sandbox --all` (branches only; `release.yml`
-runs on tags, so nothing fires); `gh workflow disable release.yml -R andrade-filipe/relativist-release-sandbox`;
-`git push sandbox --tags`; only then recreate the `v*` tag ruleset there (rulesets are not copied, and a `creation`
+andrade-filipe/relativist-release-sandbox --public`; push the two branches S3 needs, `main` first so it becomes
+the default (`git push sandbox origin/main:refs/heads/main origin/develop:refs/heads/develop`), and confirm
+`gh repo view andrade-filipe/relativist-release-sandbox --json defaultBranchRef` says `main` (`ci.yml` runs on
+pushes to `main` and `develop`, and scheduled workflows start; both are free on a public repo); then disable
+every workflow triggered by tags, found with `grep -n -A3 '^on:' .github/workflows/*.yml` (today `release.yml` and
+`docker.yml`), with `gh workflow disable <file> -R andrade-filipe/relativist-release-sandbox`; only then
+`git push sandbox --tags`. `docker.yml` hard-codes `ghcr.io/andrade-filipe/relativist:<tag>` and `:latest`, so a
+sandbox tag would overwrite the real image; it stays disabled through S5. Then recreate the `v*` tag ruleset there (rulesets are not copied, and a `creation`
 rule would block the tag push). Public on purpose: the real repository is public, Actions are free there, and rulesets and
 required checks are enforced on it; on a private repo of a free personal account that enforcement is **not verified**
 (GitHub's plans page is silent on it), so a private sandbox could pass S4 and S5 vacuously. The sandbox gets the same
@@ -130,7 +135,7 @@ with write access. Needs `release-plz` pinned to one version (recorded in the sp
 | S2 | Token (first check the token can be created at all): the machine account creates a **classic** PAT with scope `public_repo` only (fall back to `repo` if S3-S5 show `public_repo` is not enough, as in F8), expiry 90 days, and it must not have `workflow`, `admin:*` or `delete_repo`; store it as a sandbox secret; use it in both jobs. It needs only: push the `release/*` branch and the bump commit, open and update the PR, create the tag (blocked by the ruleset, see above), read PRs. The broad scope is acceptable because the account holds no other access than the repositories the maintainer invites it to, has no admin role anywhere, and the secret is exposed only to the two release-plz jobs | the release PR and the bump commit are authored by the machine account; the token is listed with its expiry in the maintainer's calendar |
 | S3 | Push a `feat:` and a `fix:` commit to the sandbox `develop`, merge `develop` into `main` | a PR named `release/<timestamp>` opens into `main` |
 | S4 | Inspect the PR | `branch-policy` (including the Conventional-Commit title rule; release-plz's default title is not verified, `pr_name` may be needed) and `Check, Lint, Test, Build` run on it and pass with no admin bypass (F6, F8); `Cargo.toml` and `Cargo.lock` of both crates carry one new version; `CHANGELOG.md` has one new section and the old text intact |
-| S5 | Merge the release PR (the maintainer account, no bypass). Expect the machine account's tag push to be rejected by the ruleset (known conflict); then apply each of options (a), (b), (c) in turn, and (d) if the maintainer wants it tested (it needs a throwaway App on the sandbox), re-enabling `release.yml` first (`gh workflow enable release.yml`) and re-running the release job | tag `vX.Y.Z` exists under at least one option, **no** GitHub release from release-plz, `release.yml` is triggered by the tag and finishes (F8: token must not be `GITHUB_TOKEN`); notes say which options worked and what each one weakens |
+| S5 | Merge the release PR (the maintainer account, no bypass). Expect the machine account's tag push to be rejected by the ruleset (known conflict); then apply each of options (a), (b), (c) in turn, and (d) if the maintainer wants it tested (it needs a throwaway App on the sandbox), re-enabling only `release.yml` first (`gh workflow enable release.yml`; `docker.yml` stays disabled) and re-running the release job | tag `vX.Y.Z` exists under at least one option, **no** GitHub release from release-plz, `release.yml` is triggered by the tag and finishes (F8: token must not be `GITHUB_TOKEN`); notes say which options worked and what each one weakens |
 | S6 | Re-run the release job on the merged commit | no new tag, no new PR (idempotent) |
 | S7 | Try the alternative base: run `release-pr` with `develop` checked out | record whether the PR targets `develop` (F6); this decides open question 2 |
 | S8 | Repeat S3 with a squash and with a rebase merge of `develop` into `main` | the notes list per-commit entries or one entry; record which; this decides open question 1 |
