@@ -9,15 +9,15 @@ already states. It replaces the retired Spec-Driven Development documents (`docs
 
 | Type | Folder | Holds |
 |------|--------|-------|
-| concept | `concepts/` | What a thing is and why it exists. |
-| contract | `contracts/` | The externally relied-on shape of an API or behaviour, with a minimal example. |
-| invariant | `invariants/` | A property that must always hold: statement, why it matters, which tests check it. |
-| decision | `decisions/` | A real choice between alternatives (context, options, outcome). |
-| guide | `guides/` | How to do a recurring task. |
+| concept | `concept/` | What a thing is and why it exists. |
+| contract | `contract/` | The externally relied-on shape of an API or behaviour, with a minimal example. |
+| invariant | `invariant/` | A property that must always hold: statement, why it matters, which tests check it. |
+| decision | `decision/` | A real choice between alternatives (context, options, outcome). |
+| guide | `guide/` | How to do a recurring task. |
 
 ## Conventions
 
-- One file per node at `<type>s/<kebab-slug>.md` (plural folder); the frontmatter `id` is `<type>/<kebab-slug>` (singular type), so `invariant/port-linearity` lives in `invariants/port-linearity.md`.
+- One file per node at `<type>/<kebab-slug>.md`; the frontmatter `id` is the same path without `.md`, so `invariant/port-linearity` lives in `invariant/port-linearity.md`. Because id equals path, a `[[invariant/port-linearity]]` link resolves in any Markdown tool (Obsidian, GitHub, an external KB reader) with no id-to-path mapping.
 - Frontmatter fields (full definition in `_migration/SCHEMA.md`): `id`, `type`, `title`, `aliases`, `modules`, `verified_by`, `depends_on`, `status`.
 - `aliases` keep retired IDs resolvable (`SPEC-02/R6`), so old code comments still lead somewhere.
 - `verified_by` lists real tests as `path::test_name`. An empty list needs a `gap:` line in the body.

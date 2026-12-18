@@ -4,7 +4,7 @@
 
 | Field | Meaning |
 |-------|---------|
-| `id` | `<type>/<kebab-slug>`, e.g. `invariant/port-linearity`. The file is `docs/kb/<type>s/<kebab-slug>.md` (plural folder, singular type in the id). |
+| `id` | `<type>/<kebab-slug>`, e.g. `invariant/port-linearity`. The file is `docs/kb/<type>/<kebab-slug>.md`: the id equals the path under `docs/kb/` without `.md`. |
 | `type` | `concept`, `contract`, `invariant`, `decision` or `guide`. |
 | `title` | Short human title. |
 | `aliases` | Retired ids this node replaces, written `SPEC-02/R6`, `SPEC-01/T1`, so old code comments still resolve. Every alias must be a ledger item whose fate is `node`, `merged` or `test`; an alias belongs to exactly one node. |

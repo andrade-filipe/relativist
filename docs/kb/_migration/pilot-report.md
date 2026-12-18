@@ -78,8 +78,9 @@ No invariant has an empty `verified_by`, but these have **no dedicated test** or
 ## Judgement calls a reviewer should check
 
 1. **Id format versus folders.** The brief says `id` equals the path under `docs/kb/` without `.md` and gives
-   `invariant/port-linearity` as an example, but the layout folders are plural (`invariants/`). I kept both literally: id is
-   `<type>/<slug>`, file is `<type>s/<slug>.md`. Documented in `SCHEMA.md` and `README.md`. The alternative is plural ids.
+   `invariant/port-linearity` as an example, but the layout folders were plural (`invariants/`). I kept both literally: id was
+   `<type>/<slug>`, file was `<type>s/<slug>.md`. **Resolved in review (M3, maintainer, 2026-12-18): folders are singular**,
+   so the file is `<type>/<slug>.md` and the id equals the path. Links then resolve in any Markdown tool without a mapping.
 2. **Self-loops, where the code goes beyond SPEC-03 R25.** The old text says a `link` touching a removed agent is a no-op.
    The code additionally detects an agent whose own aux ports are wired together (Church(0) identity): in annihilation it links the
    *other* agent's externals to each other (the guarded no-op would leave them dangling), and commutation/erasure have matching
@@ -106,10 +107,10 @@ slots against `next_id`, weaker than the "ever assigned" wording of I3'.
 - **Method.** 30 gold questions were written by a separate agent from the old specs, and answered once from the old specs and once from the KB.
 - **Result before this fix.** Old specs 60/60; new KB 54/60. Tokens read to answer: about 35.9k (old) versus about 13.3k (KB), chars / 4 estimate.
 - **The 6 lost facts and where they now live** (each checked against the code or the retired spec before writing):
-  1. Step count: strong confluence is what makes the interaction count strategy-independent (T7), because every fork joins in one step; and P6, the premise that the project only works with terminating nets (what makes T6/T7 apply and why `reduce_n` exists): `invariants/strong-confluence.md`.
-  2. A recycled id does not increment `next_id` (so `create_agent` may return an id below it): `invariants/agent-id-uniqueness.md` (also stated in `concepts/agent-id-allocation.md`).
-  3. Port array length is `agents.len() * 3` (arena and port array grow together in `create_agent`, `union`, sparse-to-dense; tests assert only `>=`): `contracts/net-types.md`.
-  4. `get_target` returns `DISCONNECTED` for an out-of-range index and for any `FreePort`; private `set_port` writes one direction and silently ignores `FreePort` and out-of-range, with three tests now in `verified_by`: `contracts/net-operations.md`.
-  5. The explicit root mirrors HVM2's `ROOT` sentinel (prior art): `decisions/explicit-root-field.md`.
-  6. Allowed versus forbidden debug assertions on created ids (allowed: `agents[new_id].is_some()`, `next_id > new_id`; forbidden: any monotonicity claim such as `new_id > old_max_id` or `new_id == next_id - 1`): `concepts/agent-id-allocation.md`.
+  1. Step count: strong confluence is what makes the interaction count strategy-independent (T7), because every fork joins in one step; and P6, the premise that the project only works with terminating nets (what makes T6/T7 apply and why `reduce_n` exists): `invariant/strong-confluence.md`.
+  2. A recycled id does not increment `next_id` (so `create_agent` may return an id below it): `invariant/agent-id-uniqueness.md` (also stated in `concept/agent-id-allocation.md`).
+  3. Port array length is `agents.len() * 3` (arena and port array grow together in `create_agent`, `union`, sparse-to-dense; tests assert only `>=`): `contract/net-types.md`.
+  4. `get_target` returns `DISCONNECTED` for an out-of-range index and for any `FreePort`; private `set_port` writes one direction and silently ignores `FreePort` and out-of-range, with three tests now in `verified_by`: `contract/net-operations.md`.
+  5. The explicit root mirrors HVM2's `ROOT` sentinel (prior art): `decision/explicit-root-field.md`.
+  6. Allowed versus forbidden debug assertions on created ids (allowed: `agents[new_id].is_some()`, `next_id > new_id`; forbidden: any monotonicity claim such as `new_id > old_max_id` or `new_id == next_id - 1`): `concept/agent-id-allocation.md`.
 - **Caveat for the rollout.** Re-testing on the same 30 questions is contaminated (the fixes were written knowing which answers were lost), so it proves nothing. The M5 rollout uses fresh questions.
