@@ -1,0 +1,551 @@
+DRY-RUN backlog migration plan for andrade-filipe/relativist (nothing is created)
+manifest entries: 75  migrate: 24  drop: 51
+existing-issue check: off (use --check-existing for a read-only check)
+
+[01] CREATE  SPIKE  Spike: does streaming-no-recycle bypass the debug_asserts on free-list integrity?
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#QA-D010-011 -->
+     body:
+       | Old audit finding QA-D010-011 (MEDIUM). Not mapped to any D-011 task or commit.
+       | Confirm it still reproduces on develop; if so, add the assertion coverage or document the gap.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#QA-D010-011`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#QA-D010-011 -->
+
+[02] CREATE  FEATURE  bench subcommand: real TCP path for --mode=tcp_localhost
+     type:       Feature
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#TASK-0620 -->
+     body:
+       | `bench --mode=tcp_localhost` still runs the in-process path (see the comment on `mode` in relativist-core/src/bench/suite.rs); the real TCP path lives only in the Docker scripts.
+       | Decide: wire a real TCP path into `bench`, or drop the flag value.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#TASK-0620`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#TASK-0620 -->
+
+[03] CREATE  SPIKE  Spike: audit cfg(debug_assertions) gating across the codebase
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#TASK-0621 -->
+     body:
+       | Deferred from the old D-012 closure; only 4 instances were fixed then. ~80 cfg(debug_assertions) sites remain.
+       | Output: list of sites where debug and release builds diverge in behaviour or ABI.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#TASK-0621`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#TASK-0621 -->
+
+[04] CREATE  SPIKE  Spike: con_dup_expansion(N) setup-time asymmetry between sequential and distributed paths
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#D-011-FU-CONDUP -->
+     body:
+       | Old red flag RF-02 (floor effect) from the D-011 post-mortem. Never investigated.
+       | Confirm with a fresh measurement before any fix.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#D-011-FU-CONDUP`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#D-011-FU-CONDUP -->
+
+[05] CREATE  SPIKE  Spike: empty dense partition and AF-2 brittleness (QA F-003)
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#QA-D011-F-003 -->
+     body:
+       | Old QA finding F-003 (pre-existing QA-D009-009 contract gap). Related: bench note on the empty-Net silent fallback in partition/helpers.rs.
+       | Reproduce first; decide fix vs documented limitation.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#QA-D011-F-003`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#QA-D011-F-003 -->
+
+[06] CREATE  SPIKE  Spike: freeport_redirects memory cost at scale (QA F-005)
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#QA-D011-F-005 -->
+     body:
+       | Old QA finding F-005 (performance, not correctness). Never measured at scale.
+       | Measure peak memory attributable to freeport_redirects at large N before deciding.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#QA-D011-F-005`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#QA-D011-F-005 -->
+
+[07] CREATE  EPIC  Elastic departure: full reclaim path (v2.1)
+     type:       Epic
+     labels:     needs-triage
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-elastic-departure-reclaim -->
+     body:
+       | Epic for the work deferred when v2.0 shipped worker departure as detection-only (elastic_departure=false by default).
+       | Sub-issues are the deferred items that only matter once the reclaim path exists.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-elastic-departure-reclaim`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-elastic-departure-reclaim -->
+
+[08] CREATE  SUB-ISSUE  Full elastic_departure=true reclaim + reconstruct from retained partitions
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-full-reclaim -->
+     body:
+       | Estimated 5-7 days rework (old estimate). v2.0 uses detection-only and aborts or falls back to solo reducing.
+       | Maps to old findings MF-001..MF-009 (D), QA-001..QA-005 (D).
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-full-reclaim`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-full-reclaim -->
+
+[09] CREATE  SUB-ISSUE  Wire the reclaim counters into the round loop (old TASK-0443)
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-task-0443-counters -->
+     body:
+       | retained_initial_reclaims_per_round and retained_last_acked_reclaims_per_round are dead until the reclaim path stops returning early.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-task-0443-counters`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-task-0443-counters -->
+
+[10] CREATE  SUB-ISSUE  Full R22a/R22b/R22c semantic divergence on LeaveKind
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-leavekind-divergence -->
+     body:
+       | The current implementation removes the worker after the round for every LeaveKind; real divergence needs the reclaim path.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-leavekind-divergence`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-leavekind-divergence -->
+
+[11] CREATE  SUB-ISSUE  RetainedLastAcked::DeltaLight real payload (BorderGraph, RoundResult)
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-deltalight-payload -->
+     body:
+       | The variant is unconstructible today; the spec-correct payload lands with the reclaim path.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-deltalight-payload`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-deltalight-payload -->
+
+[12] CREATE  SUB-ISSUE  RetainedStateRegistry on-disk persistence
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-registry-persistence -->
+     body:
+       | Not needed while elastic_departure=false (default). Decide whether it is needed at all once reclaim exists.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-registry-persistence`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-registry-persistence -->
+
+[13] CREATE  SUB-ISSUE  worker_streams: Vec to BTreeMap migration
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-worker-streams-btreemap -->
+     body:
+       | Position-as-identity bug only manifests with worker removal during runtime; Option A fallback semantics do not trigger it.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-worker-streams-btreemap`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-worker-streams-btreemap -->
+
+[14] CREATE  SUB-ISSUE  Concurrent FuturesUnordered receive loop in the collect phase
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-concurrent-recv -->
+     body:
+       | Sequential recv is fine while departure aborts or falls back to SoloReducing; concurrency adds value only once reclaim resumes the round.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-concurrent-recv`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | Blocked by: Full elastic_departure=true reclaim + reconstruct from retained partitions
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-concurrent-recv -->
+
+[15] CREATE  SUB-ISSUE  TEST-SPEC-0450 UT-0450-01..13 full coverage
+     type:       Task
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     Elastic departure: full reclaim path (v2.1)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-test-spec-0450 -->
+     body:
+       | Only 28 regression tests were added; the full UT matrix was left as a cleanup task.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-test-spec-0450`
+       | Parent: Elastic departure: full reclaim path (v2.1)
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-test-spec-0450 -->
+
+[16] CREATE  FEATURE  Decompose run_coordinator into smaller pub(crate) async fns
+     type:       Feature
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-run-coordinator-decomposition -->
+     body:
+       | Maintainability only (old finding MF-006 C); not blocking.
+       | Needs a decision on whether it is still wanted after the CLI/core split.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-run-coordinator-decomposition`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-run-coordinator-decomposition -->
+
+[17] CREATE  FEATURE  Bound pending_connections_queue (256) with NACK overflow and parallel drain
+     type:       Feature
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-bounded-pending-queue -->
+     body:
+       | Initial-window flush mitigates today (old findings QA-007/008/009 C).
+       | Confirm the unbounded queue is still reachable by an untrusted peer.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-bounded-pending-queue`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-bounded-pending-queue -->
+
+[18] CREATE  SPIKE  Spike: SPEC-11 worker_id cardinality bound (needs a SPEC-11 amendment)
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-spec11-worker-id-bound -->
+     body:
+       | Old finding QA-007 E: worker_id label cardinality is unbounded in metrics.
+       | Output: a proposed bound and the SPEC-11 amendment text.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-spec11-worker-id-bound`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-spec11-worker-id-bound -->
+
+[19] CREATE  FEATURE  Per-frame receive timeout in accept_workers
+     type:       Feature
+     labels:     needs-clarification, security
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#v2.1-per-recv-timeout -->
+     body:
+       | A slow-byte adversarial peer can stall accept_workers before departure; bounded only by worker_connect_timeout overall (old finding QA-015 D).
+       | Add a per-frame bound; check the W0 connect-timeout change first.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#v2.1-per-recv-timeout`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#v2.1-per-recv-timeout -->
+
+[20] CREATE  FEATURE  SPEC-27 R26-R28: RecipeEncoder integration with SPEC-25
+     type:       Feature
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#D-001 -->
+     body:
+       | Deferred until SPEC-25 (recipe-based distributed generation, roadmap 2.29, old milestone M7) is implemented. ~200 LoC, 2-4 days after that.
+       | Check whether SPEC-25 has landed enough to unblock this.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#D-001`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#D-001 -->
+
+[21] CREATE  SPIKE  Spike: decide Tier 4 (UX/Deploy) scope
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#tier-4 -->
+     body:
+       | next-steps.md marks Tier 4 "decision deferred" (user directive 2026-04-25: Tier 2+3 first).
+       | Tier 2 and 3 are done, so the deferral condition is met. Output: a scoped list or an explicit "not pursued".
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#tier-4`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#tier-4 -->
+
+[22] CREATE  SPIKE  Spike: decide Tier 5 scope
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#tier-5 -->
+     body:
+       | Same deferral as Tier 4; next-steps.md does not say what Tier 5 contains.
+       | Output: what it was meant to hold, or drop it.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#tier-5`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#tier-5 -->
+
+[23] CREATE  SPIKE  Spike: validate milestone M5 success criterion (ep_con 100M on a 2 GB coordinator)
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/next-steps.md#M5 -->
+     body:
+       | Milestone M5 Memory Efficiency is listed IN PROGRESS; SPEC-21/22 shipped but the stated success criterion was never recorded as measured.
+       | Output: a measurement (or a decision to retire the criterion).
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/next-steps.md#M5`
+       | 
+       | <!-- src: docs/_archive/next-steps.md#M5 -->
+
+[24] CREATE  SPIKE  Spike: HornerCodec readback beyond the current envelope (degree >= 3, c2 >= 2, c1 > 1025)
+     type:       Spike
+     labels:     needs-clarification
+     horizon:    Someday
+     parent:     (none)
+     blocked_by: (none)
+     marker:     <!-- src: docs/_archive/backlog/TASK-0724-d016-biguint-readback-nested-horner-degree-ge2.md#residual-readback-envelope -->
+     body:
+       | Inputs outside the envelope return a structured Err(UnrecognizedStructure); the reduction and oracle are still correct.
+       | docs/demos/horner-g1-demonstration.md and SPEC-27 section 5.1 name Mackie/Pinto shared-form readback as the way to close it. Decide if it is wanted.
+       | 
+       | Horizon (proposed): Someday
+       | Source (archived, read-only): `docs/_archive/backlog/TASK-0724-d016-biguint-readback-nested-horner-degree-ge2.md#residual-readback-envelope`
+       | 
+       | <!-- src: docs/_archive/backlog/TASK-0724-d016-biguint-readback-nested-horner-degree-ge2.md#residual-readback-envelope -->
+
+DROPPED (51), not created:
+  - docs/_archive/backlog/BACKLOG.md#D-014
+      D-014 Stress Curve Campaign
+      reason: bundle shipped: TASK-0700..0708 + follow-ups 0720/0722 all have commits; datasets locked in reproduce_article/results/locked/v2_stress_curve_2026-05-15_{optC,docker}
+  - docs/_archive/backlog/BACKLOG.md#D-015
+      D-015 SPEC-27 v3 Encoder/Decoder API + HornerCodec
+      reason: bundle shipped: TASK-0709..0719 + 0721 have commits; merged by d35a784; BACKLOG.md "TODO" is stale
+  - docs/_archive/backlog/BACKLOG.md#D-016
+      D-016 HornerCodec decoder extension
+      reason: bundle shipped (TASK-0723..0726, commits a9ab3d0/9fae64d/6a098be); the residual readback limits are carried by a separate spike below
+  - docs/_archive/backlog/BACKLOG.md#D-017
+      D-017 Multi-container Horner distribution demo
+      reason: bundle shipped: TASK-0728..0732 marked DONE in BACKLOG.md with commits
+  - docs/_archive/backlog/TASK-0700-stress-curve-memory-probe.md#TASK-0700
+      Cross-platform MemoryProbe (current + peak + RAM fraction)
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit bcff245
+  - docs/_archive/backlog/TASK-0701-stress-curve-stop-rule.md#TASK-0701
+      StopRule (wall-time / RAM / OOM sequence aborter)
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit e8dbf7c
+  - docs/_archive/backlog/TASK-0702-stress-curve-campaign-descriptor.md#TASK-0702
+      stress-curve campaign descriptor in bench/suite.rs
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit ebfa092
+  - docs/_archive/backlog/TASK-0703-stress-curve-csv-schema.md#TASK-0703
+      CSV schema extension (vmrss_*, stop_reason, cv_above_gate)
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit 415ac6e
+  - docs/_archive/backlog/TASK-0704-stress-curve-bash-orchestrator.md#TASK-0704
+      scripts/stress_curve.sh Phase 1 + Phase 2 orchestrator
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit dabd1fb (Phase 2 Docker arm: c77d7fc)
+  - docs/_archive/backlog/TASK-0705-stress-curve-plot-generator.md#TASK-0705
+      scripts/plot_stress_curve.py (9 PDFs + summary)
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit 51c3190
+  - docs/_archive/backlog/TASK-0706-stress-curve-docs-page.md#TASK-0706
+      docs/benchmarks/campaigns/stress-curve.md methodology page
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit 8a192aa
+  - docs/_archive/backlog/TASK-0707-stress-curve-integration-tests.md#TASK-0707
+      6 integration tests for stress_curve_*.rs
+      reason: shipped: BACKLOG.md DONE (DEV); CHANGELOG [Unreleased] "Added (D-014)"; merged d35a784; commit f25be1f
+  - docs/_archive/backlog/TASK-0708-stress-curve-campaign-run-and-lock.md#TASK-0708
+      Full campaign overnight run + lock dir + INDEX/ROADMAP/CHANGELOG updates
+      reason: shipped: the run happened (reproduce_article/results/locked/v2_stress_curve_2026-05-15_optC and _docker, MANIFEST.md run at 2026-05-16, commits 62293d4/e066d3c); BACKLOG.md "SENTINEL awaiting run" is stale. CHANGELOG/roadmap.md still say PENDING (doc drift, not a backlog item)
+  - docs/_archive/backlog/TASK-0720-d014-followup-bug-fixes.md#TASK-0720
+      D-014 follow-up: bug fixes (Stage 6 REFACTOR)
+      reason: shipped: commit bd6c8db
+  - docs/_archive/backlog/TASK-0722-d014-followup-2-real-benchmark-data.md#TASK-0722
+      D-014 follow-up #2: real benchmark data in stress-curve dispatch
+      reason: shipped: commits 2162a9f + f0b0c7d
+  - docs/_archive/backlog/TASK-0709-spec27-r4-notnormalform-valid-pair-semantics.md#TASK-0709
+      SPEC-27 v3 R4: NotNormalForm.redexes valid-pair semantics + I4 prune helper
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 1bea3a2
+  - docs/_archive/backlog/TASK-0710-spec27-churcharith-r8-operand-semantics-audit.md#TASK-0710
+      SPEC-27 v3 R7-R9: ChurchArithmeticCodec audit + R8 operand semantics
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit bc44732
+  - docs/_archive/backlog/TASK-0711-spec27-r13a-wire-helpers-obligation-validation.md#TASK-0711
+      SPEC-27 v3 R13a': wire_add_into / wire_mul_into obligation validation
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 58a6b36
+  - docs/_archive/backlog/TASK-0712-spec27-biguint-readback-module.md#TASK-0712
+      SPEC-27 v3 R14'/R16b': biguint_readback module
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 7da36a5
+  - docs/_archive/backlog/TASK-0713-spec27-horner-serial-oracle.md#TASK-0713
+      SPEC-27 v3 R16a': horner_serial oracle with OracleError
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 684405b
+  - docs/_archive/backlog/TASK-0714-spec27-hornercodec-encoder.md#TASK-0714
+      SPEC-27 v3 R10'-R13', R16': HornerCodec encoder
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 0b6568f
+  - docs/_archive/backlog/TASK-0715-spec27-hornercodec-decoder-and-codec-impl.md#TASK-0715
+      SPEC-27 v3 R14', R15', R16': HornerCodec decoder + Codec impl
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 98d4aed
+  - docs/_archive/backlog/TASK-0716-spec27-default-registry-swap-lambda-for-horner.md#TASK-0716
+      SPEC-27 v3 R19, R20: default_registry drops lambda, adds horner
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit e184071
+  - docs/_archive/backlog/TASK-0717-spec27-cli-encoder-codec-conflicts-with.md#TASK-0717
+      SPEC-27 v3 R21, R23: CLI compute --encoder/--codec with conflicts_with
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 4906402
+  - docs/_archive/backlog/TASK-0718-spec27-cli-encoders-list-subcommand.md#TASK-0718
+      SPEC-27 v3 R22: encoders list (and codecs list alias) subcommand
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 4ae6432
+  - docs/_archive/backlog/TASK-0719-spec27-recipeencoder-r24-r28-audit.md#TASK-0719
+      SPEC-27 v3 R24-R28: RecipeEncoder generalization audit (R24/R25 audit only; R26-R28 stay deferred, see D-001 below)
+      reason: shipped: merged d35a784; code in relativist-core/src/encoding/; BACKLOG.md "TODO" is stale; commit 7e01591
+  - docs/_archive/backlog/TASK-0721-d015-stage6-refactor.md#TASK-0721
+      D-015 Stage 6 REFACTOR scope (Horner CLI pipeline + bound checks)
+      reason: shipped: commit cfe213e
+  - docs/_archive/backlog/TASK-0723-d016-biguint-readback-mul-chain-cofactor-ge2.md#TASK-0723
+      biguint_readback: handle Church mul output for c_i >= 2 (within the documented envelope)
+      reason: shipped: D-016 commits a9ab3d0..6a098be; BACKLOG.md "TODO" is stale; commit a9ab3d0
+  - docs/_archive/backlog/TASK-0724-d016-biguint-readback-nested-horner-degree-ge2.md#TASK-0724
+      biguint_readback: nested Horner degree >= 2 (degree-2, c2 == 1 only; rest in residual spike)
+      reason: shipped: D-016 commits a9ab3d0..6a098be; BACKLOG.md "TODO" is stale; commit a9ab3d0
+  - docs/_archive/backlog/TASK-0725-d016-horner-pipeline-property-tests-expansion.md#TASK-0725
+      Horner pipeline property tests at full bounds
+      reason: shipped: D-016 commits a9ab3d0..6a098be; BACKLOG.md "TODO" is stale; commit 9fae64d
+  - docs/_archive/backlog/TASK-0726-d016-doc-cleanup-and-demo-script.md#TASK-0726
+      Doc cleanup of demo "Limitacoes" section + scripts/horner_demo.sh
+      reason: shipped: D-016 commits a9ab3d0..6a098be; BACKLOG.md "TODO" is stale; commit 6a098be
+  - docs/_archive/backlog/TASK-0728-compute-encode-only-flag.md#TASK-0728
+      compute --encode-only --output <path>: emit .bin without reducing
+      reason: shipped: BACKLOG.md DONE with commit 35aaef4
+  - docs/_archive/backlog/TASK-0729-decode-subcommand.md#TASK-0729
+      decode subcommand: read reduced .bin, run codec decoder, print JSON
+      reason: shipped: BACKLOG.md DONE with commit 47a21c8
+  - docs/_archive/backlog/TASK-0730-horner-distributed-demo-script.md#TASK-0730
+      scripts/horner_distributed_demo.sh: N-container orchestrator + compose env override
+      reason: shipped: BACKLOG.md DONE with commit 439c7c6
+  - docs/_archive/backlog/TASK-0731-encode-decode-roundtrip-tests.md#TASK-0731
+      Integration tests: encode-only / decode roundtrip + ignored multi-container smoke
+      reason: shipped: BACKLOG.md DONE with commit 8934ea0 + 1d53692
+  - docs/_archive/backlog/TASK-0732-live-demo-doc-multi-container.md#TASK-0732
+      Doc + live-demo updates: multi-container Horner variant
+      reason: shipped: BACKLOG.md DONE with commit 4f1e2cd
+  - docs/_archive/next-steps.md#QA-D009-001
+      CompactSubnet wire format silently drops free_list
+      reason: closed by D-011 TASK-0596 (abd2976; PROTOCOL_VERSION 6 to 7) and spec amendment c4c80b8
+  - docs/_archive/next-steps.md#QA-D010-009
+      GridConfig.max_pending_lifetime through legacy callers
+      reason: closed by D-011 TASK-0597 (b0c873c)
+  - docs/_archive/next-steps.md#QA-D010-010
+      worker_a/b placeholder semantics
+      reason: closed by D-011 TASK-0599 (d455f33)
+  - docs/_archive/next-steps.md#QA-D010-012
+      Vacuous IT-0591 coverage
+      reason: closed by D-011 TASK-0599 (d455f33)
+  - docs/_archive/next-steps.md#QA-D010-013
+      Parallel Pull*/PullCoordinatorState state representations
+      reason: closed by D-011 TASK-0600 (4de2231)
+  - docs/_archive/next-steps.md#QA-D010-014
+      debug_assertions ABI drift between debug/release builds
+      reason: closed by D-011 TASK-0598 (5acf9ad)
+  - docs/_archive/next-steps.md#QA-D010-016
+      LIFO non-protected stalemate edge case
+      reason: closed by D-011 TASK-0601 (69d5d66)
+  - docs/_archive/next-steps.md#D-003
+      SPEC-19 R13/R14/R15 parts 1-2 (asymmetric rules)
+      reason: already marked CLOSED 2026-04-24 in next-steps.md (commit a431320)
+  - docs/_archive/next-steps.md#2.3
+      Tier 2 item 2.3 Dynamic Worker Departure (PARTIAL)
+      reason: covered by the v2.1 epic and its full-reclaim sub-issue
+  - docs/_archive/next-steps.md#2.33
+      Tier 3 item 2.33 Arena Recycling (free-list)
+      reason: listed PLANNED but shipped: D-009 (SPEC-22) / D-010 (SPEC-21) are CLOSED in the same file
+  - docs/_archive/next-steps.md#2.28
+      Tier 3 item 2.28 Online/Streaming Graph Partitioning
+      reason: listed PLANNED but shipped: D-009 (SPEC-22) / D-010 (SPEC-21) are CLOSED in the same file
+  - docs/_archive/next-steps.md#2.27
+      Tier 3 item 2.27 Streaming Net Generation (producer-consumer)
+      reason: listed PLANNED but shipped: D-009 (SPEC-22) / D-010 (SPEC-21) are CLOSED in the same file
+  - docs/_archive/next-steps.md#2.30
+      Tier 3 item 2.30 Chunked Generation + Incremental Partitioning
+      reason: listed PLANNED but shipped: D-009 (SPEC-22) / D-010 (SPEC-21) are CLOSED in the same file
+  - docs/_archive/next-steps.md#2.32
+      Tier 3 item 2.32 Sparse Net Representation
+      reason: listed PLANNED but shipped: D-009 (SPEC-22) / D-010 (SPEC-21) are CLOSED in the same file
+  - docs/_archive/next-steps.md#D-012-FU-SEQ-MIPS
+      Sequential-mode mips_mean is 0.000
+      reason: fixed: relativist-core/src/bench/suite.rs computes mips from engine_stats.total_interactions for the sequential path
+
+SUMMARY: would create 24 issue(s) (spike: 10, feature: 5, epic: 1, sub-issue: 8); 51 dropped.
