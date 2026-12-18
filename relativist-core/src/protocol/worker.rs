@@ -651,7 +651,11 @@ mod tests {
     async fn test_connect_with_retry_max_one() {
         // Connect to a port where nothing is listening
         let addr: std::net::SocketAddr = "127.0.0.1:1".parse().unwrap();
-        let mut transport = TcpTransport::new(addr, TransportConfig::default());
+        let cfg = TransportConfig {
+            connect_timeout: std::time::Duration::from_millis(500),
+            ..TransportConfig::default()
+        };
+        let mut transport = TcpTransport::new(addr, cfg);
         let result = connect_with_retry(&mut transport, Some(1)).await;
         assert!(result.is_err());
         match result {
@@ -659,6 +663,36 @@ mod tests {
             Ok(_) => panic!("expected ConnectionLost, got Ok"),
             Err(e) => panic!("expected ConnectionLost, got {:?}", e),
         }
+    }
+
+    // Q0: a timed-out attempt counts as a failed attempt and the loop retries.
+    #[tokio::test]
+    async fn test_retry_continues_after_timeout() {
+        // 192.0.2.0/24 is TEST-NET-1 (RFC 5737): never routed.
+        let addr: std::net::SocketAddr = "192.0.2.1:9".parse().unwrap();
+        let cfg = TransportConfig {
+            connect_timeout: std::time::Duration::from_millis(100),
+            ..TransportConfig::default()
+        };
+        let mut transport = TcpTransport::new(addr, cfg);
+        let start = std::time::Instant::now();
+        let result = connect_with_retry(&mut transport, Some(2)).await;
+        let elapsed = start.elapsed();
+        match result {
+            Err(ProtocolError::ConnectionLost(e)) => {
+                assert!(
+                    e.to_string().contains("after 2 attempts"),
+                    "unexpected message: {e}"
+                );
+            }
+            Ok(_) => panic!("expected ConnectionLost, got Ok"),
+            Err(e) => panic!("expected ConnectionLost, got {:?}", e),
+        }
+        // 2 x 100 ms timeout + INITIAL_DELAY between attempts + margin.
+        assert!(
+            elapsed < INITIAL_DELAY + std::time::Duration::from_secs(3),
+            "retry loop took {elapsed:?}"
+        );
     }
 
     // T8: connect_with_retry with None succeeds when listener appears (TcpTransport)
