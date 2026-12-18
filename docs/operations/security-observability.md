@@ -174,15 +174,15 @@ Filtering via the `RUST_LOG` environment variable
 applies (`observability::tracing_init::DEFAULT_LOG_FILTER`):
 
 ```
-relativist::coordinator=info,relativist::worker=info,
-relativist::reduction=warn,relativist::protocol=warn,
-relativist::partition=info,relativist::net=warn,
-relativist::observability=info,relativist::security=info,warn
+relativist_core::coordinator=info,relativist_core::worker=info,
+relativist_core::reduction=warn,relativist_core::protocol=warn,
+relativist_core::partition=info,relativist_core::net=warn,
+relativist_core::observability=info,relativist_core::security=info,warn
 ```
 
 Hot paths (`reduction`, `protocol`, `net`) default to `WARN`; lifecycle modules
 (`coordinator`, `worker`, `partition`) to `INFO`. Trailing `warn` is the
-catch-all. Override per target, e.g. `RUST_LOG=relativist::reduction=trace`.
+catch-all. Override per target, e.g. `RUST_LOG=relativist_core::reduction=trace`.
 FSM state transitions and error categories (invariant violations, protocol
 errors, FSM `Error` transitions, fatal/merge failures) are logged at
 `INFO`/`ERROR` per SPEC-11 R7/R9a. Log levels are fixed at startup — no runtime
@@ -268,7 +268,7 @@ relativist coordinator --workers 4 --bind 0.0.0.0:9000 \
 relativist worker --coordinator HOST:9000 --token <base64> --tls-ca ca.pem
 
 # Observability: JSON logs + raise reduction verbosity
-RUST_LOG=relativist::reduction=trace \
+RUST_LOG=relativist_core::reduction=trace \
   relativist coordinator --workers 2 --log-format json --input net.bin
 # Build with metrics endpoints: cargo build --features metrics  ->  GET :9090/metrics
 ```
