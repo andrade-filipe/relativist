@@ -118,6 +118,10 @@ Record the answers in `docs/superpowers/specs/2026-12-17-padrao-profissional-gre
 ### Task 9: CI on the paved road (C3, Q3, Q6)
 
 - [ ] C3: Relativist `ci.yml` becomes a caller of `.github`'s `rust-ci.yml` at a SHA (lint, test, deny, coverage).
+  **Coupling to fix in the same PR:** `relativist-core/tests/spec22_streaming_no_recycle.rs` (IT-0591-04/05)
+  reads the text of `ci.yml` and asserts its `run: cargo test` lines; once `ci.yml` is a thin caller those
+  lines are gone and the tests fail (in the optional Extended Tests tier, so silently). Replace them with a
+  check on the reusable workflow's inputs (the feature column) or delete them with a reason.
 - [ ] Q3: nextest in `rust-ci.yml` with JUnit upload; `cargo test --doc` stays.
 - [ ] Q6 (informative first): semgrep `p/rust` + project rules replacing the two grep lint steps; triage the 18
   baseline findings in the issue from Task 6. Done = semgrep job green, grep steps gone.
