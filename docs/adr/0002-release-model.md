@@ -1,0 +1,177 @@
+---
+status: proposed
+date: 2026-12-18
+decision-makers: maintainer (Filipe Andrade)
+consulted: none (agent-written design; the maintainer reviews before status becomes accepted)
+informed: contributors, via this PR
+---
+
+# Release model: release-plz on `main`, tags and changelog only (design; build is W6)
+
+## Context and Problem Statement
+
+The professional-standard design (`docs/superpowers/specs/2026-12-17-padrao-profissional-design.md`, slice C4
+and §7.0) asks that release automation fit the existing GitFlow-lite model (`feature/*` → `develop` → `main`
+via `release/*` or `hotfix/*`, enforced by `branch-policy.yml`) and be decided in W1, built in W6. Today:
+
+- `release.yml` runs on a pushed tag `v*`, builds Linux and Windows binaries plus a `.deb`, writes release notes
+  from `git log` and creates the GitHub release. Nothing bumps versions, writes the changelog or creates the tag;
+  that is manual.
+- `CHANGELOG.md` has entries only for `v0.20.0-pre.1` and `v0.10.1`. Tags `v0.20.0`, `v0.21.0`, `v0.22.0` and
+  `v0.23.0` exist and have no entry (checked 2026-12-18 with `git tag -l` against the `## [` headings).
+- The tags `v0.20.0`..`v0.22.0` point at commits whose `Cargo.toml` still says `0.20.0-pre`; `v0.23.0` says
+  `0.23.0`. `gh release list` shows no GitHub release for `v0.22.0`. The changelog calls the first v2 release
+  `v0.20.0-pre.1` but the tag is `v0.20.0-pre`.
+- Workspace of two crates sharing `version.workspace = true`; `relativist-cli` has `publish = false`,
+  `relativist-core` has no `publish` key.
+- `main` requires linear history and the checks `Check, Lint, Test, Build` and `validate`; a tag ruleset
+  protects `v*` (create, delete, update, force-push) with a bypass only for the repository admin role.
+
+Constraints already decided by the maintainer, not reopened here: crates.io publishing is **not decided**
+(question returns in W6, slice C7); the account stays personal (no organization, no merge queue); the branch
+model stays GitFlow-lite.
+
+## Decision Drivers
+
+- Adopt mature open source; do not write release tooling.
+- Fit GitFlow-lite and `branch-policy`: a release PR must be a legal PR into `main`.
+- No dependence on crates.io until C7 is decided.
+- The release PR must run CI like any other PR, with no admin bypass.
+- Least privilege and pinned Actions (design Global Constraints); keep `release.yml` working until C5 (dist).
+
+## Considered Options
+
+1. **release-plz** (`release-plz/release-plz`, Apache-2.0 per the GitHub API, default branch `main`, last push
+   2026-12-14). Opens a release PR (version bump + changelog), then tags on merge. Conventional Commits are
+   already enforced on PR titles by `branch-policy`.
+2. **git-cliff alone** (the changelog engine release-plz embeds as a library, so it is not an alternative for
+   versioning): would still need our own bump and tag scripts. Rejected: builds what option 1 gives.
+3. **Keep manual tagging** and only backfill the changelog. Rejected: this is the current gap.
+4. **Tag-driven only, no PR** (a release-plz mode or a script that commits to `main`): bypasses review and the
+   required checks. Rejected.
+
+## Decision Outcome
+
+**Adopt release-plz, run on `main`, tags and changelog only.** Configuration (in `release-plz.toml`, W6):
+
+```toml
+[workspace]
+git_only = true                  # versions from git tags; nothing is on a registry
+git_tag_name = "v{{ version }}"  # keeps the v0.23.0 tag style and the release.yml trigger
+git_release_enable = false       # release.yml still creates the GitHub release until C5
+pr_branch_prefix = "release/"    # legal head for a PR into main (branch-policy rule 2)
+pr_labels = ["release"]
+release_always = false           # release only when the release PR is merged
+semver_check = false             # no cargo-semver-checks gate until C7
+```
+
+and the existing `publish = false` stays in `Cargo.toml`. This refines C4: the docs say `publish = false` in
+`release-plz.toml` still makes release-plz query the cargo registry for the latest release, and `git_only`
+is the documented way to read versions from tags. The two crates share one version and one tag: one `[[package]]`
+carries the root `CHANGELOG.md` (`changelog_include = ["relativist-core"]`), the other has tag, release and
+changelog disabled. Whether that works with `version.workspace = true` is a spike question (below).
+
+Flow: feature PRs squash into `develop` (unchanged) → a `develop` → `main` PR → the push to `main` makes
+release-plz open a `release/<timestamp>` PR into `main` → the maintainer merges it → release-plz tags `vX.Y.Z`
+→ `release.yml` builds and publishes (unchanged) → the bump commit is synced back to `develop` (open question 2).
+
+### Facts (access date 2026-12-18 for all; "repo @ b4c3522" = `release-plz/release-plz` main, 2026-12-14)
+
+| # | Fact | Source |
+|---|---|---|
+| F1 | `pr_branch_prefix` default is `release-plz-`; only PRs whose branch starts with it are managed; the branch name is prefix plus a timestamp (example `release-plz-2024-04-03T21-57-37Z`). Changing it needs the old PR closed first. | https://release-plz.dev/docs/config ; https://release-plz.dev/docs/usage/release-pr |
+| F2 | `publish = false`: no `cargo publish`, tags still created, but the registry is still used to find the latest release. `git_only = true` reads versions from git tags (no tag found = initial release) and tags packages with `publish = false`. `git_only` with `publish = true` is an error. | https://release-plz.dev/docs/config |
+| F3 | `git_release_enable` default `true` (GitHub release for the tag); `git_tag_enable` default `true`; `git_tag_name` default `{{ package }}-v{{ version }}` for several public packages, `v{{ version }}` for one. | https://release-plz.dev/docs/config |
+| F4 | `release_always = false` releases only when the release PR is merged (GitHub only). Default `true` releases on every run. | https://release-plz.dev/docs/config |
+| F5 | The changelog is generated with git-cliff as a library, default Keep a Changelog format, customised by `[changelog]`. It assumes Conventional Commits: `fix:` patch, `feat:` minor, `!` major; non-conforming commits give a patch bump and land under `### Other`. | https://release-plz.dev/docs/changelog/format ; https://release-plz.dev/docs/faq |
+| F6 | The docs say the release PR targets the repository default branch (`base_branch` "is the default branch of the repository"). The source sets the PR base to the branch checked out when it starts (`original_branch`, `git_cmd/src/lib.rs`, `release_pr/mod.rs`, repo @ b4c3522). The docs and source differ; a non-default base branch is **not verified**. The docs never mention GitFlow or `develop`. | https://release-plz.dev/docs/usage/release-pr ; https://github.com/release-plz/release-plz |
+| F7 | The `release` job needs `contents: write` + `pull-requests: read`; the `release-pr` job `contents: write` + `pull-requests: write`; the repo setting "Allow GitHub Actions to create and approve pull requests" must be on; `fetch-depth: 0`; trigger is a push to `main`. | https://release-plz.dev/docs/github/quickstart |
+| F8 | PRs and tags created with `GITHUB_TOKEN` do not trigger other workflows, so CI on the release PR and `on: push: tags` workflows do not run. Fixes: a PAT (fine-grained: Contents and Pull requests read+write on the one repo) or a GitHub App (Contents and Pull requests read+write; Administration only for protected tags). The PAT owner becomes the PR author. | https://release-plz.dev/docs/github/token |
+| F9 | The changelog header is parsed from `# Changelog` up to `## [Unreleased]` (or the first `##`); the current file starts that way. How a populated `[Unreleased]` body is treated is **not verified**. | repo @ b4c3522, `crates/release_plz_core/src/changelog_parser.rs` |
+| F10 | `release-plz release` checks out the latest commit of the merged release PR before releasing when the merge strategy keeps it (merge commit, rebase); with squash it releases the latest commit of `main`. | repo @ b4c3522, `website/docs/usage/release.md` |
+
+Not verified: whether a GitHub App can be added as a bypass actor of our `v*` tag ruleset (a PAT of the admin
+already bypasses it); how 0.x breaking changes bump (docs give the `features_always_increment_minor` option and say
+`0.x.y` to `0.x.(y+1)` is the Cargo-correct feature bump, so a `feat:` is a patch here by default).
+
+## Spike plan (W6, on a sandbox repo; nothing is built in W1)
+
+Sandbox: a private copy `andrade-filipe/relativist-release-sandbox` made from `main` (`gh repo create ... --private`
+then push a clone), so no real tag, release or `develop` change is touched. The sandbox gets the same
+`branch-policy.yml`, required checks and `v*` tag ruleset. Needs `release-plz` pinned to one version
+(recorded in the spike notes); everything past S1 runs on GitHub Actions in the sandbox.
+
+| Step | Command / action | Done when |
+|---|---|---|
+| S1 | Add `release-plz.toml` (above) and `.github/workflows/release-plz.yml` with both jobs, actions pinned by SHA, `persist-credentials: false`, `if: github.repository_owner == 'andrade-filipe'`. Local dry run first: `release-plz update --config release-plz.toml` | the command prints a version and edits `CHANGELOG.md` and `Cargo.toml`; `zizmor .github/workflows` is clean |
+| S2 | Token: create the identity chosen in design §12 (fine-grained PAT or App) with the F8 permissions; store as a sandbox secret; use it in both jobs | the release PR is created by that identity |
+| S3 | Push a `feat:` and a `fix:` commit to the sandbox `develop`, merge `develop` into `main` | a PR named `release/<timestamp>` opens into `main` |
+| S4 | Inspect the PR | `branch-policy` and `Check, Lint, Test, Build` run on it and pass with no admin bypass (F6, F8); `Cargo.toml` and `Cargo.lock` of both crates carry one new version; `CHANGELOG.md` has one new section and the old text intact |
+| S5 | Merge the release PR | tag `vX.Y.Z` exists, **no** GitHub release from release-plz, `release.yml` is triggered by the tag and finishes (F8: token must not be `GITHUB_TOKEN`) and the tag ruleset did not block creation |
+| S6 | Re-run the release job on the merged commit | no new tag, no new PR (idempotent) |
+| S7 | Try the alternative base: run `release-pr` with `develop` checked out | record whether the PR targets `develop` (F6); this decides open question 2 |
+| S8 | Repeat S3 with a squash and with a rebase merge of `develop` into `main` | the notes list per-commit entries or one entry; record which; this decides open question 1 |
+
+Exit: all of S1–S6 pass; S7 and S8 are written down. If S4 fails on `version.workspace` (cannot bump the workspace
+version), fall back to `version_group` or to a small `[workspace.package]` bump script, and say so in the report.
+
+## Changelog backfill plan
+
+Hand-written, in a single PR (W6, before the first release-plz run), from `git log` per tag range; release-plz only
+generates what comes after. Style follows the existing condensed entries, one section per tag, newest first, with
+compare links at the bottom like `[v0.10.1]`. Facts measured 2026-12-18:
+
+| Section | Range | Commits | First-parent | Content to summarise |
+|---|---|---|---|---|
+| `v0.23.0` (2026-06-26) | `v0.22.0..v0.23.0` | 48 | 26 | Apache-2.0 relicense, RPI workflow, governance files, dependency bumps (move the current `[Unreleased]` "Open-source launch readiness" text here; `v0.23.0:CHANGELOG.md` already contains it) |
+| `v0.22.0` (2026-05-18) | `v0.21.0..v0.22.0` | 11 | 11 | D-017 distributed Horner demo and fixes |
+| `v0.21.0` (2026-05-16) | `v0.20.0..v0.21.0` | 10 | 10 | D-016 Horner demo full dataset, BUG-001..003 |
+| `v0.20.0` (2026-05-15) | `v0.20.0-pre..v0.20.0` | 52 | 3 | D-014 stress curve, D-015 Horner codec (the current `[Unreleased]` "Added (D-014)" block, duplicated heading, goes here) |
+
+Steps: (1) `git log --first-parent --format='%h %ad %s' --date=short <range>` per row, read the bodies of merge commits;
+(2) write the four sections, state facts only (no claim not in a commit); (3) leave `## [Unreleased]` empty
+(F9) and fix the header text that says "condensed per release"; (4) fix the `v0.20.0-pre.1` naming note: the tag is
+`v0.20.0-pre`, keep the heading and add one line saying so; (5) add `v0.11.0` and the compare links;
+(6) note `v0.22.0` has a tag but no GitHub release and `v0.20.0`..`v0.22.0` carry `0.20.0-pre` in `Cargo.toml`
+(history is not rewritten; tags are protected). Done when `rg '^## \[v0\.2[0-3]' CHANGELOG.md` shows the four
+sections in order, the file starts with `# Changelog` and `## [Unreleased]`, and `release-plz update` in the sandbox
+adds its section above the backfill without touching it.
+
+## Consequences
+
+- Good: version, changelog and tag come from one PR the maintainer reviews; Conventional Commits, already enforced,
+  become the source; `release.yml` stays until dist replaces it (C5), and the first release-plz tag still triggers it.
+- Good: nothing changes in `Cargo.toml` of the shipped crates; no crates.io decision is forced.
+- Cost: a token beyond `GITHUB_TOKEN` (PAT or App) is required for CI on the release PR and for the tag-triggered
+  build (F8); it is the same identity decision as design §7.0/§12 and must be chosen before S2.
+- Cost: release-plz is built for a single trunk. Our `main`-only PR means the bump commit is not on `develop`; a
+  back-sync PR (head `chore/...` or `release/...`, because `branch-policy` rejects `main` as a head) is needed each
+  release unless S7 shows `develop` works as a base.
+- Risk: `main` has required linear history. Merge commits are not possible, so `develop` → `main` is squash or
+  rebase (the last such PR, #28 on 2026-06-26, was a merge commit; how it passes today is not verified). Squash
+  collapses a whole release into one changelog entry; rebase keeps entries but rewrites SHAs.
+- Risk: the `v*` tag ruleset bypasses only the admin role; an App identity may be blocked (not verified).
+- Risk: release-plz default for 0.x `feat:` is a patch bump; surprising for readers of the changelog.
+
+## Open questions for the maintainer
+
+1. **Merge method of `develop` → `main`** under required linear history: rebase (per-commit changelog, SHAs differ),
+   squash (one entry per release), or allow merge commits for this one PR type? Spike S8 gives the evidence.
+2. **Where the version bump lands**: `main` (design as written, plus a back-sync PR) or `develop` (release-plz
+   checked out on `develop`, so the bump travels to `main` with the next promotion; needs F6 confirmed in S7)?
+3. **Identity** for the release token: PAT or GitHub App (same call as the agent identity, design §12).
+4. **0.x feature bumps**: keep patch-for-feature (Cargo-correct) or set `features_always_increment_minor = true`?
+5. **`relativist-core` has no `publish = false`**: add it in `Cargo.toml` now or leave until C7?
+6. **When to start the backfill PR**: before the spike (so S4 can check it) or with C5?
+
+## More Information
+
+- Design: `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md` §7.0, C4, C5, C7, W6, §12.
+- release-plz docs (accessed 2026-12-18): https://release-plz.dev/docs/config ,
+  https://release-plz.dev/docs/github/quickstart , https://release-plz.dev/docs/github/token ,
+  https://release-plz.dev/docs/usage/release-pr , https://release-plz.dev/docs/changelog/format ,
+  https://release-plz.dev/docs/faq ; source https://github.com/release-plz/release-plz (cloned at b4c3522).
+- git-cliff (used by release-plz as a library): https://git-cliff.org (not read in this pass beyond release-plz's own
+  description of it).
+- Repo facts: `git tag -l`, `gh release list`, `gh api repos/andrade-filipe/relativist/rulesets` and branch
+  protection, all read 2026-12-18.
