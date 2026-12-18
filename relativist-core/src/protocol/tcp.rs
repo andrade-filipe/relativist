@@ -321,8 +321,29 @@ mod tests {
         let res = tokio::time::timeout(Duration::from_secs(5), t.connect())
             .await
             .expect("connect must not hang past its own timeout");
-        assert!(res.is_err());
-        assert!(start.elapsed() < Duration::from_secs(2));
+        let elapsed = start.elapsed();
+        assert!(elapsed < Duration::from_secs(2));
+        if elapsed >= Duration::from_millis(300) {
+            // Packets were dropped: our own timeout must have fired.
+            assert!(
+                matches!(
+                    res,
+                    Err(ProtocolError::Timeout {
+                        phase: "connect",
+                        ..
+                    })
+                ),
+                "expected Timeout after {elapsed:?}, got {:?}",
+                res.as_ref().err()
+            );
+        } else {
+            // Some networks reject TEST-NET-1 instantly (unreachable).
+            assert!(
+                matches!(res, Err(ProtocolError::ConnectionLost(_))),
+                "expected ConnectionLost after {elapsed:?}, got {:?}",
+                res.as_ref().err()
+            );
+        }
     }
 
     // Q0: a refused connect still fails fast, not after the timeout.
@@ -348,10 +369,11 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(matches!(
-            res,
-            Err(ProtocolError::ConnectionLost(_)) | Err(ProtocolError::Timeout { .. })
-        ));
-        assert!(start.elapsed() < Duration::from_secs(11));
+        assert!(
+            matches!(res, Err(ProtocolError::ConnectionLost(_))),
+            "expected ConnectionLost, got {:?}",
+            res.as_ref().err()
+        );
+        assert!(start.elapsed() < Duration::from_secs(2));
     }
 }
