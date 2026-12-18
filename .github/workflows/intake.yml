@@ -20,4 +20,4 @@ jobs:
     permissions:
       issues: write
     # andrade-filipe/.github#3 head (feature/w1-intake-gate); repin to its merge commit on main after merge.
-    uses: andrade-filipe/.github/.github/workflows/intake.yml@9d4c99dfaee55705f5dee42497dc6684ae42f493
+    uses: andrade-filipe/.github/.github/workflows/intake.yml@b353d49027cd2be9924e9bccbdef35104b9ed825
