@@ -283,10 +283,23 @@ fn it_0591_05_ci_matrix_default_does_not_include_feature_in_default_job() {
         ci_yml.contains("streaming-no-recycle"),
         "IT-0591-05: ci.yml must mention streaming-no-recycle (for the feature column)"
     );
-    // The default Test step (`run: cargo test`) must exist without the feature.
+    // At least one `run: cargo test…` step must exist without the feature (the
+    // default job), and at least one must carry it (the feature column). This
+    // is independent of the exact flags the default step uses (e.g. `--lib`).
+    let test_lines: Vec<&str> = ci_yml
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("run: cargo test"))
+        .collect();
     assert!(
-        ci_yml.contains("cargo test\n") || ci_yml.contains("cargo test\r\n"),
+        test_lines
+            .iter()
+            .any(|l| !l.contains("streaming-no-recycle")),
         "IT-0591-05: ci.yml default test job must run `cargo test` without streaming-no-recycle"
+    );
+    assert!(
+        test_lines.iter().any(|l| l.contains("streaming-no-recycle")),
+        "IT-0591-05: ci.yml must have a `cargo test` step with streaming-no-recycle (feature column)"
     );
 }
 
