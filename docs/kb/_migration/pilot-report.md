@@ -24,11 +24,11 @@ turn into a guide). Frontmatter, ids, aliases, links and every `verified_by` ent
 | | Words | Characters | Tokens (estimate = chars / 4) |
 |---|---|---|---|
 | Old in-scope text (SPEC-02 + SPEC-03 whole, SPEC-01 3.1 + 3.3) | 19,877 | 139,903 | about 35,000 |
-| New nodes, whole files (frontmatter included) | 5,477 | 48,161 | about 12,000 |
-| New nodes, body only | 4,547 | 30,859 | about 7,700 |
+| New nodes, whole files (frontmatter included), after the verification fix | 5,903 | 51,147 | about 12,800 |
+| New nodes, body only, after the verification fix | 4,967 | 33,646 | about 8,400 |
 
-Whole-file ratio: 28% of the words, 34% of the characters. The saving is real but smaller than the headline would suggest
-because `verified_by` test lists (about 900 words of frontmatter) are new information the old specs did not carry. Token
+Whole-file ratio: 30% of the words, 37% of the characters (before the verification fix: 5,477 words, 48,161 characters, 28% and 34%). The saving is real but smaller than the headline would suggest
+because `verified_by` test lists (about 940 words of frontmatter) are new information the old specs did not carry. Token
 figures are estimates (characters / 4), not tokenizer output. What was removed: the pseudocode and full Rust listings (the code is
 the source), the Haskell prototype comparison tables, per-rule complexity tables, the byte-layout and size estimate of the
 wire format, and the "references consumed" ceremony.
@@ -88,3 +88,16 @@ No invariant has an empty `verified_by`, but these have **no dedicated test** or
 
 Also noted, not acted on: SPEC-02 R6 lists five fields while `Net` now has many more; `assert_next_id_valid` only checks live
 slots against `next_id`, weaker than the "ever assigned" wording of I3'.
+
+## Verification (M5 pilot)
+
+- **Method.** 30 gold questions were written by a separate agent from the old specs, and answered once from the old specs and once from the KB.
+- **Result before this fix.** Old specs 60/60; new KB 54/60. Tokens read to answer: about 35.9k (old) versus about 13.3k (KB), chars / 4 estimate.
+- **The 6 lost facts and where they now live** (each checked against the code or the retired spec before writing):
+  1. Step count: strong confluence is what makes the interaction count strategy-independent (T7), because every fork joins in one step; and P6, the premise that the project only works with terminating nets (what makes T6/T7 apply and why `reduce_n` exists): `invariants/strong-confluence.md`.
+  2. A recycled id does not increment `next_id` (so `create_agent` may return an id below it): `invariants/agent-id-uniqueness.md` (also stated in `concepts/agent-id-allocation.md`).
+  3. Port array length is `agents.len() * 3` (arena and port array grow together in `create_agent`, `union`, sparse-to-dense; tests assert only `>=`): `contracts/net-types.md`.
+  4. `get_target` returns `DISCONNECTED` for an out-of-range index and for any `FreePort`; private `set_port` writes one direction and silently ignores `FreePort` and out-of-range, with three tests now in `verified_by`: `contracts/net-operations.md`.
+  5. The explicit root mirrors HVM2's `ROOT` sentinel (prior art): `decisions/explicit-root-field.md`.
+  6. Allowed versus forbidden debug assertions on created ids (allowed: `agents[new_id].is_some()`, `next_id > new_id`; forbidden: any monotonicity claim such as `new_id > old_max_id` or `new_id == next_id - 1`): `concepts/agent-id-allocation.md`.
+- **Caveat for the rollout.** Re-testing on the same 30 questions is contaminated (the fixes were written knowing which answers were lost), so it proves nothing. The M5 rollout uses fresh questions.

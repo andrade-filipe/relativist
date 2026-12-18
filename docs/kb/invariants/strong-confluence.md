@@ -17,7 +17,15 @@ status: current
 **Statement.** (T4) If one net reduces in one step to `v` by redex `r1` and to `v'` by a distinct redex `r2`, both
 reduce in one more step to a common net (the diamond property; Lafont 1997, Prop. 1, which covers the self-interacting
 rules CON-CON, DUP-DUP, ERA-ERA). Two consequences, **for terminating nets only**: (T6) the normal form is unique up to
-`AgentId` renaming; (T7) the number of interactions to reach it is the same for every strategy.
+`AgentId` renaming; (T7) the number of interactions to reach it is the same for every strategy. T7 is a statement about
+*step count*, not only about the result: because every fork converges in exactly **one** step (the diamond is one-step, not just
+"eventually"), any two reduction paths to normal form have the same length, by induction on the path. Confluence in the
+weaker "eventually joins" sense would give T6 but not T7.
+
+**P6 (scope premise).** The project works exclusively with *terminating* nets, nets that possess a normal form. Non-terminating
+nets exist in the system (Lafont's Fig. 3) but are out of scope: confluence alone does not give determinism for non-terminating
+distributed computation (Arrighi et al.), and neither T6 nor T7 applies (no normal form, no step count). P6 is why `reduce_all`
+may loop forever on such a net and why `reduce_n` exists ([[invariant/reduction-termination]]).
 
 **Why it matters.** This is the premise (P1) the whole distributed design rests on. The engine must therefore impose **no
 ordering** on redex selection: correctness may never depend on queue order, which is why a plain FIFO is enough

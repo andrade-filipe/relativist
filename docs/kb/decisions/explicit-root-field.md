@@ -14,7 +14,7 @@ setting `FreePort` is overloaded with partition-boundary markers, so a root enco
 
 **Options.** (1) `FreePort(0)` as root. (2) An HVM2-style dedicated root sentinel. (3) `root: Option<PortRef>` on `Net`.
 
-**Outcome.** Option 3: self-documenting, and `None` is natural for partition sub-nets that have no output. It is constrained to
+**Outcome.** Option 3 (prior art: HVM2's dedicated `ROOT` sentinel, which serves the same purpose as this field): self-documenting, and `None` is natural for partition sub-nets that have no output. It is constrained to
 `None` or `Some(AgentPort(id, 0))` ([[invariant/root-port-consistency]]). Known inconsistency: the text DSL parser (`parse_ic`, `io/text_dsl.rs`) still accepts `root free(0)` and
 returns a net whose root is a `FreePort`; `assert_root_consistent` would reject such a net. The code, not the retired text that
 allowed `FreePort` roots, is authoritative: such nets are not valid inputs to reduction until the parser rejects or converts them.

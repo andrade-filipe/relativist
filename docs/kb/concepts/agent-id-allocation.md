@@ -27,7 +27,10 @@ Rules for the allocator:
   exactly `k - r`. A recycled slot is fully cleared first (ports `DISCONNECTED`, `agents[id] == None`,
   `freeport_redirects` entry purged), so a stale redirect can never point at a different agent.
 - **One rule may receive any mix of ids.** CON-DUP creates 4 agents and may get recycled (small) and fresh
-  (large) ids in any order. Rule code and debug assertions must not assume the returned ids increase.
+  (large) ids in any order. Rule code and debug assertions must not assume the returned ids increase, nor form a contiguous block.
+  Allowed assertions on a freshly created id: `debug_assert!(agents[new_id].is_some())` (uniqueness/post-create) and
+  `debug_assert!(next_id > new_id)` (upper bound). Forbidden: anything that claims monotonicity, such as `new_id > old_max_id` or
+  `new_id == next_id - 1`. `assert_next_id_valid` stays valid because free-list ids sit in `None` slots.
 - **Distributed rounds.** Each worker owns a contiguous id range (`id_range`, `next_id` starts at its
   start) and a partition-local free list confined to that range; this removes post-reduction id
   remapping and keeps D4 (id uniqueness across workers). After merge, `next_id` is the maximum over partitions.

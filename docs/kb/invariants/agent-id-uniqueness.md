@@ -19,7 +19,10 @@ status: current
 **Statement.** Each id in use belongs to exactly one live agent (`agents[id] == Some(a)` with `a.id == id`); ids in the free
 list belong to no agent (`None` slot, ports `DISCONNECTED`) and appear once; and `next_id` is strictly greater than every
 `AgentId` ever assigned (live, free, or freed and reassigned). Monotonic ids are *not* required: the old I3
-(monotonicity) was relaxed to this to allow free-list recycling.
+(monotonicity) was relaxed to this to allow free-list recycling. **Recycling does not touch `next_id`**: when `create_agent`
+pops an id from the free list, `next_id` is *not* incremented and the arena does not grow; only fresh allocations advance it. So
+`create_agent` may return an id below `next_id`, and `next_id` stays an upper bound, not "the next id returned"
+(allocator details in [[concept/agent-id-allocation]]).
 
 **Why it matters.** An id collision corrupts the port array locally and breaks D4 (id uniqueness across partitions) in grid
 runs. Because a recycled id can alias a stale reference, nothing may keep a `PortRef` or redex to a freed id alive past

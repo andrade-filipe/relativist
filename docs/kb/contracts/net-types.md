@@ -26,6 +26,10 @@ What the rest of the system relies on (the Rust definitions are authoritative fo
 - `PortRef` is `AgentPort(AgentId, PortId)` or `FreePort(u32)`. The `FreePort` variant is overloaded (interface
   port or partition border marker); see [[concept/freeport-and-border]].
 - `PORTS_PER_SLOT = 3` and `port_index(id, p) = id * 3 + p` are the only way to address the port array.
+- **Port array length.** `ports.len() == agents.len() * 3`: `create_agent`, `Net::union` and the sparse-to-dense conversion
+  grow the arena and the port array together, so every arena slot, live or free, owns exactly three port slots (`Net::new` and
+  `with_capacity` start both at length 0; capacity is not length). Readers do not rely on it: `get_target` treats an index past the
+  end as `DISCONNECTED`. The tests only assert `>=`.
 - `DISCONNECTED = FreePort(u32::MAX)` is a sentinel, never a real free port ([[concept/net-model]]).
 
 ```text
