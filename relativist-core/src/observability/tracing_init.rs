@@ -18,14 +18,14 @@ use super::types::{LogFormat, ObservabilityConfig};
 /// modules (coordinator, worker, partition) default to INFO.
 /// The trailing `warn` is the catch-all for unmatched targets.
 pub const DEFAULT_LOG_FILTER: &str = "\
-    relativist::coordinator=info,\
-    relativist::worker=info,\
-    relativist::reduction=warn,\
-    relativist::protocol=warn,\
-    relativist::partition=info,\
-    relativist::net=warn,\
-    relativist::observability=info,\
-    relativist::security=info,\
+    relativist_core::coordinator=info,\
+    relativist_core::worker=info,\
+    relativist_core::reduction=warn,\
+    relativist_core::protocol=warn,\
+    relativist_core::partition=info,\
+    relativist_core::net=warn,\
+    relativist_core::observability=info,\
+    relativist_core::security=info,\
     warn";
 
 /// Guard against double initialization (SPEC-11 R32).
@@ -128,10 +128,66 @@ mod tests {
 
     #[test]
     fn test_default_log_filter_contains_expected_targets() {
-        assert!(DEFAULT_LOG_FILTER.contains("relativist::coordinator=info"));
-        assert!(DEFAULT_LOG_FILTER.contains("relativist::reduction=warn"));
-        assert!(DEFAULT_LOG_FILTER.contains("relativist::protocol=warn"));
-        assert!(DEFAULT_LOG_FILTER.contains("relativist::security=info"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::coordinator=info"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::reduction=warn"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::protocol=warn"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::security=info"));
+    }
+
+    /// `io::Write` sink over a shared buffer, used to capture fmt output.
+    struct TestWriter(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl std::io::Write for TestWriter {
+        fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(data);
+            Ok(data.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn test_default_filter_emits_coordinator_info() {
+        let buf = std::sync::Arc::new(std::sync::Mutex::new(Vec::<u8>::new()));
+        let writer = {
+            let b = buf.clone();
+            move || TestWriter(b.clone())
+        };
+        let subscriber = tracing_subscriber::registry()
+            .with(EnvFilter::new(DEFAULT_LOG_FILTER))
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_writer(writer)
+                    .with_ansi(false),
+            );
+        tracing::subscriber::with_default(subscriber, || {
+            tracing::info!(target: "relativist_core::coordinator", "probe-coordinator-info");
+            tracing::info!(target: "relativist_core::reduction", "probe-reduction-info");
+        });
+        let out = String::from_utf8(buf.lock().unwrap().clone()).unwrap();
+        assert!(
+            out.contains("probe-coordinator-info"),
+            "coordinator INFO must pass the default filter"
+        );
+        assert!(
+            !out.contains("probe-reduction-info"),
+            "reduction stays at WARN by default"
+        );
+    }
+
+    #[test]
+    fn test_default_filter_targets_this_crate() {
+        let prefix = concat!(env!("CARGO_CRATE_NAME"), "::");
+        let directives: Vec<&str> = DEFAULT_LOG_FILTER.split(',').map(str::trim).collect();
+        assert_eq!(directives.last().copied(), Some("warn"), "catch-all last");
+        for d in &directives[..directives.len() - 1] {
+            assert!(
+                d.starts_with(prefix),
+                "directive {d:?} must start with {prefix:?}"
+            );
+        }
     }
 
     // T2 (SPEC-11): double initialization MUST panic.
