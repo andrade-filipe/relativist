@@ -1,0 +1,81 @@
+name: Dependency advisories
+
+# Weekly RustSec advisory scan (cargo-deny). Kept out of the PR gate in ci.yml on
+# purpose: a new upstream advisory is independent of a PR's code. On failure it
+# opens (or comments on) a single tracking issue instead of blocking anyone.
+#
+# Manual run: Actions tab -> "Run workflow". Tick `simulate_failure` to exercise
+# the failure path as a dry run: it only prints the `gh issue create` command and
+# does not touch issues.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Take the failure path without a real failure; only print the issue command (dry run)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  advisories:
+    name: Advisories (cargo-deny)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SIMULATE: ${{ inputs.simulate_failure }}
+      ISSUE_TITLE: "Dependency advisories: cargo-deny failed"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny
+
+      - name: cargo deny check advisories
+        id: deny
+        run: |
+          set +e
+          cargo deny --all-features check advisories
+          status=$?
+          if [ "$SIMULATE" = "true" ]; then
+            echo "::notice::simulate_failure is set: taking the failure path (real result: exit $status)"
+            status=1
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Open or update the tracking issue
+        if: steps.deny.outputs.status != '0'
+        run: |
+          BODY="cargo-deny reported advisories failures. Run: ${RUN_URL}"
+          if [ "$SIMULATE" = "true" ]; then
+            echo "DRY RUN (simulate_failure): no issue will be created or commented on. Would run:"
+            printf 'gh issue create --title %q --body %q\n' "$ISSUE_TITLE" "$BODY"
+            exit 0
+          fi
+          existing=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title \
+            --jq "map(select(.title == \"$ISSUE_TITLE\")) | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still failing. $BODY"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$BODY"
+          fi
+
+      - name: Fail the run when advisories failed
+        if: steps.deny.outputs.status != '0' && env.SIMULATE != 'true'
+        run: exit 1

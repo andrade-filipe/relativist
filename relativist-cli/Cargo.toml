@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Distributed reduction of Interaction Combinators on Grid Computing — CLI binary"
 readme = "../README.md"
+# Distributed as GitHub release binaries and a container image, never to crates.io;
+# this also lets cargo-deny accept the path dependency on relativist-core.
+publish = false
 
 [[bin]]
 name = "relativist"
