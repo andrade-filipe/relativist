@@ -27,6 +27,18 @@ turn into a guide). Frontmatter, ids, aliases, links and every `verified_by` ent
 | New nodes, whole files (frontmatter included), after the verification fix | 5,903 | 51,147 | about 12,800 |
 | New nodes, body only, after the verification fix | 4,967 | 33,646 | about 8,400 |
 
+**Measured with a real tokenizer** (2026-12-18, `tiktoken` `cl100k_base` / `o200k_base`, same two inputs: the old
+in-scope text concatenated, and the new node files concatenated):
+
+| | Words | Characters | Tokens cl100k_base | Tokens o200k_base |
+|---|---|---|---|---|
+| Old in-scope text | 19,877 | 139,861 | 37,013 | 36,951 |
+| New nodes, whole files | 5,903 | 51,147 | 13,236 | 13,337 |
+| Ratio | 30% | 37% | 36% | 36% |
+
+These are OpenAI tokenizers used as an offline proxy (no API call); Claude's tokenizer differs in absolute counts, but
+the ratio is what the migration targets.
+
 Whole-file ratio: 30% of the words, 37% of the characters (before the verification fix: 5,477 words, 48,161 characters, 28% and 34%). The saving is real but smaller than the headline would suggest
 because `verified_by` test lists (about 940 words of frontmatter) are new information the old specs did not carry. Token
 figures are estimates (characters / 4), not tokenizer output. What was removed: the pseudocode and full Rust listings (the code is
