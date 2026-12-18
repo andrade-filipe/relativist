@@ -33,10 +33,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Full test suite (default features)
-        run: cargo test
+        run: cargo test --no-fail-fast
 
       - name: Full test suite (streaming-no-recycle feature)
-        run: cargo test --features streaming-no-recycle
+        run: cargo test --no-fail-fast --features streaming-no-recycle
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.
