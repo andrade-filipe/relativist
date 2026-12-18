@@ -122,9 +122,17 @@ impl Transport for TcpTransport {
     }
 
     async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
-        let stream = TcpStream::connect(self.bind_addr)
-            .await
-            .map_err(ProtocolError::ConnectionLost)?;
+        let timeout = self.config.connect_timeout;
+        let stream = match tokio::time::timeout(timeout, TcpStream::connect(self.bind_addr)).await {
+            Ok(result) => result.map_err(ProtocolError::ConnectionLost)?,
+            Err(_elapsed) => {
+                tracing::warn!(addr = %self.bind_addr, ?timeout, "TCP connect timed out");
+                return Err(ProtocolError::Timeout {
+                    phase: "connect",
+                    elapsed: timeout,
+                });
+            }
+        };
         self.apply_tuning(&stream)?;
         tracing::info!(addr = %self.bind_addr, backend = "tcp", "Transport connected");
         Ok(Box::pin(stream))
@@ -136,6 +144,7 @@ mod tests {
     use super::*;
     use crate::protocol::frame::{recv_frame, send_frame};
     use crate::protocol::types::Message;
+    use std::time::Duration;
 
     /// Helper: create a TcpTransport with default tuning bound to an ephemeral port.
     async fn make_tcp_transport() -> (TcpTransport, SocketAddr) {
@@ -296,5 +305,53 @@ mod tests {
     fn test_tcp_transport_object_safe() {
         let t = TcpTransport::new("127.0.0.1:0".parse().unwrap(), TransportConfig::default());
         let _boxed: Box<dyn Transport> = Box::new(t);
+    }
+
+    // Q0: a connect to an unroutable address is bounded by connect_timeout.
+    #[tokio::test]
+    async fn test_connect_times_out_on_blackhole() {
+        // 192.0.2.0/24 is TEST-NET-1 (RFC 5737): never routed, packets are dropped or rejected.
+        let addr: SocketAddr = "192.0.2.1:9".parse().unwrap();
+        let cfg = TransportConfig {
+            connect_timeout: Duration::from_millis(300),
+            ..TransportConfig::default()
+        };
+        let mut t = TcpTransport::new(addr, cfg);
+        let start = std::time::Instant::now();
+        let res = tokio::time::timeout(Duration::from_secs(5), t.connect())
+            .await
+            .expect("connect must not hang past its own timeout");
+        assert!(res.is_err());
+        assert!(start.elapsed() < Duration::from_secs(2));
+    }
+
+    // Q0: a refused connect still fails fast, not after the timeout.
+    #[tokio::test]
+    async fn test_connect_refused_fails_fast() {
+        // Bind then drop a listener to get a local port that refuses.
+        let port = {
+            std::net::TcpListener::bind("127.0.0.1:0")
+                .unwrap()
+                .local_addr()
+                .unwrap()
+                .port()
+        };
+        let addr: SocketAddr = format!("127.0.0.1:{port}").parse().unwrap();
+        let cfg = TransportConfig {
+            connect_timeout: Duration::from_secs(10),
+            ..TransportConfig::default()
+        };
+        let start = std::time::Instant::now();
+        let res = tokio::time::timeout(
+            Duration::from_secs(15),
+            TcpTransport::new(addr, cfg).connect(),
+        )
+        .await
+        .unwrap();
+        assert!(matches!(
+            res,
+            Err(ProtocolError::ConnectionLost(_)) | Err(ProtocolError::Timeout { .. })
+        ));
+        assert!(start.elapsed() < Duration::from_secs(11));
     }
 }
