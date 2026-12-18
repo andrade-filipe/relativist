@@ -38,7 +38,7 @@ jobs:
     name: gate
     permissions:
       contents: read
-    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4b501f0315a30ebd2ef56d8261f89aa8daa8ea78 # feature/w1-paved-ci
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@2b53ef34c7cb4b927fb2dbcbeeac5f4cf77c9c93 # feature/w1-paved-ci
     with:
       test-args: "--workspace --lib"
       deny: false
@@ -53,7 +53,7 @@ jobs:
     name: gate-streaming-no-recycle
     permissions:
       contents: read
-    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4b501f0315a30ebd2ef56d8261f89aa8daa8ea78 # feature/w1-paved-ci
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@2b53ef34c7cb4b927fb2dbcbeeac5f4cf77c9c93 # feature/w1-paved-ci
     with:
       test-args: "--lib --features streaming-no-recycle"
       junit-artifact: junit-streaming-no-recycle
@@ -105,7 +105,7 @@ jobs:
   check:
     name: Check, Lint, Test, Build
     if: ${{ always() }}
-    needs: [gate, gate-streaming-no-recycle, build]
+    needs: [gate, gate-streaming-no-recycle, build, deny]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
