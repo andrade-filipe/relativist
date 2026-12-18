@@ -25,6 +25,12 @@ Premises set by the maintainer:
 | R5 | Measure a local baseline of Relativist overnight | Yes, local, open tools only | **Yes** |
 | R6 (2026-12-17, morning) | What happens to the SDD corpus (29 specs, 1,044 requirements, 1,146 archived files) | — (raised by the maintainer) | **Retire SDD**: it grows context, is verbose and expensive in tokens. Consume the specs into Knowledge Base nodes and discard the old format from the live tree (history keeps it) |
 | R7 (2026-12-17, morning) | List the tools Relativist will use | — (raised by the maintainer) | Appendix A of the design |
+| D1 (2026-12-18, 18:30 BRT) | Personal account or a free organization | Stay personal | **Stay personal**. Revisit only if merge queue, an App-owned Project automation or org-wide rulesets become necessary |
+| D2 (2026-12-18, 18:31 BRT) | Agent identity | Machine account (D1 = personal) | **Machine account**: agent PRs come from it, the maintainer reviews and merges without an admin bypass. The maintainer creates the account |
+| D3 (2026-12-18, 18:30 BRT) | Publish `andrade-filipe/.github` (public) | Publish after a content check | **Publish public** after a check that nothing from employers or private projects is in it |
+| D4 (2026-12-18, 18:25 BRT) | Install CodeRabbit on Relativist | — | **Yes** |
+| B1 (2026-12-18, 18:30 BRT) | bincode 2 unmaintained (RUSTSEC-2025-0141, issue #38) | Accept with expiry | **Accept** with the `deny.toml` exception; re-review by 2027-03-17 |
+| B2 (2026-12-18, 18:30 BRT) | Publish to crates.io (irreversible) | Not now; decide in W6 | **Not now**: `publish = false` stays; the question returns in W6 (release) |
 
 Calls made by the planner (the maintainer may override): the plan lives on the branch
 `docs/padrao-profissional` (no PR, `main` and `develop` untouched); merge stays human, and autonomy grows
