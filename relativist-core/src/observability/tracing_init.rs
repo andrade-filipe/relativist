@@ -14,14 +14,21 @@ use super::types::{LogFormat, ObservabilityConfig};
 
 /// Default per-component log levels (SPEC-11 R5).
 ///
-/// Hot paths (reduction, protocol) default to WARN; lifecycle
-/// modules (coordinator, worker, partition) default to INFO.
+/// Hot paths (reduction, protocol frame/tcp/unix transport, net) default to
+/// WARN; lifecycle modules (coordinator, worker, partition) default to INFO.
+/// The real lifecycle events live in `relativist_core::protocol::coordinator`,
+/// `relativist_core::protocol::worker` and `relativist_core::commands`, so
+/// those get more specific INFO directives (the most specific directive wins)
+/// while the rest of `relativist_core::protocol` stays at WARN.
 /// The trailing `warn` is the catch-all for unmatched targets.
 pub const DEFAULT_LOG_FILTER: &str = "\
     relativist_core::coordinator=info,\
     relativist_core::worker=info,\
     relativist_core::reduction=warn,\
     relativist_core::protocol=warn,\
+    relativist_core::protocol::coordinator=info,\
+    relativist_core::protocol::worker=info,\
+    relativist_core::commands=info,\
     relativist_core::partition=info,\
     relativist_core::net=warn,\
     relativist_core::observability=info,\
@@ -132,6 +139,9 @@ mod tests {
         assert!(DEFAULT_LOG_FILTER.contains("relativist_core::reduction=warn"));
         assert!(DEFAULT_LOG_FILTER.contains("relativist_core::protocol=warn"));
         assert!(DEFAULT_LOG_FILTER.contains("relativist_core::security=info"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::protocol::coordinator=info"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::protocol::worker=info"));
+        assert!(DEFAULT_LOG_FILTER.contains("relativist_core::commands=info"));
     }
 
     /// `io::Write` sink over a shared buffer, used to capture fmt output.
@@ -163,18 +173,28 @@ mod tests {
                     .with_ansi(false),
             );
         tracing::subscriber::with_default(subscriber, || {
-            tracing::info!(target: "relativist_core::coordinator", "probe-coordinator-info");
+            tracing::info!(target: "relativist_core::protocol::coordinator", "probe-coordinator-info");
+            tracing::info!(target: "relativist_core::protocol::worker", "probe-worker-info");
+            tracing::info!(target: "relativist_core::commands", "probe-commands-info");
+            tracing::info!(target: "relativist_core::protocol::frame", "probe-frame-info");
             tracing::info!(target: "relativist_core::reduction", "probe-reduction-info");
+            tracing::warn!(target: "some_other_crate", "probe-other-warn");
         });
         let out = String::from_utf8(buf.lock().unwrap().clone()).unwrap();
-        assert!(
-            out.contains("probe-coordinator-info"),
-            "coordinator INFO must pass the default filter"
-        );
-        assert!(
-            !out.contains("probe-reduction-info"),
-            "reduction stays at WARN by default"
-        );
+        for probe in [
+            "probe-coordinator-info",
+            "probe-worker-info",
+            "probe-commands-info",
+            "probe-other-warn",
+        ] {
+            assert!(out.contains(probe), "{probe} must pass the default filter");
+        }
+        for probe in ["probe-frame-info", "probe-reduction-info"] {
+            assert!(
+                !out.contains(probe),
+                "{probe} must stay hidden by the default filter"
+            );
+        }
     }
 
     #[test]

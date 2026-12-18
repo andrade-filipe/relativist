@@ -176,13 +176,18 @@ applies (`observability::tracing_init::DEFAULT_LOG_FILTER`):
 ```
 relativist_core::coordinator=info,relativist_core::worker=info,
 relativist_core::reduction=warn,relativist_core::protocol=warn,
-relativist_core::partition=info,relativist_core::net=warn,
+relativist_core::protocol::coordinator=info,relativist_core::protocol::worker=info,
+relativist_core::commands=info,relativist_core::partition=info,relativist_core::net=warn,
 relativist_core::observability=info,relativist_core::security=info,warn
 ```
 
-Hot paths (`reduction`, `protocol`, `net`) default to `WARN`; lifecycle modules
-(`coordinator`, `worker`, `partition`) to `INFO`. Trailing `warn` is the
-catch-all. Override per target, e.g. `RUST_LOG=relativist_core::reduction=trace`.
+Hot paths (`reduction`, `protocol` frame/tcp/unix transport, `net`) default to
+`WARN`; lifecycle modules (`coordinator`, `worker`, `partition`) to `INFO`. The
+real lifecycle events are emitted from `protocol::coordinator`,
+`protocol::worker` and `commands`, so those carry more specific `INFO`
+directives (the most specific directive wins); the rest of `protocol` stays at
+`WARN`. Trailing `warn` is the catch-all. Override per target, e.g.
+`RUST_LOG=relativist_core::reduction=trace`.
 FSM state transitions and error categories (invariant violations, protocol
 errors, FSM `Error` transitions, fatal/merge failures) are logged at
 `INFO`/`ERROR` per SPEC-11 R7/R9a. Log levels are fixed at startup — no runtime
