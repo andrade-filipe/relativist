@@ -88,6 +88,10 @@ pub struct TransportConfig {
     ///   config layer but the send path falls back to bincode v2
     ///   transparently (no FLAG_ARCHIVED is ever emitted).
     pub use_zero_copy: bool,
+
+    /// Upper bound on a single TCP connect attempt.
+    /// Ignored for non-TCP backends.
+    pub connect_timeout: Duration,
 }
 
 impl Default for TransportConfig {
@@ -103,6 +107,7 @@ impl Default for TransportConfig {
             unix_socket_path: None,
             compression_threshold: 1024,
             use_zero_copy: false,
+            connect_timeout: Duration::from_secs(10),
         }
     }
 }
@@ -340,6 +345,15 @@ mod tests {
         assert!(
             !node.transport.use_zero_copy,
             "NodeConfig defaults must keep use_zero_copy = false"
+        );
+    }
+
+    /// Q0: a single TCP connect attempt is bounded by default.
+    #[test]
+    fn test_default_connect_timeout_is_10s() {
+        assert_eq!(
+            TransportConfig::default().connect_timeout,
+            Duration::from_secs(10)
         );
     }
 }
