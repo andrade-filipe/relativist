@@ -35,9 +35,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch
-        with:
-          targets: ${{ matrix.target }}
+      # No Rust toolchain step: rust-toolchain.toml selects 1.96.0 and both matrix
+      # targets are the runner's host target, so rustup needs no extra target.
 
       # No build cache here on purpose: a release must not consume a cache that a
       # pull-request run could have written (cache poisoning).
@@ -150,9 +149,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BODY: ${{ steps.changelog.outputs.body }}
         run: |
-          gh release create "$REF_NAME" \
-            --verify-tag \
-            --title "$REF_NAME" \
-            --notes "$BODY" \
-            artifacts/relativist-* \
-            artifacts/SHA256SUMS
+          # Idempotent on re-run: upload (overwriting) to an existing release,
+          # otherwise create it.
+          if gh release view "$REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$REF_NAME" --clobber \
+              artifacts/relativist-* \
+              artifacts/SHA256SUMS
+          else
+            gh release create "$REF_NAME" \
+              --verify-tag \
+              --title "$REF_NAME" \
+              --notes "$BODY" \
+              artifacts/relativist-* \
+              artifacts/SHA256SUMS
+          fi
