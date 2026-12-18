@@ -87,7 +87,7 @@ release-plz open a `release/<timestamp>` PR into `main` → the maintainer merge
 | F5 | The changelog is generated with git-cliff as a library, default Keep a Changelog format, customised by `[changelog]`. It assumes Conventional Commits: `fix:` patch, `feat:` minor, `!` major; non-conforming commits give a patch bump and land under `### Other`. | https://release-plz.dev/docs/changelog/format ; https://release-plz.dev/docs/faq |
 | F6 | The docs say the release PR targets the repository default branch (`base_branch` "is the default branch of the repository"). The source sets the PR base to the branch checked out when it starts (`original_branch`, `git_cmd/src/lib.rs`, `release_pr/mod.rs`, repo @ b4c3522). The docs and source differ; a non-default base branch is **not verified**. The docs never mention GitFlow or `develop`. | https://release-plz.dev/docs/usage/release-pr ; https://github.com/release-plz/release-plz |
 | F7 | The `release` job needs `contents: write` + `pull-requests: read`; the `release-pr` job `contents: write` + `pull-requests: write`; the repo setting "Allow GitHub Actions to create and approve pull requests" must be on; `fetch-depth: 0`; trigger is a push to `main`. | https://release-plz.dev/docs/github/quickstart |
-| F8 | PRs and tags created with `GITHUB_TOKEN` do not trigger other workflows, so CI on the release PR and `on: push: tags` workflows do not run. Fixes: a PAT (fine-grained: Contents and Pull requests read+write on the one repo) or a GitHub App. The PAT owner becomes the PR author, and the page suggests a machine user for that. **Chosen: a fine-grained PAT issued by the machine account (D2), scoped to this repo; the App path is not taken.** | https://release-plz.dev/docs/github/token |
+| F8 | PRs and tags created with `GITHUB_TOKEN` do not trigger other workflows, so CI on the release PR and `on: push: tags` workflows do not run. Fixes: a PAT (fine-grained: Contents and Pull requests read+write on the one repo) or a GitHub App. The PAT owner becomes the PR author, and the page suggests a machine user for that. **Chosen under D2: a classic PAT of the machine account, scope `public_repo` (this repo is public).** A fine-grained token is not possible here: GitHub says each one is limited to resources owned by a single user or organization and lists "contribute to repositories where the user is an outside or repository collaborator" as unsupported, and the machine account is only a collaborator on a repo owned by the maintainer. That `public_repo` alone suffices for branch, PR and tag operations is not verified (the page names no such scope; S2 tests it, with `repo` as the fallback). A GitHub App stays as an alternative the maintainer could reopen; it would author the release PRs in place of the machine account. | https://release-plz.dev/docs/github/token ; https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens |
 | F11 | GitHub documents rulesets bypass actors as: repository admins, users with the maintain or write role (or custom roles based on write), teams, GitHub Apps, Dependabot; individual users are not a separate category. A personal-account repository has one owner plus collaborators who can push (write); the page lists no maintain or admin level for collaborators. | https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository ; https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-user-account-settings/permission-levels-for-a-personal-account-repository |
 | F9 | The changelog header is parsed from `# Changelog` up to `## [Unreleased]` (or the first `##`); the current file starts that way. How a populated `[Unreleased]` body is treated is **not verified**. | repo @ b4c3522, `crates/release_plz_core/src/changelog_parser.rs` |
 | F10 | `release-plz release` checks out the latest commit of the merged release PR before releasing when the merge strategy keeps it (merge commit, rebase); with squash it releases the latest commit of `main`. | repo @ b4c3522, `website/docs/usage/release.md` |
@@ -103,6 +103,8 @@ creation is open to writers; weaker: a stray `v*` tag would trigger `release.yml
 (c) the maintainer pushes the tag (a local `git tag` plus push after merging the release PR) while release-plz
 only opens the PR; this loses the automation of the tag but keeps the ruleset unchanged. Not verified: any
 route where release-plz itself creates the tag under the maintainer's identity without a stored admin secret.
+(d) Reopening an App for release only: Apps are eligible bypass actors (F11), so it would create the tag without
+giving every writer bypass, which ranks it above (a); it would reopen part of D2 and is the maintainer's call.
 
 Not verified: how 0.x breaking changes bump (docs give the `features_always_increment_minor` option and say
 `0.x.y` to `0.x.(y+1)` is the Cargo-correct feature bump, so a `feat:` is a patch here by default).
@@ -110,8 +112,9 @@ Not verified: how 0.x breaking changes bump (docs give the `features_always_incr
 ## Spike plan (W6, on a sandbox repo; nothing is built in W1)
 
 Sandbox: a **public** copy `andrade-filipe/relativist-release-sandbox` made from `main` with all tags and `develop`
-(`gh repo create ... --public`, then push a clone with `git push --mirror`), so no real tag, release or `develop`
-change is touched. Public on purpose: the real repository is public, Actions are free there, and rulesets and
+(`gh repo create ... --public`, then `git clone --mirror` and `git push --mirror` from that clone), so no real tag,
+release or `develop` change is touched. Disable `release.yml` in the sandbox before the push (the mirrored `v*`
+tags would trigger it) and recreate the `v*` tag ruleset there (a mirror does not copy rulesets). Public on purpose: the real repository is public, Actions are free there, and rulesets and
 required checks are enforced on it; on a private repo of a free personal account that enforcement is **not verified**
 (GitHub's plans page is silent on it), so a private sandbox could pass S4 and S5 vacuously. The sandbox gets the same
 `branch-policy.yml`, required checks and `v*` tag ruleset, and the machine account (D2) is added as a collaborator
@@ -121,7 +124,7 @@ with write access. Needs `release-plz` pinned to one version (recorded in the sp
 |---|---|---|
 | S0 | Prove enforcement before anything counts: as the machine account push a tag (`git tag v9.9.9 && git push origin v9.9.9`) and open a PR with a failing check | the tag push is rejected by the ruleset and the red PR cannot merge; if not, stop: S4 and S5 would be vacuous |
 | S1 | Add `release-plz.toml` (above) and `.github/workflows/release-plz.yml` with both jobs, actions pinned by SHA, `persist-credentials: false`, `if: github.repository_owner == 'andrade-filipe'`. Local trial first, in a throwaway checkout with the tags fetched (`git_only` needs them; without tags it sees an initial release): `release-plz update --config release-plz.toml` | the command prints a version and edits `CHANGELOG.md` and `Cargo.toml` (so it is not a dry run); `zizmor .github/workflows` is clean |
-| S2 | Token: the machine account creates a fine-grained PAT on the sandbox only, Contents + Pull requests read and write (F8); store it as a sandbox secret; use it in both jobs | the release PR and the bump commit are authored by the machine account |
+| S2 | Token (first check the token can be created at all): the machine account creates a **classic** PAT with scope `public_repo` only, expiry 90 days, and it must not have `workflow`, `admin:*` or `delete_repo`; store it as a sandbox secret; use it in both jobs. It needs only: push the `release/*` branch and the bump commit, open and update the PR, create the tag (blocked by the ruleset, see above), read PRs. The broad scope is acceptable because the account holds no other access than the repositories the maintainer invites it to, has no admin role anywhere, and the secret is exposed only to the two release-plz jobs | the release PR and the bump commit are authored by the machine account; the token is listed with its expiry in the maintainer's calendar |
 | S3 | Push a `feat:` and a `fix:` commit to the sandbox `develop`, merge `develop` into `main` | a PR named `release/<timestamp>` opens into `main` |
 | S4 | Inspect the PR | `branch-policy` (including the Conventional-Commit title rule; release-plz's default title is not verified, `pr_name` may be needed) and `Check, Lint, Test, Build` run on it and pass with no admin bypass (F6, F8); `Cargo.toml` and `Cargo.lock` of both crates carry one new version; `CHANGELOG.md` has one new section and the old text intact |
 | S5 | Merge the release PR (the maintainer account, no bypass). Expect the machine account's tag push to be rejected by the ruleset (known conflict); then apply each of options (a), (b), (c) in turn and re-run the release job | tag `vX.Y.Z` exists under at least one option, **no** GitHub release from release-plz, `release.yml` is triggered by the tag and finishes (F8: token must not be `GITHUB_TOKEN`); notes say which options worked and what each one weakens |
@@ -163,8 +166,10 @@ adds its section above the backfill without touching it.
   become the source; `release.yml` stays until dist replaces it (C5), and the first release-plz tag still triggers it.
 - Good: nothing changes in `Cargo.toml` of the shipped crates; no crates.io decision is forced.
 - Cost: a token beyond `GITHUB_TOKEN` is required for CI on the release PR and for the tag-triggered build (F8):
-  a fine-grained PAT of the machine account (D2), stored as a repo secret, author of the release PRs and bump
-  commits. The maintainer reviews and merges them like any PR; no admin PAT is stored.
+  a classic PAT (`public_repo`) of the machine account (D2), stored as a repo secret, author of the release PRs and
+  bump commits, rotated every 90 days (GitHub strongly recommends an expiry; infinite lifetimes are allowed
+  otherwise). Classic scopes are broader than release-plz needs and cannot be limited to one repository (the cost
+  of using a collaborator account). The maintainer reviews and merges the PRs like any PR; no admin PAT is stored.
 - Cost: release-plz is built for a single trunk. Our `main`-only PR means the bump commit is not on `develop`; a
   back-sync PR (head `chore/...` or `release/...`, because `branch-policy` rejects `main` as a head) is needed each
   release unless S7 shows `develop` works as a base.
@@ -182,7 +187,8 @@ adds its section above the backfill without touching it.
 2. **Where the version bump lands**: `main` (design as written, plus a back-sync PR) or `develop` (release-plz
    checked out on `develop`, so the bump travels to `main` with the next promotion; needs F6 confirmed in S7)?
 3. **Tag creation vs the `v*` ruleset**: (a) add the write role as a bypass actor, (b) drop only `creation` from
-   the ruleset, or (c) the maintainer pushes the tag himself; S5 records what works. Also: should the release PAT
+   the ruleset, (c) the maintainer pushes the tag himself, or (d) reopen a GitHub App for release only; S5 records
+   what works. Also: should the release PAT
    belong to the same machine account as the agents, or to a second one used only for releases?
 4. **0.x feature bumps**: keep patch-for-feature (Cargo-correct) or set `features_always_increment_minor = true`?
 5. **`relativist-core` has no `publish = false`**: add it in `Cargo.toml` now or leave until C7?
