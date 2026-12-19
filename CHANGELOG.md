@@ -116,9 +116,11 @@ governance, RPI workflow, docs reorganisation, GitFlow-lite branching).
   the lean layout.
 - **Hygiene:** hardened `.gitignore`/`.gitattributes` (LF-pinned scripts) and
   removed build/log junk. The reorganisation commits changed no library
-  behaviour; the only code changes in this release are the `rand` 0.9 migration
-  in `AuthToken::generate`, a handful of test fixes (test paths after the
-  moves, CI-environment memory-probe assertions) and the dependency bumps.
+  behaviour; the only behavioural code change in this release is the `rand` 0.9
+  migration in `AuthToken::generate`. The rest is a handful of test fixes (test
+  paths after the moves, CI-environment memory-probe assertions), a
+  behaviour-preserving clippy refactor, the `rust-toolchain.toml` pin and the
+  dependency bumps.
 
 ---
 
