@@ -9,7 +9,8 @@ name: coverage
 #   - `develop` (push to develop): measures the library tests and uploads
 #     `coverage-develop` (30 days). That artifact is the base of every later PR.
 #   - `pr` (pull_request): measures the head, uploads `coverage-head`, downloads the
-#     newest `coverage-develop`, runs scripts/coverage-delta.sh and writes the table
+#     `coverage-develop` of the newest successful develop push run (resolved to a run
+#     id first, so no other run can supply the base), runs scripts/coverage-delta.sh and writes the table
 #     to the job summary and to the `coverage-delta` artifact. Read-only token.
 #   - `comment` (same-repo PRs only): upserts one PR comment marked
 #     `<!-- coverage-delta -->` from the `coverage-delta` artifact. It is the only job
@@ -36,10 +37,24 @@ env:
   CARGO_TERM_COLOR: always
 
 concurrency:
-  group: coverage-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Cheap guard for the delta script itself (jq + awk, no Rust): runs on PRs and pushes.
+  script-test:
+    name: coverage-delta script test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unit test of scripts/coverage-delta.sh
+        run: scripts/tests/coverage-delta.test.sh
+
   develop:
     name: coverage (develop)
     if: github.event_name == 'push'
@@ -98,37 +113,55 @@ jobs:
           path: coverage.json
           if-no-files-found: error
           retention-days: 30
-      - name: Fetch the base (newest coverage-develop)
+      # The base is the artifact of the newest SUCCESSFUL push run of this workflow on
+      # develop, resolved to a run id first. `gh run download -n NAME` alone takes the
+      # newest artifact of that name anywhere in the repo, which any PR run could
+      # poison. A missing, expired or unreadable base is never a red job: it becomes
+      # base `-` (status: empty) with a notice.
+      - name: Fetch the base (coverage-develop of the newest develop push run)
         id: base
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh run download -n coverage-develop -D base-cov && [ -s base-cov/coverage.json ]; then
-            echo "path=base-cov/coverage.json" >> "$GITHUB_OUTPUT"
+          base=-
+          run_id=$(gh run list --workflow coverage.yml --branch develop --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [ -z "$run_id" ]; then
+            echo "::notice::no successful develop run of coverage.yml yet (expected until the first push to develop after this workflow merges): base status: empty"
+          elif ! gh run download "$run_id" -n coverage-develop -D base-cov; then
+            echo "::notice::coverage-develop of run ${run_id} could not be downloaded (expired?): base status: empty"
+          elif ! jq -e '.data[0].totals | (.lines.percent != null and .regions.percent != null and .functions.percent != null)' base-cov/coverage.json > /dev/null 2>&1; then
+            echo "::warning::coverage-develop of run ${run_id} is not a cargo llvm-cov summary: base status: empty"
           else
-            echo "::notice::no coverage-develop artifact yet (expected until the first push to develop after this workflow merges)"
-            echo "path=-" >> "$GITHUB_OUTPUT"
+            base=base-cov/coverage.json
           fi
+          echo "path=${base}" >> "$GITHUB_OUTPUT"
       - name: Coverage delta
         env:
           BASE: ${{ steps.base.outputs.path }}
         run: |
-          scripts/coverage-delta.sh "$BASE" coverage.json > coverage-delta.md
+          rc=0
+          scripts/coverage-delta.sh "$BASE" coverage.json > coverage-delta.md || rc=$?
+          # The body (a status: error one included) reaches the summary and the artifact
+          # before the step reports its own failure.
           cat coverage-delta.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: Upload coverage-delta
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-delta
           path: coverage-delta.md
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 7
 
   comment:
     name: coverage comment
     needs: pr
     # Same-repo PRs only: a fork PR has no write token and gets the summary alone.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot PRs are same-repo but their token is read-only whatever `permissions:`
+    # asks for, so they also get the summary alone.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # No checkout: this job never touches PR code, only the comment body artifact.
@@ -145,10 +178,24 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          id=$(gh api --paginate "repos/${GH_REPO}/issues/${PR_NUMBER}/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- coverage-delta -->"))) | .id' | head -n 1)
-          if [ -n "$id" ]; then
-            gh api --method PATCH "repos/${GH_REPO}/issues/comments/${id}" -F body=@coverage-delta.md > /dev/null
-          else
-            gh api --method POST "repos/${GH_REPO}/issues/${PR_NUMBER}/comments" -F body=@coverage-delta.md > /dev/null
+          # The body comes from an artifact written by a job that ran PR code: post it
+          # only if it starts with the marker and is small.
+          if [ "$(head -n 1 coverage-delta.md)" != "<!-- coverage-delta -->" ] || [ "$(wc -c < coverage-delta.md)" -gt 20000 ]; then
+            echo "::warning::coverage-delta.md is not a coverage comment body (marker or size); not posting"
+            exit 0
+          fi
+          upsert() {
+            local id
+            id=$(gh api --paginate "repos/${GH_REPO}/issues/${PR_NUMBER}/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- coverage-delta -->"))) | .id' | sed -n 1p)
+            if [ -n "$id" ]; then
+              gh api --method PATCH "repos/${GH_REPO}/issues/comments/${id}" -F body=@coverage-delta.md > /dev/null
+            else
+              gh api --method POST "repos/${GH_REPO}/issues/${PR_NUMBER}/comments" -F body=@coverage-delta.md > /dev/null
+            fi
+          }
+          # A comment is a courtesy: a refused write (for example a read-only token) is a
+          # warning, never a red check. The table is in the job summary regardless.
+          if ! upsert; then
+            echo "::warning::could not post the coverage comment (read-only token?); see the job summary of the pr job"
           fi
