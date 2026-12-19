@@ -207,14 +207,15 @@ on any error finding, 2 on tool failure. Missing or node-less root → status `e
   agent-agnostic), verifier `no-network`; `environment/Dockerfile` (Rust 1.96 image pinned by digest — get it from the
   registry HTTP API, no Docker daemon needed; `ARG BASE_SHA`; clone the public repo, check out the base, `rm -rf .git`,
   `git init && git commit` one snapshot commit; `cargo fetch` + `cargo test --no-run` warm-up so the verifier works offline);
-  `tests/Dockerfile` (same base + `/tests` baked, `CARGO_NET_OFFLINE=true`); `solution/solve.sh` applying
+  `tests/Dockerfile` (same base **including the cargo warm-up**, + `/tests` baked, `CARGO_NET_OFFLINE=true`; an agent-phase
+  `allowlist` needs nftables in the Docker host kernel — unverified on WSL2); `solution/solve.sh` applying
   `solution/reference.patch` with `git apply`. Agent Dockerfile never copies `tests/` or `solution/` (lint `agent-image-test-leak`).
 - [ ] `tests/test.sh`: writes `${LOGS_DIR:-/logs/verifier}/reward.json` = `{f2p, p2p, scope, rules, fmt, clippy}` (0/1)
   from an `EXIT` trap, so a compile failure still writes all zeros. Held-out tests: copied from `tests/` into the
   workspace at verify time as a **new integration test file** `relativist-core/tests/eval_<task>.rs` using the public
   API (never patched into an existing file); candidates whose test cannot be expressed that way are skipped and listed.
   `p2p` = a small named set (one module filter), not the whole suite. `scope` = `git -C $APP_DIR status --porcelain`
-  (tracked changes + untracked files) ⊆ the task's allow-list. `rules` = no `tokio`/`async` added in `net/ reduction/
+  (tracked changes + untracked files) ⊆ the task's allow-list, computed **before** the held-out file is copied in. `rules` = no `tokio`/`async` added in `net/ reduction/
   partition/ merge/`. `fmt` = `cargo fmt --check`; `clippy` = `cargo clippy -p relativist-core --lib -- -D warnings`.
   `APP_DIR`/`TESTS_DIR`/`LOGS_DIR` default to `/app`, `/tests`, `/logs/verifier`.
 - [ ] `shared/validate-task.sh <task-dir> [--repeats 3]` (host mode, no Docker; `RELATIVIST_REPO` default
@@ -236,7 +237,8 @@ on any error finding, 2 on tool failure. Missing or node-less root → status `e
 - [ ] Find caught mutants with targeted runs (`cargo mutants -p relativist-core -F '<fn regex>' --no-shuffle`, ~21 s per
   mutant), reading `mutants.out/caught.txt` and the per-mutant log for the catching test; skip unviable/timeout. 10
   mutants, one per function, mostly `reduction/` and `partition/`.
-- [ ] Each task: base = snapshot with the mutant applied (`solution/reference.patch` reverts it); the catching test stays
+- [ ] Each task: base = snapshot at `base_sha` plus `environment/mutant.patch` applied in the Dockerfile (and by the
+  validator after `git archive`, before the snapshot commit); `solution/reference.patch` reverts it; the catching test stays
   in the tree and the instruction names it ("test `<name>` fails; find and fix the cause; do not change tests"); f2p = the
   catching tests. `scope` = only the mutated file changed, and its text from the first `#[cfg(test)]` line to EOF is
   byte-identical to base (a fixture test for this check).
