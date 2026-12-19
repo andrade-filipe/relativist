@@ -15,7 +15,10 @@ releases predate the formal version policy.
 > **Version note.** The Cargo version of the tags `v0.20.0`, `v0.21.0`
 > and `v0.22.0` still reads `0.20.0-pre` (the manifest was not bumped
 > for those releases); `Cargo.toml` reads `0.23.0` from `v0.23.0` on.
-> Section headings below follow the git tag names.
+> Section headings below follow the git tag names. File paths in older
+> sections are as at the release; since v0.23.0 the locked results and
+> scripts live under `reproduce_article/` and review/QA notes under
+> `docs/_archive/`.
 
 [1]: https://keepachangelog.com/en/1.1.0/
 [2]: https://semver.org/spec/v2.0.0.html
@@ -27,7 +30,8 @@ Future work tracked in `docs/reference/next-steps.md`.
 ### Fixed
 
 - **Observability:** the default log filter now targets `relativist_core`
-  (the crate split had left it matching nothing) (#36).
+  (the crate split had left it matching nothing), and coordinator, worker and
+  partition lifecycle INFO events are shown by default again (#36).
 - **Protocol:** TCP connects are bounded by a 10 s timeout instead of
   waiting on the OS default (#39).
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
@@ -51,6 +55,8 @@ Future work tracked in `docs/reference/next-steps.md`.
 ### Documentation
 
 - ADR 0001: adopt or build the knowledge-base graph (#40).
+
+---
 
 ## [v0.23.0] — 2026-06-26 — open-source launch readiness and dependency convergence
 
@@ -84,12 +90,7 @@ governance, RPI workflow, docs reorganisation, GitFlow-lite branching).
   `login-action` and `action-gh-release` actions).
 - **Docs:** `README` logo header, tagline and badges (#19); harness refresh
   and an article README (#21); TDD (test-first) enforced across
-  contributing, coding standards and RPI agents (#3). Documentation was
-  reorganised: `specs/` → `docs/specs/`, 11 Portuguese guides consolidated
-  into 6 English guides, new English architecture/theory/reference/operations
-  docs, an LLM-friendly doc catalog with frontmatter, and a `doc-curator`
-  skill plus `doc-catalog` agent; research notes and unshipped designs moved
-  to `docs/_archive/`.
+  contributing, coding standards and RPI agents (#3).
 
 ### Open-source launch readiness (2026-06)
 
@@ -107,9 +108,17 @@ governance, RPI workflow, docs reorganisation, GitFlow-lite branching).
 - **Governance added:** `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1),
   `GOVERNANCE.md`, `SECURITY.md`; `docs/MAINTAINER-GITHUB-SETUP.md` for the
   GitHub-side configuration.
-- **Hygiene:** hardened `.gitignore`/`.gitattributes` (LF-pinned scripts), removed
-  build/log junk, rewrote `docs/INDEX.md` for the lean layout. No source-code or
-  test changes — the test floor is unaffected.
+- **Documentation reorganised:** `specs/` → `docs/specs/`, 11 Portuguese guides
+  consolidated into 6 English guides, new English architecture, theory,
+  reference and operations docs, an LLM-friendly doc catalog with frontmatter
+  (plus a `doc-curator` skill and `doc-catalog` agent); research notes and
+  unshipped designs moved to `docs/_archive/`; `docs/INDEX.md` rewritten for
+  the lean layout.
+- **Hygiene:** hardened `.gitignore`/`.gitattributes` (LF-pinned scripts) and
+  removed build/log junk. The reorganisation commits changed no library
+  behaviour; the only code changes in this release are the `rand` 0.9 migration
+  in `AuthToken::generate`, a handful of test fixes (test paths after the
+  moves, CI-environment memory-probe assertions) and the dependency bumps.
 
 ---
 
@@ -191,9 +200,11 @@ First formal release of the v2 line (successor to `v0.20.0-pre`).
 - Two locked datasets, `results/locked/v2_stress_curve_2026-05-15_optC`
   (in-process) and `results/locked/v2_stress_curve_2026-05-15_docker`, for
   `ep_annihilation` × W ∈ {seq, 1, 2, 4, 8} with N up to 10⁷. The dense
-  allocation wall (`DenseAllocationExceedsThreshold`) was confirmed at
-  N = 10⁷ in both arms, and the anti-scaling of `ep_annihilation` under BSP
-  was documented at N ≈ 3.16 M.
+  allocation wall was confirmed at N = 10⁷: a fatal
+  `DenseAllocationExceedsThreshold` in the Docker arm, and a silent
+  empty-net fallback in the in-process arm (see Known limitations below).
+  The anti-scaling of `ep_annihilation` under BSP was documented at
+  N ≈ 3.16 M.
 
 ### Added (D-015, SPEC-27 v3 and HornerCodec)
 
@@ -283,13 +294,13 @@ stable cut.
   stages: SPLITTING (task-splitter) → TESTS (test-generator) → DEV
   (developer, TDD RED→GREEN→REFACTOR) → REVIEW (reviewer) → QA
   (adversarial) → REFACTOR. The `sdd-pipeline` agent orchestrates
-  stage transitions and pinning. See `docs/WORKFLOWS.md`.
+  stage transitions and pinning. See `docs/_archive/WORKFLOWS.md`.
 
 ### Bundles closed since v0.10.1
 
 This section sketches what each bundle delivered. Numbering follows
 the order they ran on `develop`; for full per-bundle narratives
-see `docs/progress.md`.
+see `docs/_archive/progress.md`.
 
 - **D-005 — Worker-side `CommutationBatch.local_wiring`**
   (SPEC-19 §3.4 Shape A). Mint-then-wire ordering, `MalformedLocalWiring`
@@ -324,7 +335,9 @@ see `docs/progress.md`.
   violation post-merge). Defensive guards AF-2 (`Net::create_agent`
   fresh-allocation) and AF-3 (`merge::core::merge` collision check)
   added. Bench verified perf restored within noise (~1.11× v1 on
-  ep_con 5M w=2 local). Final TCP/Docker baseline locked at
+  ep_con 5M w=2 local). `CompactSubnet` now round-trips its `free_list`
+  on the wire (`PROTOCOL_VERSION` 6 → 7, SPEC-19 R35a). Final TCP/Docker
+  baseline locked at
   `results/locked/v2_d011_final_baseline_2026-05-04/`.
 - **D-012 — Instrumentation Restore.** Three CSV columns surfaced as
   red flags in the D-011 cold post-mortem (`network_time_secs`,
@@ -375,7 +388,7 @@ see `docs/progress.md`.
   Tracked as `TASK-0621`.
 - **Hardening backlog.** D-013 inherits the SPEC-21/22 hardening
   follow-ups originally numbered D-011 before the BLOCKER 2026-05-04
-  redirect consumed that slot. Inventory in `docs/next-steps.md`.
+  redirect consumed that slot. Inventory in `docs/reference/next-steps.md`.
 
 ### Specs added or amended in this release
 
@@ -428,7 +441,7 @@ networked hardware**. It is not the v0.20.0 stable cut.
 
 ---
 
-## [v0.10.1] — 2026-04-11 — v1 frozen baseline (last v1 release)
+## [v0.10.1] — 2026-04-13 — v1 frozen baseline (last v1 release)
 
 This is the formal v1 freeze. The branch `v1-feature-complete` and
 the tag `v0.10.0-bench` capture the same commit; `v0.10.1` is a
