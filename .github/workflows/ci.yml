@@ -38,7 +38,7 @@ jobs:
     name: gate
     permissions:
       contents: read
-    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@2b53ef34c7cb4b927fb2dbcbeeac5f4cf77c9c93 # feature/w1-paved-ci
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4925b9543391befc0e213f8493aa5ca2111e417b # main
     with:
       test-args: "--workspace --lib"
       deny: false
@@ -53,7 +53,7 @@ jobs:
     name: gate-streaming-no-recycle
     permissions:
       contents: read
-    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@2b53ef34c7cb4b927fb2dbcbeeac5f4cf77c9c93 # feature/w1-paved-ci
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4925b9543391befc0e213f8493aa5ca2111e417b # main
     with:
       test-args: "--lib --features streaming-no-recycle"
       junit-artifact: junit-streaming-no-recycle
