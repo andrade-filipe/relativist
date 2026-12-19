@@ -1,0 +1,274 @@
+name: Mutants
+
+# Q4: informative mutation testing (cargo-mutants). It never blocks a PR for a
+# finding; it fails only on its own breakage (a cargo-mutants usage or internal
+# error). It is NOT part of the required `Check, Lint, Test, Build` aggregator.
+#
+# What is mutated: the `examine_globs` of .cargo/mutants.toml (reduction/,
+# partition/, net/ and merge/ of relativist-core), judged by the library tests.
+#
+# Two paths:
+#
+#  1. `pull_request` -> job `in-diff`, then job `comment`.
+#     `in-diff` mutates only the lines the PR changed (`--in-diff`), writes the
+#     report to the job summary and uploads it. It runs the PR's own code, so it
+#     holds `contents: read` and nothing else. `comment` holds the only write
+#     token (`pull-requests: write`), never checks out code and only upserts the
+#     one comment marked `<!-- mutants-in-diff -->` from the uploaded summary.
+#     FORK PRs: the comment job's `if:` is false (head repo != this repo), so no
+#     comment is posted and no write token is ever used; the report is in the job
+#     summary only. (Fork behaviour is verified by reading this file, not by a
+#     real fork PR.)
+#     `--in-diff` only selects mutants whose span overlaps a changed line of the
+#     code under test. A PR that edits only tests (or only docs) selects zero
+#     mutants and the report says status `empty`, "nothing was checked", never
+#     `ok`. To exercise a weak assertion the PR must also touch the code it
+#     guards.
+#
+#  2. `schedule` (Sundays 08:00 UTC) and `workflow_dispatch` -> job `weekly`,
+#     then job `issue`. `weekly` mutates reduction/ and partition/ only (~360
+#     mutants, about 2 h at `-j 2`; net/ and merge/ would push the job past
+#     GitHub's 6 h limit) and uploads the report; `issue` (`issues: write`,
+#     reads the artifact only) upserts one open issue titled
+#     `Mutation survivors (weekly, core)` marked `<!-- mutants-weekly -->`.
+#     Schedule and dispatch only run from the default branch (`main`), and this
+#     file reaches `main` through a release PR, so the weekly path is first
+#     exercised at the first release. Until then it is validated by reading, by
+#     `cargo mutants --list` with the same arguments (360 mutants) and by the
+#     unit test of its summary logic: bash scripts/tests/mutants-summary.test.sh
+
+on:
+  pull_request:
+    paths:
+      - "relativist-core/src/**"
+      - ".cargo/mutants.toml"
+  schedule:
+    - cron: "0 8 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: mutants-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  in-diff:
+    name: Mutants (changed lines)
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-mutants@27.1.0
+      - name: Diff of the PR against its base branch
+        run: git diff "origin/$BASE_REF...HEAD" > pr.diff
+      - name: cargo mutants --in-diff
+        id: mutants
+        # cargo-mutants exits 2 when a mutant was missed, 3 on timeouts and 4
+        # when the unmutated baseline fails: those are findings, not breakage
+        # (the required gate reports a failing test). The exit code is kept for
+        # the summary and judged in the last step.
+        run: |
+          set +e
+          cargo mutants --in-diff pr.diff -p relativist-core --no-shuffle -j 2
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Summary
+        if: ${{ always() }}
+        env:
+          MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
+        run: |
+          {
+            echo '<!-- mutants-in-diff -->'
+            bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"}
+          } > summary.md
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the summary
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-summary
+          path: summary.md
+          retention-days: 14
+      - name: Upload mutants.out
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-out-diff
+          path: mutants.out
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Fail only on breakage of this job
+        env:
+          MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
+        run: |
+          case "$MUTANTS_EXIT" in
+            0|2|3|4) ;;
+            *) echo "::error::cargo-mutants failed with exit code '$MUTANTS_EXIT' (usage or internal error)"; exit 1 ;;
+          esac
+
+  comment:
+    name: Comment the mutants report
+    needs: in-diff
+    # Never for a fork PR, and never when the report job broke. No checkout:
+    # this job holds a write token and must not run PR code.
+    if: >-
+      ${{ github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+      && needs.in-diff.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write # upsert one PR comment; the job runs no PR code
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Download the summary
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutants-summary
+          path: summary
+      - name: Upsert the comment
+        run: |
+          set -euo pipefail
+          marker='<!-- mutants-in-diff -->'
+          test -s summary/summary.md
+          test "$(head -n 1 summary/summary.md)" = "$marker"
+          id=$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | sed -n '1p')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@summary/summary.md > /dev/null
+            echo "updated comment $id"
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F body=@summary/summary.md > /dev/null
+            echo "created the comment"
+          fi
+
+  weekly:
+    name: Mutants (core, weekly)
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-mutants@27.1.0
+      - name: cargo mutants (reduction/ and partition/)
+        id: mutants
+        # The two --exclude globs narrow .cargo/mutants.toml to reduction/ and
+        # partition/ (exclusions compose with the config's examine_globs).
+        run: |
+          set +e
+          cargo mutants -p relativist-core --no-shuffle -j 2 \
+            --exclude 'relativist-core/src/net/**' \
+            --exclude 'relativist-core/src/merge/**'
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Summary
+        if: ${{ always() }}
+        env:
+          MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
+        run: |
+          mkdir -p report
+          {
+            echo '<!-- mutants-weekly -->'
+            bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"}
+          } > report/summary.md
+          {
+            echo "status=$(bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"} --field status)"
+            echo "missed=$(bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"} --field missed)"
+          } > report/facts.env
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-weekly-report
+          path: report
+          retention-days: 30
+      - name: Upload mutants.out
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-out-weekly
+          path: mutants.out
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Fail only on breakage of this job
+        env:
+          MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
+        run: |
+          case "$MUTANTS_EXIT" in
+            0|2|3|4) ;;
+            *) echo "::error::cargo-mutants failed with exit code '$MUTANTS_EXIT' (usage or internal error)"; exit 1 ;;
+          esac
+
+  issue:
+    name: Mutation survivors issue
+    needs: weekly
+    if: ${{ !cancelled() && needs.weekly.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write # upsert one tracking issue; the job reads the report artifact only
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      ISSUE_TITLE: "Mutation survivors (weekly, core)"
+    steps:
+      - name: Download the report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutants-weekly-report
+          path: report
+      - name: Upsert the issue
+        run: |
+          set -euo pipefail
+          marker='<!-- mutants-weekly -->'
+          test -s report/summary.md
+          test "$(head -n 1 report/summary.md)" = "$marker"
+          status=$(sed -n 's/^status=//p' report/facts.env)
+          missed=$(sed -n 's/^missed=//p' report/facts.env)
+          { cat report/summary.md; echo; echo "Run: $RUN_URL"; } > body.md
+          number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,body \
+            --jq "[.[] | select(.body | contains(\"$marker\"))] | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file body.md
+            if [ "$status" = "ok" ] && [ "$missed" = "0" ]; then
+              gh issue close "$number" --comment "No mutant survived in this week's run. $RUN_URL"
+            fi
+          elif [ "$status" != "ok" ] || [ "$missed" != "0" ]; then
+            gh issue create --title "$ISSUE_TITLE" --body-file body.md
+          else
+            echo "No survivors and no open issue: nothing to do."
+          fi
