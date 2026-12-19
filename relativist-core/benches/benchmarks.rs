@@ -10,24 +10,25 @@
 //! zero and equal a hard-coded constant. The interaction count of a net is
 //! strategy-independent (invariant T7, SPEC-01), so the constant is stable; a
 //! generator that silently changes shape fails here instead of producing a
-//! fast, meaningless time. For the Church-numeral generators the reduced net
-//! is also decoded and must read back as the expected natural number.
+//! fast, meaningless time.
+//!
+//! The four generators are chosen so the interaction count grows with size
+//! (the Church-numeral generators `church_add`/`tree_sum` reduce in a constant
+//! 6 interactions at any size, so they would not measure throughput).
 
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
-use relativist_core::bench::benchmarks::church_add::ChurchAdd;
+use relativist_core::bench::benchmarks::dual_tree::DualTree;
 use relativist_core::bench::benchmarks::ep_annihilation::EPAnnihilation;
 use relativist_core::bench::benchmarks::erasure_propagation::ErasurePropagation;
-use relativist_core::bench::benchmarks::tree_sum::TreeSum;
+use relativist_core::bench::benchmarks::mixed_net::MixedNet;
 use relativist_core::bench::Benchmark;
-use relativist_core::encoding::decode_nat_or_shared;
 use relativist_core::reduction::reduce_all;
 
-/// One bench case: generator size, the known interaction count of its full
-/// reduction, and (for Church numerals) the natural number it must decode to.
+/// One bench case: generator size and the known interaction count of its full
+/// reduction.
 struct Case {
     size: u32,
     interactions: u64,
-    decoded: Option<u64>,
 }
 
 /// Registers `reduce/<name>/<size>` for each case of one generator.
@@ -47,13 +48,6 @@ fn bench_generator<B: Benchmark>(c: &mut Criterion, name: &str, generator: &B, c
             stats.total_interactions, case.interactions,
             "{name}/{size}: interaction count changed (T7: it must be stable)"
         );
-        if let Some(expected) = case.decoded {
-            assert_eq!(
-                decode_nat_or_shared(&probe),
-                Some(expected),
-                "{name}/{size}: reduced net does not decode to the expected numeral"
-            );
-        }
 
         group.bench_with_input(BenchmarkId::from_parameter(size), &size, |b, &size| {
             b.iter_batched(
@@ -71,34 +65,30 @@ fn bench_generator<B: Benchmark>(c: &mut Criterion, name: &str, generator: &B, c
 }
 
 fn reduce_benches(c: &mut Criterion) {
-    let case = |size, interactions, decoded| Case {
-        size,
-        interactions,
-        decoded,
-    };
+    let case = |size, interactions| Case { size, interactions };
     bench_generator(
         c,
-        "church_add",
-        &ChurchAdd,
-        &[case(1_000, 6, Some(1_000)), case(10_000, 6, Some(10_000))],
+        "dual_tree",
+        &DualTree,
+        &[case(10, 1_023), case(12, 4_095)],
     );
     bench_generator(
         c,
-        "tree_sum",
-        &TreeSum,
-        &[case(1_000, 6, Some(1_000)), case(10_000, 6, Some(10_000))],
+        "mixed_net",
+        &MixedNet,
+        &[case(1_000, 6_000), case(10_000, 60_000)],
     );
     bench_generator(
         c,
         "ep_annihilation",
         &EPAnnihilation,
-        &[case(1_000, 1_000, None), case(10_000, 10_000, None)],
+        &[case(1_000, 1_000), case(10_000, 10_000)],
     );
     bench_generator(
         c,
         "erasure_propagation",
         &ErasurePropagation,
-        &[case(1_000, 1_000, None), case(10_000, 10_000, None)],
+        &[case(1_000, 1_000), case(10_000, 10_000)],
     );
 }
 
