@@ -1,6 +1,14 @@
 {
-  "schema": 1,
+  "schema_version": 1,
   "status": "ok",
+  "counts": {
+    "nodes": 5,
+    "edges": 17,
+    "excluded": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "excluded": [],
   "nodes": [
     {
       "id": "concept/alpha",
@@ -221,5 +229,11 @@
       "line": 8,
       "provenance": "declared"
     }
+  ],
+  "external": [
+    "code:src/",
+    "code:src/lib.rs",
+    "test:src/lib.rs::test_beta_again",
+    "test:src/lib.rs::test_beta_holds"
   ]
 }

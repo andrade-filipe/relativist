@@ -90,15 +90,23 @@ impl Finding {
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
+    /// Every file under the root is a valid node and no finding is an error.
     Ok,
+    /// Some node was excluded or some error finding exists: the graph is incomplete or doubtful.
+    Partial,
+    /// No node file under the root (missing root, only templates/README).
     Empty,
+    /// The tool failed (exit 2); only ever written to `kb.json` as a marker.
+    Error,
 }
 
 impl Status {
     pub fn word(self) -> &'static str {
         match self {
             Status::Ok => "ok",
+            Status::Partial => "partial",
             Status::Empty => "empty",
+            Status::Error => "error",
         }
     }
 }
@@ -129,12 +137,70 @@ pub struct NodeOut {
     pub gap: bool,
 }
 
+#[derive(Serialize, Default)]
+pub struct Counts {
+    pub nodes: usize,
+    pub edges: usize,
+    pub excluded: usize,
+    pub errors: usize,
+    pub warnings: usize,
+}
+
+/// A node file left out of the graph, and the rules that rejected it
+/// (sorted, comma separated, e.g. `duplicate-id,id-path-mismatch`).
+#[derive(Serialize)]
+pub struct Excluded {
+    pub path: String,
+    pub reason: String,
+}
+
+/// The contract with the external graph tool; see `xtask/README.md`.
 #[derive(Serialize)]
 pub struct Graph {
-    pub schema: u32,
+    pub schema_version: u32,
     pub status: Status,
+    pub counts: Counts,
+    pub excluded: Vec<Excluded>,
     pub nodes: Vec<NodeOut>,
     pub edges: Vec<Edge>,
+    /// Edge endpoints that are not in `nodes` (`test:...`, `code:...`), sorted, unique.
+    pub external: Vec<String>,
+    /// Only with status `error`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+const SCHEMA_VERSION: u32 = 1;
+
+impl Graph {
+    fn empty(status: Status) -> Self {
+        Self {
+            schema_version: SCHEMA_VERSION,
+            status,
+            counts: Counts::default(),
+            excluded: vec![],
+            nodes: vec![],
+            edges: vec![],
+            external: vec![],
+            error: None,
+        }
+    }
+}
+
+/// `kb.json` content for a tool failure, so an older graph never keeps saying `ok`.
+pub fn render_error_graph(message: &str) -> Result<String, String> {
+    let mut g = Graph::empty(Status::Error);
+    g.error = Some(message.lines().next().unwrap_or("").to_string());
+    pretty(&g)
+}
+
+fn pretty<T: Serialize>(v: &T) -> Result<String, String> {
+    serde_json::to_string_pretty(v)
+        .map(|mut s| {
+            s.push('\n');
+            s
+        })
+        .map_err(|e| format!("cannot serialize: {e}"))
 }
 
 pub struct Analysis {
@@ -533,12 +599,7 @@ fn check_template(stem: &str, file: &str, bytes: &[u8], findings: &mut Vec<Findi
 pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
     let prefix = display_prefix(root, repo_root);
     let empty = |note: String| Analysis {
-        graph: Graph {
-            schema: 1,
-            status: Status::Empty,
-            nodes: vec![],
-            edges: vec![],
-        },
+        graph: Graph::empty(Status::Empty),
         findings: vec![],
         note: Some(note),
     };
@@ -570,12 +631,17 @@ pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
 
     // Nodes that pass the schema.
     let mut loaded: Vec<Node> = Vec::new();
+    // Node files left out of the graph -> the rules that rejected them.
+    let mut excluded: BTreeMap<String, BTreeSet<&'static str>> = BTreeMap::new();
     for rel in md_files(root, &NON_NODE_DIRS, &["README.md"])? {
         let path_id = rel.trim_end_matches(".md").to_string();
         let file = join_display(&prefix, &rel);
         let bytes = fs::read(root.join(&rel)).map_err(|e| format!("cannot read {file}: {e}"))?;
-        if let Some(n) = load_node(&validator, &path_id, &file, &bytes, &mut findings) {
-            loaded.push(n);
+        match load_node(&validator, &path_id, &file, &bytes, &mut findings) {
+            Some(n) => loaded.push(n),
+            None => {
+                excluded.entry(file).or_default().insert("schema");
+            }
         }
     }
 
@@ -584,6 +650,10 @@ pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
     for (i, n) in loaded.iter().enumerate() {
         if n.id != n.path_id {
             bad.insert(i);
+            excluded
+                .entry(n.file.clone())
+                .or_default()
+                .insert("id-path-mismatch");
             findings.push(Finding::error(
                 "id-path-mismatch",
                 &n.file,
@@ -610,6 +680,10 @@ pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
             .unwrap_or(group[0]);
         for &i in group.iter().filter(|&&i| i != keep) {
             bad.insert(i);
+            excluded
+                .entry(loaded[i].file.clone())
+                .or_default()
+                .insert("duplicate-id");
             findings.push(Finding::error(
                 "duplicate-id",
                 &loaded[i].file,
@@ -628,9 +702,12 @@ pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
     if nodes.is_empty() {
         findings.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
         findings.dedup();
-        let mut a = empty("no valid node under the root".into());
-        a.findings = findings;
-        return Ok(a);
+        if excluded.is_empty() {
+            let mut a = empty("no node under the root".into());
+            a.findings = findings;
+            return Ok(a);
+        }
+        return Ok(assemble(vec![], vec![], excluded, findings, None));
     }
 
     let ids: BTreeSet<&str> = nodes.iter().map(|n| n.id.as_str()).collect();
@@ -797,31 +874,82 @@ pub fn analyze(root: &Path, repo_root: &Path) -> Result<Analysis, String> {
     findings.sort_by(|a, b| a.sort_key().cmp(&b.sort_key()));
     findings.dedup();
 
-    let out_nodes = nodes
-        .into_iter()
+    // `depends_on` of a node is read back from the edges, so the node field and
+    // the edge list cannot disagree (dangling and self ids are findings only).
+    let mut resolved: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for e in edges.iter().filter(|e| e.kind == "depends_on") {
+        resolved.entry(&e.from).or_default().push(e.to.clone());
+    }
+    let out_nodes: Vec<NodeOut> = nodes
+        .iter()
         .map(|n| NodeOut {
-            id: n.id,
-            ty: n.ty,
-            title: n.title,
-            path: n.file,
-            aliases: n.aliases,
-            modules: n.modules,
-            verified_by: n.verified_by,
-            depends_on: n.depends_on,
-            status: n.status,
+            id: n.id.clone(),
+            ty: n.ty.clone(),
+            title: n.title.clone(),
+            path: n.file.clone(),
+            aliases: n.aliases.clone(),
+            modules: n.modules.clone(),
+            verified_by: n.verified_by.clone(),
+            depends_on: resolved.get(n.id.as_str()).cloned().unwrap_or_default(),
+            status: n.status.clone(),
             gap: n.gap,
         })
         .collect();
-    Ok(Analysis {
+    Ok(assemble(out_nodes, edges, excluded, findings, None))
+}
+
+/// Builds the analysis: counts, status, `external` endpoints, sorted `excluded`.
+fn assemble(
+    nodes: Vec<NodeOut>,
+    edges: Vec<Edge>,
+    excluded: BTreeMap<String, BTreeSet<&'static str>>,
+    findings: Vec<Finding>,
+    note: Option<String>,
+) -> Analysis {
+    let ids: BTreeSet<&str> = nodes.iter().map(|n| n.id.as_str()).collect();
+    let external: BTreeSet<String> = edges
+        .iter()
+        .flat_map(|e| [&e.from, &e.to])
+        .filter(|end| !ids.contains(end.as_str()))
+        .cloned()
+        .collect();
+    let excluded: Vec<Excluded> = excluded
+        .into_iter()
+        .map(|(path, rules)| Excluded {
+            path,
+            reason: rules.into_iter().collect::<Vec<_>>().join(","),
+        })
+        .collect();
+    let errors = findings.iter().filter(|f| f.level == Level::Error).count();
+    let warnings = findings.len() - errors;
+    let status = if nodes.is_empty() && excluded.is_empty() {
+        Status::Empty
+    } else if excluded.is_empty() && errors == 0 {
+        Status::Ok
+    } else {
+        Status::Partial
+    };
+    let counts = Counts {
+        nodes: nodes.len(),
+        edges: edges.len(),
+        excluded: excluded.len(),
+        errors,
+        warnings,
+    };
+    Analysis {
         graph: Graph {
-            schema: 1,
-            status: Status::Ok,
-            nodes: out_nodes,
+            schema_version: SCHEMA_VERSION,
+            status,
+            counts,
+            excluded,
+            nodes,
             edges,
+            external: external.into_iter().collect(),
+            error: None,
         },
         findings,
-        note: None,
-    })
+        note,
+    }
 }
 
 // ----------------------------------------------------------------- output
@@ -875,21 +1003,11 @@ pub fn render_check_json(a: &Analysis) -> Result<String, String> {
         note: &a.note,
         findings: &a.findings,
     };
-    serde_json::to_string_pretty(&v)
-        .map(|mut s| {
-            s.push('\n');
-            s
-        })
-        .map_err(|e| format!("cannot serialize findings: {e}"))
+    pretty(&v)
 }
 
 pub fn render_graph(a: &Analysis) -> Result<String, String> {
-    serde_json::to_string_pretty(&a.graph)
-        .map(|mut s| {
-            s.push('\n');
-            s
-        })
-        .map_err(|e| format!("cannot serialize the graph: {e}"))
+    pretty(&a.graph)
 }
 
 #[cfg(test)]

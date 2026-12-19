@@ -94,6 +94,13 @@ fn absolute(p: &Path) -> Result<PathBuf, String> {
         .map_err(|e| format!("cannot read the working directory: {e}"))
 }
 
+fn write_file(path: &Path, content: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    }
+    fs::write(path, content).map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
 fn run(argv: &[String]) -> Result<u8, String> {
     let [group, verb, rest @ ..] = argv else {
         return Err(format!("missing command\n{USAGE}"));
@@ -110,18 +117,25 @@ fn run(argv: &[String]) -> Result<u8, String> {
         Some(p) => absolute(p)?,
         None => repo_root.join("docs").join("kb"),
     };
-    let analysis = kb::analyze(&root, &repo_root)?;
+    let out = match &args.out {
+        Some(p) => absolute(p)?,
+        None => repo_root.join("target").join("kb").join("kb.json"),
+    };
+    let analysis = match kb::analyze(&root, &repo_root) {
+        Ok(a) => a,
+        Err(e) => {
+            if verb == "build" {
+                // Best effort: an older kb.json must not keep saying `ok`.
+                if let Ok(json) = kb::render_error_graph(&e) {
+                    let _ = write_file(&out, &json);
+                }
+            }
+            return Err(e);
+        }
+    };
 
     if verb == "build" {
-        let out = match &args.out {
-            Some(p) => absolute(p)?,
-            None => repo_root.join("target").join("kb").join("kb.json"),
-        };
-        if let Some(dir) = out.parent() {
-            fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-        }
-        fs::write(&out, kb::render_graph(&analysis)?)
-            .map_err(|e| format!("cannot write {}: {e}", out.display()))?;
+        write_file(&out, &kb::render_graph(&analysis)?)?;
         println!("{}", analysis.summary_line());
         return Ok(0);
     }

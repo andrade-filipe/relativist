@@ -126,8 +126,28 @@ fn ok_tree_graph_has_exactly_the_expected_nodes_and_edges() {
     let o = build_to(&fixture("ok"), &out);
     assert_eq!(code(&o), 0, "{o:?}");
     let g: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
-    assert_eq!(g["schema"], 1);
+    assert_eq!(g["schema_version"], 1);
+    assert!(g.get("schema").is_none(), "`schema` was renamed");
     assert_eq!(g["status"], "ok");
+    assert_eq!(
+        g["counts"],
+        json!({"nodes": 5, "edges": 17, "excluded": 0, "errors": 0, "warnings": 0})
+    );
+    assert_eq!(g["excluded"], json!([]));
+    // Edge endpoints outside `nodes[]`: sorted, deduplicated external refs.
+    assert_eq!(
+        g["external"],
+        json!([
+            "code:src/",
+            "code:src/lib.rs",
+            "test:src/lib.rs::test_beta_again",
+            "test:src/lib.rs::test_beta_holds"
+        ])
+    );
+    // `schema_version` is the first key of the file.
+    assert!(fs::read_to_string(&out)
+        .unwrap()
+        .starts_with("{\n  \"schema_version\": 1,\n  \"status\": \"ok\","));
 
     let ids: Vec<&str> = g["nodes"]
         .as_array()
@@ -341,7 +361,7 @@ fn json_check_output_is_deterministic_too() {
 fn broken_tree_reports_one_finding_per_rule_with_file_and_line() {
     let (v, c) = check_json(&fixture("broken"));
     assert_eq!(c, 0, "report mode exits 0 even with errors");
-    assert_eq!(v["status"], "ok");
+    assert_eq!(v["status"], "partial", "excluded nodes and errors: not ok");
     let k = "docs/kb/";
     let want = expect(&[
         ("error", "schema", &format!("{k}concept/bad-yaml.md"), 4),
@@ -440,6 +460,7 @@ fn warnings_alone_do_not_fail_strict() {
     let (v, c) = check_json(&dir);
     assert_eq!(c, 0);
     assert_eq!(v["summary"]["warnings"], 1);
+    assert_eq!(v["status"], "ok", "warnings alone keep the graph `ok`");
     assert_eq!(code(&kb("check", &dir, &["--strict"])), 0);
 }
 
@@ -477,7 +498,158 @@ fn broken_tree_build_excludes_invalid_nodes_and_still_writes_kb_json() {
         .lines()
         .last()
         .unwrap()
-        .starts_with("kb: ok nodes=8 edges=9 errors=13"));
+        .starts_with("kb: partial nodes=8 edges=9 errors=13"));
+
+    // The graph says it is partial and names what was left out.
+    assert_eq!(g["schema_version"], 1);
+    assert_eq!(g["status"], "partial");
+    assert_eq!(
+        g["counts"],
+        json!({"nodes": 8, "edges": 9, "excluded": 5, "errors": 13, "warnings": 1})
+    );
+    let k = "docs/kb/concept/";
+    assert_eq!(
+        g["excluded"],
+        json!([
+            {"path": format!("{k}bad-status.md"), "reason": "schema"},
+            {"path": format!("{k}bad-yaml.md"), "reason": "schema"},
+            {"path": format!("{k}copy.md"), "reason": "duplicate-id,id-path-mismatch"},
+            {"path": format!("{k}no-id.md"), "reason": "schema"},
+            {"path": format!("{k}wrong-id.md"), "reason": "id-path-mismatch"},
+        ])
+    );
+    assert_eq!(
+        g["external"],
+        json!([
+            "test:src/gone.rs::test_x",
+            "test:src/lib.rs::test_absent",
+            "test:src/lib.rs::test_present"
+        ])
+    );
+}
+
+/// Every node field that mirrors an edge kind agrees with `edges`: a consumer can
+/// read either. `depends_on` lists resolved dependencies only (dangling ones are findings).
+fn assert_nodes_agree_with_edges(g: &Value) {
+    let edges = g["edges"].as_array().unwrap();
+    for n in g["nodes"].as_array().unwrap() {
+        let id = n["id"].as_str().unwrap();
+        let strs = |v: &Value| -> Vec<String> {
+            let mut s: Vec<String> = v
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap().to_string())
+                .collect();
+            s.sort();
+            s
+        };
+        let from_edges = |kind: &str, strip: &str| -> Vec<String> {
+            let mut s: Vec<String> = edges
+                .iter()
+                .filter(|e| e["kind"] == kind)
+                .filter(|e| {
+                    if kind == "depends_on" {
+                        e["from"] == id
+                    } else {
+                        e["to"] == id
+                    }
+                })
+                .map(|e| {
+                    let end = if kind == "depends_on" { "to" } else { "from" };
+                    e[end]
+                        .as_str()
+                        .unwrap()
+                        .trim_start_matches(strip)
+                        .to_string()
+                })
+                .collect();
+            s.sort();
+            s.dedup();
+            s
+        };
+        assert_eq!(strs(&n["depends_on"]), from_edges("depends_on", ""), "{id}");
+        assert_eq!(
+            strs(&n["verified_by"]),
+            from_edges("verifies", "test:"),
+            "{id}"
+        );
+        assert_eq!(
+            strs(&n["modules"]),
+            from_edges("implements", "code:"),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn node_fields_agree_with_edges_in_the_ok_and_the_broken_graph() {
+    let dir = scratch("agree");
+    for fx in ["ok", "broken"] {
+        let out = dir.join(format!("{fx}.json"));
+        assert_eq!(code(&build_to(&fixture(fx), &out)), 0);
+        let g: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
+        assert_nodes_agree_with_edges(&g);
+    }
+    // concept/dangling-dep declares `depends_on: [concept/orig, concept/missing-dep]`:
+    // the dangling id is a finding, so the node lists only what the edges say.
+    let g: Value =
+        serde_json::from_str(&fs::read_to_string(dir.join("broken.json")).unwrap()).unwrap();
+    let n = g["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["id"] == "concept/dangling-dep")
+        .unwrap();
+    assert_eq!(n["depends_on"], json!(["concept/orig"]));
+}
+
+#[test]
+fn tool_failure_overwrites_a_stale_kb_json_with_status_error() {
+    let dir = scratch("stale");
+    let out = dir.join("kb.json");
+    assert_eq!(code(&build_to(&fixture("ok"), &out)), 0);
+    assert!(fs::read_to_string(&out).unwrap().contains("\"ok\""));
+    // `--root` is a file: tool failure (exit 2). The old graph must not keep saying `ok`.
+    let file = fixture("ok").join("src").join("lib.rs");
+    let o = xtask(&[
+        "kb",
+        "build",
+        "--root",
+        &file.display().to_string(),
+        "--repo-root",
+        &fixture("ok").display().to_string(),
+        "--out",
+        &out.display().to_string(),
+    ]);
+    assert_eq!(code(&o), 2);
+    let g: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
+    assert_eq!(g["schema_version"], 1);
+    assert_eq!(g["status"], "error");
+    assert!(g["error"].as_str().unwrap().contains("not a directory"));
+    assert_eq!(g["nodes"], json!([]));
+    assert_eq!(g["counts"]["nodes"], 0);
+}
+
+#[test]
+fn readme_documents_the_kb_json_contract() {
+    let readme = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md"))
+        .expect("xtask/README.md");
+    assert!(readme.contains("## kb.json contract"));
+    for word in [
+        "schema_version",
+        "partial",
+        "excluded",
+        "external",
+        "counts",
+        "test:",
+        "code:",
+        "provenance",
+        "declared",
+        "extracted",
+    ] {
+        assert!(readme.contains(word), "README does not mention `{word}`");
+    }
 }
 
 #[test]
@@ -513,6 +685,8 @@ fn text_findings_are_file_line_rule_message_lines() {
 fn ledger_rules_report_each_violation_with_its_line() {
     let (v, c) = check_json(&fixture("broken-ledger"));
     assert_eq!(c, 0);
+    // No node excluded, but errors exist: the graph is `partial`, not `ok`.
+    assert_eq!(v["status"], "partial");
     let l = "docs/kb/_migration/ledger.csv";
     let a = "docs/kb/concept/a.md";
     let want = expect(&[
@@ -602,7 +776,15 @@ fn missing_root_is_empty_exit_0_and_build_writes_an_empty_graph() {
     let g: Value = serde_json::from_str(&fs::read_to_string(&out).unwrap()).unwrap();
     assert_eq!(
         g,
-        json!({"schema": 1, "status": "empty", "nodes": [], "edges": []})
+        json!({
+            "schema_version": 1,
+            "status": "empty",
+            "counts": {"nodes": 0, "edges": 0, "excluded": 0, "errors": 0, "warnings": 0},
+            "excluded": [],
+            "nodes": [],
+            "edges": [],
+            "external": []
+        })
     );
     assert_eq!(
         stdout(&o).lines().last().unwrap(),
@@ -660,8 +842,8 @@ fn malformed_nodes_become_schema_findings_and_never_panic() {
             v["summary"]["nodes"], 0,
             "{name}: invalid node must be excluded"
         );
-        // No valid node means an empty graph: reported as `empty`, never as `ok`.
-        assert_eq!(v["status"], "empty", "{name}");
+        // Nothing valid but something rejected: `partial` (never `ok`, and not `empty`).
+        assert_eq!(v["status"], "partial", "{name}");
         assert_eq!(code(&kb("check", &dir, &["--strict"])), 1, "{name}");
     }
 }
