@@ -73,7 +73,7 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: Coverage of the library tests
-        run: cargo llvm-cov --lib --workspace --json --summary-only > coverage.json
+        run: cargo llvm-cov --lib --workspace --exclude xtask --json --summary-only > coverage.json
       - name: Upload coverage-develop
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -103,7 +103,7 @@ jobs:
         with:
           tool: cargo-llvm-cov
       - name: Coverage of the library tests (head)
-        run: cargo llvm-cov --lib --workspace --json --summary-only > coverage.json
+        run: cargo llvm-cov --lib --workspace --exclude xtask --json --summary-only > coverage.json
       # Named coverage-head so this job can never match its own upload when it looks
       # for the base (`coverage-develop`).
       - name: Upload coverage-head
