@@ -219,7 +219,11 @@ Four workflows (see [`docs/TESTING.md`](TESTING.md) for the test tiers):
 
 ## 8. Issues, templates, Discussions
 
-- **Issues** on by default; bug/feature templates exist in `.github/ISSUE_TEMPLATE/`.
+- **Issues** on by default. Issue forms (task, bug, spike) and the one-page `SPEC_TEMPLATE.md` come from
+  the shared [`andrade-filipe/.github`](https://github.com/andrade-filipe/.github) repo as community
+  defaults: this repo has no `.github/ISSUE_TEMPLATE/` of its own, so GitHub uses those. The retired
+  Markdown templates are in `docs/_archive/github-templates/`. GitHub reads issue forms from the
+  default branch (`main`), so a change shows up after it reaches `main`.
 - The **PR template** (`.github/PULL_REQUEST_TEMPLATE.md`) states the GitFlow-lite
   target-branch rule and the RPI/gates checklist.
 - Consider enabling **Discussions** for Q&A.
