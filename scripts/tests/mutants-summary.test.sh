@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Unit tests for scripts/mutants-summary.sh. Run: bash scripts/tests/mutants-summary.test.sh
-# Needs bash and jq only. The fixtures are real cargo-mutants 27.1 outcomes.json
-# files with the volatile fields (paths, timings, argv) trimmed away.
+# Needs bash and jq only. The fixtures are cargo-mutants 27.1 outcomes.json
+# files with the volatile fields (paths, timings, argv) trimmed away: all-caught
+# and some-missed derive from a real run of a scratch crate (all-caught has its
+# two survivors flipped to caught by hand); timeout-unviable, baseline-failed,
+# only-baseline and invalid-json are HAND-EDITED from it (summaries changed, a
+# backtick injected into a name, header counters not recomputed). The script
+# reads only `.outcomes[].scenario/.summary`, never the header counters.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/../mutants-summary.sh"
@@ -88,6 +93,16 @@ has "$out" '**Missed mutants (60):**'; check "many-missed counts all 60" $?
 has "$out" '... and 10 more'; check "many-missed notes the 10 left out" $?
 n=$(printf '%s\n' "$out" | grep -c '^- `src/a.rs')
 [ "$n" -eq 50 ]; check "many-missed lists exactly 50 (got $n)" $?
+
+# 7b. timeouts without any missed mutant: must not claim "No mutant survived".
+mkdir -p "$work/timeouts-only"
+jq -n '{outcomes: [{scenario:"Baseline", summary:"Success"}, {scenario:{Mutant:{name:"src/a.rs:1:1: replace f with 0"}}, summary:"CaughtMutant"}, {scenario:{Mutant:{name:"src/a.rs:2:1: replace g with 0"}}, summary:"Timeout"}]}' > "$work/timeouts-only/outcomes.json"
+out=$(run "$work/timeouts-only"); rc=$?
+check "timeouts-only exits 0" "$rc"
+has "$out" '**Status:** `ok`'; check "timeouts-only status ok" $?
+lacks "$out" 'No mutant survived'; check "timeouts-only does not claim a clean run" $?
+has "$out" '1 timed out'; check "timeouts-only says the timeout was not judged" $?
+[ "$(run "$work/timeouts-only" --field timeout)" = "1" ]; check "--field timeout" $?
 
 # 8. --field prints the bare value (used by the workflow).
 [ "$(run "$fx/some-missed" --field status)" = "ok" ]; check "--field status" $?

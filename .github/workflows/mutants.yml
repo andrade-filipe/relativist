@@ -49,7 +49,9 @@ on:
 permissions: {}
 
 concurrency:
-  group: mutants-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # One group for schedule and workflow_dispatch, so two weekly runs can never
+  # race to create the same issue; they queue instead of cancelling.
+  group: mutants-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'weekly' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -105,6 +107,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-summary
+          overwrite: true # "Re-run all jobs" re-uploads under the same name
           path: summary.md
           retention-days: 14
       - name: Upload mutants.out
@@ -112,6 +115,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-out-diff
+          overwrite: true
           path: mutants.out
           if-no-files-found: ignore
           retention-days: 14
@@ -120,7 +124,8 @@ jobs:
           MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
         run: |
           case "$MUTANTS_EXIT" in
-            0|2|3|4) ;;
+            0|2|3) ;;
+            4) echo "::warning::the unmutated baseline failed under cargo-mutants (see the mutants report); the required gate reports failing tests"  ;;
             *) echo "::error::cargo-mutants failed with exit code '$MUTANTS_EXIT' (usage or internal error)"; exit 1 ;;
           esac
 
@@ -154,16 +159,29 @@ jobs:
           marker='<!-- mutants-in-diff -->'
           test -s summary/summary.md
           test "$(head -n 1 summary/summary.md)" = "$marker"
-          # A token without write access (403, e.g. a restricted bot) must not
-          # fail the PR: the report is already in the job summary.
-          trap 'echo "::warning::could not post the mutants comment (token without write access?); the report is in the job summary"; exit 0' ERR
-          id=$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | sed -n '1p')
+          # gh_run <gh args>: stdout goes to $OUT. A REFUSED write (HTTP 403 /
+          # "Resource not accessible", e.g. a token without write access) is a
+          # warning: the report is already in the job summary. Any other
+          # failure (bad query, network, 5xx) fails the job.
+          gh_run() {
+            local err
+            err=$(mktemp)
+            if OUT=$("$@" 2> "$err"); then return 0; fi
+            if grep -qE 'HTTP 403|Resource not accessible' "$err"; then
+              echo "::warning::the token may not write PR comments; the mutants report is in the job summary only"
+              exit 0
+            fi
+            cat "$err" >&2
+            exit 1
+          }
+          gh_run gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id"
+          id=$(printf '%s\n' "$OUT" | sed -n '1p')
           if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@summary/summary.md > /dev/null
+            gh_run gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@summary/summary.md
             echo "updated comment $id"
           else
-            gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F body=@summary/summary.md > /dev/null
+            gh_run gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F body=@summary/summary.md
             echo "created the comment"
           fi
 
@@ -209,13 +227,15 @@ jobs:
           {
             echo "status=$(bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"} --field status)"
             echo "missed=$(bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"} --field missed)"
-          } > report/facts.env
+            echo "timeout=$(bash scripts/mutants-summary.sh mutants.out ${MUTANTS_EXIT:+--exit "$MUTANTS_EXIT"} --field timeout)"
+          }> report/facts.env
           cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-weekly-report
+          overwrite: true
           path: report
           retention-days: 30
       - name: Upload mutants.out
@@ -223,6 +243,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-out-weekly
+          overwrite: true
           path: mutants.out
           if-no-files-found: ignore
           retention-days: 30
@@ -231,7 +252,8 @@ jobs:
           MUTANTS_EXIT: ${{ steps.mutants.outputs.exit_code }}
         run: |
           case "$MUTANTS_EXIT" in
-            0|2|3|4) ;;
+            0|2|3) ;;
+            4) echo "::warning::the unmutated baseline failed under cargo-mutants (see the mutants report); the required gate reports failing tests"  ;;
             *) echo "::error::cargo-mutants failed with exit code '$MUTANTS_EXIT' (usage or internal error)"; exit 1 ;;
           esac
 
@@ -263,16 +285,32 @@ jobs:
           status=$(sed -n 's/^status=//p' report/facts.env)
           missed=$(sed -n 's/^missed=//p' report/facts.env)
           { cat report/summary.md; echo; echo "Run: $RUN_URL"; } > body.md
-          trap 'echo "::warning::could not update the mutation survivors issue (token without write access?); the report is in the job summary"; exit 0' ERR
-          number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,body \
-            --jq "[.[] | select(.body | contains(\"$marker\"))] | first | .number // empty")
-          if [ -n "$number" ]; then
-            gh issue edit "$number" --body-file body.md
-            if [ "$status" = "ok" ] && [ "$missed" = "0" ]; then
-              gh issue close "$number" --comment "No mutant survived in this week's run. $RUN_URL"
+          timeout=$(sed -n 's/^timeout=//p' report/facts.env)
+          # gh_run <gh args>: stdout goes to $OUT. A REFUSED write (HTTP 403 /
+          # "Resource not accessible", e.g. a token without write access) is a
+          # warning: the report is already in the job summary. Any other
+          # failure (bad query, network, 5xx) fails the job.
+          gh_run() {
+            local err
+            err=$(mktemp)
+            if OUT=$("$@" 2> "$err"); then return 0; fi
+            if grep -qE 'HTTP 403|Resource not accessible' "$err"; then
+              echo "::warning::the token may not write issues; the mutants report is in the job summary only"
+              exit 0
             fi
-          elif [ "$status" != "ok" ] || [ "$missed" != "0" ]; then
-            gh issue create --title "$ISSUE_TITLE" --body-file body.md
+            cat "$err" >&2
+            exit 1
+          }
+          gh_run gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,body \
+            --jq "[.[] | select(.body | contains(\"$marker\"))] | first | .number // empty"
+          number="$OUT"
+          if [ -n "$number" ]; then
+            gh_run gh issue edit "$number" --body-file body.md
+            if [ "$status" = "ok" ] && [ "$missed" = "0" ] && [ "$timeout" = "0" ]; then
+              gh_run gh issue close "$number" --comment "No mutant survived or timed out in this week's run. $RUN_URL"
+            fi
+          elif [ "$status" != "ok" ] || [ "$missed" != "0" ] || [ "$timeout" != "0" ]; then
+            gh_run gh issue create --title "$ISSUE_TITLE" --body-file body.md
           else
             echo "No survivors and no open issue: nothing to do."
           fi

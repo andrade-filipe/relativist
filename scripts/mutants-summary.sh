@@ -3,7 +3,7 @@
 #
 # Usage:
 #   scripts/mutants-summary.sh <mutants.out dir> [--exit <cargo-mutants exit code>]
-#   scripts/mutants-summary.sh <mutants.out dir> [--exit <code>] --field status|missed
+#   scripts/mutants-summary.sh <mutants.out dir> [--exit <code>] --field status|missed|timeout
 #
 # Status is one of (a tool never reports an empty result as ok):
 #   ok     mutants were generated and tested; counts, score and the missed list follow
@@ -37,7 +37,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 if [ -z "$dir" ]; then
-  echo "usage: $0 <mutants.out dir> [--exit <code>] [--field status|missed]" >&2
+  echo "usage: $0 <mutants.out dir> [--exit <code>] [--field status|missed|timeout]" >&2
   exit 64
 fi
 
@@ -83,6 +83,7 @@ if [ -n "$field" ]; then
   case "$field" in
     status) echo "$status" ;;
     missed) echo "$missed" ;;
+    timeout) echo "$timeout" ;;
     *) echo "unknown field: $field" >&2; exit 64 ;;
   esac
   exit 0
@@ -127,8 +128,11 @@ if [ "$status" = "ok" ]; then
   }
   list_section "Missed mutants" "$missed_list"
   list_section "Timed out" "$timeout_list"
-  if [ "$missed" -eq 0 ]; then
+  if [ "$missed" -eq 0 ] && [ "$timeout" -eq 0 ]; then
     echo "No mutant survived."
+    echo
+  elif [ "$missed" -eq 0 ]; then
+    echo "No mutant was missed, but $timeout timed out: those were not judged either way."
     echo
   fi
   echo "A missed mutant means no unit test failed when the code was changed this way: either the behaviour is untested or an assertion is too weak. This report is informative: it never fails a check."
