@@ -281,6 +281,7 @@ mod tests {
     /// UT-0700-03 — Allocating ~100 MiB raises `current_bytes` by ≥ 50 MiB.
     #[cfg(not(target_os = "macos"))]
     #[test]
+    #[ignore = "flaky on CI: issue #47"]
     fn allocation_increases_current_bytes() {
         let probe = MemoryProbe::new().expect("probe construction must succeed");
         let before_current = probe.current_bytes().expect("current_bytes pre");

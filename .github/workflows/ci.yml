@@ -7,6 +7,12 @@ name: CI
 # benchmark harness, end-to-end smokes) — those are the OPTIONAL tier and run in
 # extended-tests.yml (manual / scheduled, non-blocking) or via plain `cargo test`
 # locally. See docs/TESTING.md.
+#
+# This file is a thin caller. The gates (fmt, clippy, nextest + JUnit, doctests,
+# cargo-deny, semgrep) live in the shared reusable workflow of
+# andrade-filipe/.github, pinned by commit SHA. Only what is specific to this
+# repo stays here: the streaming-no-recycle feature column, the release build
+# and the aggregator that keeps the required check name stable.
 
 on:
   push:
@@ -14,92 +20,98 @@ on:
   pull_request:
     branches: [main, develop]
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  check:
-    name: Check, Lint, Test, Build
+  # Default column: fmt, clippy -D warnings, library tests under nextest (JUnit
+  # uploaded), doctests and semgrep. cargo-deny stays in the `deny` job below.
+  #
+  # semgrep: the project rules in .semgrep/ replace the two grep lints this file
+  # used to carry (SPEC-22 R23 SparseNet boundary, R31 safe-Rust-only) and
+  # block. The `p/rust` registry pack is informational until the baseline is
+  # triaged.
+  gate:
+    name: gate
+    permissions:
+      contents: read
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4925b9543391befc0e213f8493aa5ca2111e417b # main
+    with:
+      test-args: "--workspace --lib"
+      deny: false
+      semgrep: true
+      semgrep-rules: ".semgrep"
+
+  # Feature column (SPEC-21 R37b): the library tests still pass with the
+  # compile-time `streaming-no-recycle` feature on. The default column above must
+  # NOT enable it (it ships disabled); relativist-core/tests/spec22_streaming_no_recycle.rs
+  # reads these `test-args` lines to keep both facts true.
+  gate-streaming-no-recycle:
+    name: gate-streaming-no-recycle
+    permissions:
+      contents: read
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4925b9543391befc0e213f8493aa5ca2111e417b # main
+    with:
+      test-args: "--lib --features streaming-no-recycle"
+      junit-artifact: junit-streaming-no-recycle
+      lint: false
+      deny: false
+      run-doctests: false
+
+  build:
+    name: Build (release)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          components: clippy, rustfmt
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Format check
-        run: cargo fmt --check
-
-      # Clippy compiles all targets (incl. tests) under all features but does not
-      # run them — so it stays fast while still linting the whole tree.
-      - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      # SPEC-22 R23: SparseNet MUST NOT be imported in src/reduction/. The
-      # reduction engine relies on O(1) indexed Vec access; HashMap has a 5-10×
-      # constant-factor overhead. (QA-D009-011: catches wildcard imports, type
-      # aliases, and direct path expressions, not just `use ... SparseNet`.)
-      - name: Lint — SparseNet import boundary (SPEC-22 R23)
-        run: |
-          if grep -rn \
-            -e "use crate::net::sparse::SparseNet" \
-            -e "use crate::net::SparseNet" \
-            -e "net::sparse::SparseNet" \
-            -e "use crate::net::\*" \
-            -e "SparseNet" \
-            relativist-core/src/reduction/; then
-            echo "ERROR: SparseNet import or reference found in src/reduction/ — violates SPEC-22 R23."
-            exit 1
-          fi
-          echo "OK: no SparseNet imports in src/reduction/ (SPEC-22 R23 satisfied)."
-
-      # SPEC-22 R31: SPEC-22 implementation files must contain no unsafe code.
-      - name: Lint — safe-Rust-only audit (SPEC-22 R31)
-        run: |
-          if grep -rn \
-            -e "unsafe[[:space:]]*{" \
-            -e "unsafe[[:space:]]\+fn\b" \
-            -e "unsafe[[:space:]]\+impl\b" \
-            -e "unsafe[[:space:]]\+trait\b" \
-            -e "unsafe[[:space:]]\+extern\b" \
-            relativist-core/src/net/ \
-            relativist-core/src/partition/ \
-            relativist-core/src/merge/ \
-            relativist-core/src/reduction/; then
-            echo "ERROR: unsafe code found in SPEC-22 implementation files (SPEC-22 R31)."
-            exit 1
-          fi
-          echo "OK: no unsafe code in SPEC-22 implementation files (SPEC-22 R31 satisfied)."
-
-      # ESSENTIAL correctness: the library unit tests. Covers the reduction
-      # engine, partition/merge, and the fundamental property G1 (reduce_all ≅
-      # run_grid) via the merge module's run_grid tests. Fast: ~30s.
-      - name: Test (library unit tests)
-        run: cargo test --lib
-
-      # Validate the streaming-no-recycle compile-time feature column still
-      # compiles and its library tests pass (SPEC-21 R37b). Also fast with --lib.
-      - name: Test (library, streaming-no-recycle feature)
-        run: cargo test --lib --features streaming-no-recycle
-
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build release
         run: cargo build --release
 
-  # Supply-chain advisory scan (RustSec). Runs in PARALLEL with `check`, so it
-  # does not slow the essential gate. Informational: do NOT add this job's check
-  # as a required status check — a new upstream advisory is independent of a PR's
-  # code and should not block unrelated work. Dependabot opens the fix PRs.
-  audit:
-    name: Security audit (cargo audit)
+  # Dependency policy (cargo-deny): licenses, bans and sources, from deny.toml.
+  # Kept in the caller (not in the shared workflow) because its check name,
+  # `Dependencies (cargo-deny)`, is a required status check and a reusable job
+  # would report as `<caller job> / cargo-deny`. Runs in PARALLEL with the gates,
+  # so it does not slow them. Advisories are deliberately NOT checked here: a new
+  # upstream advisory is independent of a PR's code and must not block unrelated
+  # work. They run weekly in deny-advisories.yml (opens an issue on failure), and
+  # Dependabot opens the fix PRs.
+  deny:
+    name: Dependencies (cargo-deny)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-      - name: cargo audit
-        run: cargo audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny
+      - name: cargo deny
+        run: cargo deny --all-features check licenses bans sources
+
+  # Aggregator. Branch protection on develop requires a check named exactly
+  # `Check, Lint, Test, Build`; jobs of a reusable workflow report as
+  # `<caller job> / <job name>`, so this job keeps the required name and fails
+  # unless every job above succeeded (a skipped one counts as a failure).
+  check:
+    name: Check, Lint, Test, Build
+    if: ${{ always() }}
+    needs: [gate, gate-streaming-no-recycle, build, deny]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every gate succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null

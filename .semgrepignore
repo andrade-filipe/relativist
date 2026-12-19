@@ -1,0 +1,3 @@
+# Replaces semgrep default ignores (which skip test/ and tests/ dirs): the SPEC-22 rules
+# must see every tracked file under their paths, as the grep lints they replaced did.
+target/

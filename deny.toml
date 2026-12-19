@@ -1,0 +1,44 @@
+# cargo-deny configuration: advisories, licenses, bans and sources.
+# CI runs `licenses bans sources` on every PR (ci.yml, job "deny") and
+# `advisories` weekly (deny-advisories.yml), so a new upstream advisory never
+# blocks an unrelated PR.
+
+[graph]
+all-features = true
+
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2025-0141", reason = "bincode 2 is unmaintained but it is the wire format; changing it breaks the protocol. Decision tracked in https://github.com/andrade-filipe/relativist/issues/38 - review by 2027-03-17" },
+    { id = "RUSTSEC-2025-0134", reason = "rustls-pemfile is unmaintained; replaceable by rustls-pki-types PEM parsing, tracked in https://github.com/andrade-filipe/relativist/issues/37 - review by 2027-03-17" },
+]
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "CDLA-Permissive-2.0",
+    "0BSD",
+    "BSL-1.0",
+]
+confidence-threshold = 0.9
+
+[bans]
+# Known duplicates (syn 2 and 3, socket2, windows-sys) are transitive: warn only.
+multiple-versions = "warn"
+wildcards = "deny"
+# The workspace crates depend on each other by path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
