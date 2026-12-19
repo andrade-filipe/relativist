@@ -9,8 +9,13 @@ The format is loosely inspired by [Keep a Changelog][1]. Historical
 entries below refer to the `D-NNN` bundles of the original Spec-Driven
 Development process (now retired in favour of the lighter **RPI**
 workflow — see `CONTRIBUTING.md`). Versioning follows
-[Semantic Versioning][2] from v0.20.0-pre.1 onward; earlier v0.x
+[Semantic Versioning][2] from v0.20.0-pre onward; earlier v0.x
 releases predate the formal version policy.
+
+> **Version note.** The Cargo version of the tags `v0.20.0`, `v0.21.0`
+> and `v0.22.0` still reads `0.20.0-pre` (the manifest was not bumped
+> for those releases); `Cargo.toml` reads `0.23.0` from `v0.23.0` on.
+> Section headings below follow the git tag names.
 
 [1]: https://keepachangelog.com/en/1.1.0/
 [2]: https://semver.org/spec/v2.0.0.html
@@ -18,6 +23,73 @@ releases predate the formal version policy.
 ## [Unreleased]
 
 Future work tracked in `docs/reference/next-steps.md`.
+
+### Fixed
+
+- **Observability:** the default log filter now targets `relativist_core`
+  (the crate split had left it matching nothing) (#36).
+- **Protocol:** TCP connects are bounded by a 10 s timeout instead of
+  waiting on the OS default (#39).
+- **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
+  1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
+  ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42).
+- **CI:** the Extended Tests workflow is green again (a lint test that
+  grepped `ci.yml` for a literal command line was fixed, and a
+  VmHWM-vs-VmRSS flake was quarantined) (#46).
+
+### Changed
+
+- **CI:** full `cargo-deny` policy, and GitHub Actions pinned by SHA with
+  least-privilege permissions (#48); `ci.yml` is now a thin caller of the
+  organisation's shared `rust-ci` workflow (fmt, clippy, nextest, doctests,
+  semgrep, a `streaming-no-recycle` column), with nextest JUnit artifacts and
+  semgrep rules for SPEC-22 replacing the grep lints (#53).
+- **GitHub:** the repository uses the shared organisation issue forms (the
+  legacy Markdown templates moved to `docs/_archive/github-templates/`)
+  (#49) and a shared issue-intake gate that labels incomplete issues (#50).
+
+### Documentation
+
+- ADR 0001: adopt or build the knowledge-base graph (#40).
+
+## [v0.23.0] — 2026-06-26 — open-source launch readiness and dependency convergence
+
+Brings `develop` and `main` back to one lockfile, clears every open
+Dependabot alert, and lands the open-source launch work (licence,
+governance, RPI workflow, docs reorganisation, GitFlow-lite branching).
+
+### Security
+
+- Security audit gate green: `rustls-webpki` 0.103.10 → 0.103.13
+  (RUSTSEC-2026-0098/0099/0104), `rkyv` 0.8.15 → 0.8.16
+  (RUSTSEC-2026-0122).
+- `rand` 0.8 → 0.9.3, clearing RUSTSEC-2026-0097. `AuthToken::generate`
+  migrated to the fallible `TryRngCore::try_fill_bytes`; an OS-entropy
+  failure panics rather than minting a weak token (#25, #27).
+- `opentelemetry` / `opentelemetry_sdk` unified at 0.32. All 8 open
+  Dependabot alerts resolved.
+
+### Changed
+
+- Cargo workspace version bumped to 0.23.0.
+- **GitFlow-lite branching:** `v2-development` renamed to `develop`; a
+  `branch-policy` PR gate enforces branch names, PR targets and
+  Conventional Commit titles (#1); `CODEOWNERS` and an RPI-style PR
+  template added; the maintainer guide was synced with the applied branch
+  protection (#24).
+- **CI:** green gate with two-tier tests (#1); Dependabot config (cargo and
+  Actions, weekly) and a non-blocking `cargo audit` job (#7); routine
+  dependency bumps (`clap`, `clap_complete`, `serde_json`, `opentelemetry`,
+  and the `checkout`, `upload-artifact`, `download-artifact`,
+  `login-action` and `action-gh-release` actions).
+- **Docs:** `README` logo header, tagline and badges (#19); harness refresh
+  and an article README (#21); TDD (test-first) enforced across
+  contributing, coding standards and RPI agents (#3). Documentation was
+  reorganised: `specs/` → `docs/specs/`, 11 Portuguese guides consolidated
+  into 6 English guides, new English architecture/theory/reference/operations
+  docs, an LLM-friendly doc catalog with frontmatter, and a `doc-curator`
+  skill plus `doc-catalog` agent; research notes and unshipped designs moved
+  to `docs/_archive/`.
 
 ### Open-source launch readiness (2026-06)
 
@@ -39,25 +111,120 @@ Future work tracked in `docs/reference/next-steps.md`.
   build/log junk, rewrote `docs/INDEX.md` for the lean layout. No source-code or
   test changes — the test floor is unaffected.
 
-### Added (D-014, infrastructure for the stress-curve campaign)
+---
 
-### Added (D-014, infrastructure for the stress-curve campaign)
+## [v0.22.0] — 2026-05-18 — multi-container Horner distribution (D-017)
 
-- D-014 stress-curve campaign infrastructure: `MemoryProbe`
-  (TASK-0700), `StopRule` (TASK-0701), `StressCurveDescriptor`
-  (TASK-0702), 4-column CSV schema extension (TASK-0703), bash
-  orchestrator `scripts/stress_curve.sh` (TASK-0704), Python plot
-  generator `scripts/plot_stress_curve.py` (TASK-0705), methodology
-  page `docs/benchmarks/campaigns/stress-curve.md` (TASK-0706),
-  6 dedicated integration tests (TASK-0707).
-- The campaign dataset itself (locked directory under
-  `results/locked/v2_stress_curve_<DATE>/`) lands when TASK-0708 is
-  executed by the operator (overnight, ~7-8h; sentinel at
-  `results/locked/v2_stress_curve_TEMPLATE/SENTINEL.md`).
+### Added
+
+- `compute --encode-only`: stop after encoding and write the pre-reduction
+  net, so an encoded net can be handed to a separate coordinator.
+- `decode` subcommand: reads a reduced net back into a value, with
+  `discover_root` recovery (mirrors `compute`).
+- `scripts/horner_distributed_demo.sh`: encode, run a coordinator plus N
+  worker containers over TCP with `docker compose`, merge, decode and
+  cross-check the result against the in-process run. `docker-compose.yml`
+  coordinator paths are parameterised by environment variables, with
+  backwards-compatible defaults.
+- Consolidated operator runbook `docs/demos/horner_runbook.md` (cheat-sheet,
+  pre-flight, five invocation patterns, log inspection, troubleshooting) and
+  a multi-container variation in `docs/demos/live_demo.md`.
+- Encode/decode round-trip integration tests (compute `--encode-only`,
+  `decode`, round trip and the reduced-net output).
+
+### Fixed
+
+- `compute --output` now also writes the reduced net, symmetric with
+  `--encode-only`.
+- Demo script exit-code and Windows path-conversion guards; a test working
+  directory and an acceptance-rate guard in the round-trip tests.
+
+### Known limitations
+
+- Remaining quality-of-life items for the demo scripts and a TCP-localhost
+  smoke test are deferred to the next bundle.
 
 ---
 
-## [v0.20.0-pre.1] — 2026-05-05 — first v2 pre-release for LAN testing
+## [v0.21.0] — 2026-05-16 — HornerCodec decoder extension (D-016)
+
+### Added
+
+- **Decoder envelope:** the Horner decoder (`biguint_readback`) now reads
+  single-iteration polynomials with any cofactor `c1` in `[0, 1025]` and
+  degree-2 polynomials with `c2 = 1`; it uses an iterative work-stack walker
+  with `READBACK_MAX_DEPTH` raised from 64 to 16 384.
+- `scripts/horner_demo.sh`: cross-arm reproducer (in-process and Docker via
+  the `bench-tcp` profile) over 10 demos × W ∈ {1, 2, 4, 8}, plus the locked
+  dataset `results/horner_demo_2026-05-16.csv` (80 rows, 0 G1 mismatches, 0
+  value errors).
+- G1 confluence demonstration `docs/demos/horner-g1-demonstration.md`, with a
+  rewritten limitations section describing the real envelope.
+
+### Fixed
+
+- Outside the readable envelope the decoder now returns an error instead of
+  a silently wrong value.
+- Tightened the oracle gates of the Horner pipeline tests; corrected the
+  `c1` envelope in the demonstration document.
+
+### Known limitations
+
+- Polynomials of degree 3 or more need shared-form readback (SPEC-27 §5.1).
+- Carry-overs from v0.20.0 (below): `vmrss=0` on Windows child processes and
+  the empty-net fallback at very large N.
+
+---
+
+## [v0.20.0] — 2026-05-15 — stress curve and HornerCodec (D-014, D-015)
+
+First formal release of the v2 line (successor to `v0.20.0-pre`).
+
+### Added (D-014, infrastructure for the stress-curve campaign)
+
+- Stress-curve campaign infrastructure: a cross-platform `MemoryProbe`,
+  `StopRule` run aborter, `StressCurveDescriptor` in the bench suite with CLI
+  support, a 4-column CSV schema extension, the `scripts/stress_curve.sh`
+  orchestrator (in-process phase and a Docker phase), methodology page
+  `docs/benchmarks/campaigns/stress-curve.md` and six dedicated integration
+  tests. The N axis is capped at 10 M (`STRESS_CURVE_N_MAX`).
+- Two locked datasets, `results/locked/v2_stress_curve_2026-05-15_optC`
+  (in-process) and `results/locked/v2_stress_curve_2026-05-15_docker`, for
+  `ep_annihilation` × W ∈ {seq, 1, 2, 4, 8} with N up to 10⁷. The dense
+  allocation wall (`DenseAllocationExceedsThreshold`) was confirmed at
+  N = 10⁷ in both arms, and the anti-scaling of `ep_annihilation` under BSP
+  was documented at N ≈ 3.16 M.
+
+### Added (D-015, SPEC-27 v3 and HornerCodec)
+
+- `Encoder`/`Decoder`/`Codec` traits with an `EncoderRegistry`; the
+  `HornerCodec` encoder, decoder and `Codec` impl now back the default
+  registry in place of the lambda codec.
+- `horner_serial` oracle, `biguint_readback` module, and `MAX_CHURCH_NAT`
+  validation in the Church arithmetic codec; a `count_valid_active_pairs`
+  helper.
+- CLI: dual-form `--encoder` / `--codec` flags (mutually exclusive) and an
+  `encoders list` subcommand with `codecs list` as an alias.
+
+### Fixed
+
+- Tracing output goes to stderr, so it no longer contaminates CSV written to
+  stdout.
+- Stress-curve pipeline: stray `println!` output removed, real benchmark
+  results plumbed through the dispatch, `--reps 1` passed correctly, and
+  Windows (MSYS) path conversion handled in the Docker phase.
+- Horner CLI pipeline hardening and bound checks.
+
+### Known limitations
+
+- On Windows Git Bash child processes `vmrss` is reported as 0; the
+  in-process partition path has a silent empty-net fallback at very large N;
+  `StopRule` does not capture OS-level OOM (see
+  `docs/reviews/partition-empty-net-fallback.md`).
+
+---
+
+## [v0.20.0-pre] — 2026-05-05 — first v2 pre-release for LAN testing
 
 The first pre-release of the v2 series. v2 is the rewrite that
 introduces a transport abstraction, a new wire format with optional
@@ -79,7 +246,7 @@ stable cut.
   `--use-zero-copy` runtime flag, payloads ship as `rkyv` archives,
   trading bincode's encode/decode CPU cost for byte-aligned reads on
   high-bandwidth links. Wire format is gated by `PROTOCOL_VERSION`;
-  current value is 5.
+  current value is 7.
 - **Delta protocol** (SPEC-19). Between rounds, workers ship only the
   border state that actually changed since the last commutation. v2 on
   TCP-localhost sends ~42 % fewer bytes per round than v1 did on the
@@ -180,7 +347,7 @@ see `docs/progress.md`.
 
 ### Test floor
 
-| Profile | v0.10.1 | v0.20.0-pre.1 | Δ |
+| Profile | v0.10.1 | v0.20.0-pre | Δ |
 |---|---|---|---|
 | `cargo test` (default debug) | 690 | 1798 | +1108 |
 | `cargo test --features zero-copy` | n/a | 1842 | NEW |
@@ -188,7 +355,7 @@ see `docs/progress.md`.
 | `cargo test --release` | broken | 1740 | NEW (was uncompilable) |
 | v1 inviolable floor (frozen on `v1-feature-complete`) | 690 | 690 | invariant |
 
-### Known limitations and follow-ups carried into v0.20.0-pre.1
+### Known limitations and follow-ups carried into v0.20.0-pre
 
 - **Sequential `mips_mean` still 0.000.** `total_interactions` is wired
   in the worker→coordinator path only; sequential `reduce_all` does not
@@ -215,7 +382,7 @@ see `docs/progress.md`.
 | Spec | Status |
 |---|---|
 | SPEC-17 transport abstraction | new |
-| SPEC-18 wire format v2 (optional zero-copy) | new; PROTOCOL_VERSION up to 5 |
+| SPEC-18 wire format v2 (optional zero-copy) | new; PROTOCOL_VERSION up to 7 |
 | SPEC-19 delta protocol | new; CompactSubnet free_list deferred to TASK-0595 |
 | SPEC-20 elastic grid | new (Reviewed v2; §3.1-3.3 shipped, full §3.4-3.6 reclaim deferred) |
 | SPEC-21 streaming generation | new (Reviewed v2) |
@@ -233,12 +400,31 @@ see `docs/progress.md`.
 This pre-release is intended for **Phase 3 LAN testing on real
 networked hardware**. It is not the v0.20.0 stable cut.
 
-- `git checkout v0.20.0-pre.1` and follow `docs/benchmarks/phase-3-lan.md`
+- `git checkout v0.20.0-pre` and follow `docs/benchmarks/phase-3-lan.md`
   for the dual-axis (bincode-only / zero-copy) protocol.
 - All `--release` builds work; `cargo build --release --features zero-copy`
   builds the Axis 2 binary.
 - File any LAN-specific issues in the GitHub tracker; they will be
-  triaged for v0.20.0-pre.2 or v0.20.0.
+  triaged for the v0.20.0 stable cut.
+
+---
+
+## [v0.11.0] — 2026-04-13 — worker daemon mode
+
+### Added
+
+- **Worker daemon mode** (`--daemon`, SPEC-16): a worker reconnects to the
+  coordinator after each job completes, so a pool of workers can stay up
+  across hundreds of sequential coordinator invocations (automated
+  benchmark campaigns). Includes `Ctrl-C` signal handling and infinite
+  connect retries in daemon mode.
+- `scripts/bench_phase3_lan.sh`: Phase 3 campaign script for a LAN
+  (Tailscale) setup.
+
+### Changed
+
+- Cargo workspace version bumped to 0.11.0; `tokio` gains the `signal`
+  feature.
 
 ---
 
@@ -257,6 +443,11 @@ benchmarks suite, Church arithmetic), consult `git log v0.2.0..v0.10.1`
 and the corresponding tag annotations on the GitHub release page. The
 v1 line is now in maintenance mode; new work happens on `develop`.
 
-[Unreleased]: https://github.com/andrade-filipe/relativist/compare/v0.20.0-pre.1...HEAD
-[v0.20.0-pre.1]: https://github.com/andrade-filipe/relativist/compare/v0.10.1...v0.20.0-pre.1
+[Unreleased]: https://github.com/andrade-filipe/relativist/compare/v0.23.0...HEAD
+[v0.23.0]: https://github.com/andrade-filipe/relativist/compare/v0.22.0...v0.23.0
+[v0.22.0]: https://github.com/andrade-filipe/relativist/compare/v0.21.0...v0.22.0
+[v0.21.0]: https://github.com/andrade-filipe/relativist/compare/v0.20.0...v0.21.0
+[v0.20.0]: https://github.com/andrade-filipe/relativist/compare/v0.20.0-pre...v0.20.0
+[v0.20.0-pre]: https://github.com/andrade-filipe/relativist/compare/v0.11.0...v0.20.0-pre
+[v0.11.0]: https://github.com/andrade-filipe/relativist/compare/v0.10.1...v0.11.0
 [v0.10.1]: https://github.com/andrade-filipe/relativist/releases/tag/v0.10.1
