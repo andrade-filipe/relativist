@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andrade-filipe/relativist/blob/develop/docs/kb/_schema/node.schema.json",
+  "title": "Relativist knowledge-base node frontmatter",
+  "description": "Machine form of the node rules in docs/kb/_migration/SCHEMA.md. `cargo xtask kb check` validates the YAML frontmatter of every node against this schema. Rules a schema cannot express (id equals path, ids resolve, tests exist, ledger) live in xtask/src/kb.",
+  "type": "object",
+  "required": ["id", "type", "title", "aliases", "modules", "verified_by", "depends_on", "status"],
+  "properties": {
+    "id": {
+      "description": "<type>/<kebab-slug>; equals the path under docs/kb/ without .md",
+      "type": "string",
+      "pattern": "^(concept|contract|invariant|decision|guide)/[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "type": {
+      "enum": ["concept", "contract", "invariant", "decision", "guide"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "description": "Retired ids this node replaces, written SPEC-02/R6; each must be a ledger item",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[^/\\s]+/[^/\\s]+$" },
+      "uniqueItems": true
+    },
+    "modules": {
+      "description": "Source paths (files or directories), relative to the repository root",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "verified_by": {
+      "description": "Tests as path::test_name, path relative to the repository root",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[^:\\s]+::[A-Za-z_][A-Za-z0-9_]*$" },
+      "uniqueItems": true
+    },
+    "depends_on": {
+      "description": "Node ids this node builds on",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(concept|contract|invariant|decision|guide)/[a-z0-9]+(-[a-z0-9]+)*$" },
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": ["current"]
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "concept" } }, "required": ["type"] },
+      "then": { "properties": { "id": { "pattern": "^concept/" } } } },
+    { "if": { "properties": { "type": { "const": "contract" } }, "required": ["type"] },
+      "then": { "properties": { "id": { "pattern": "^contract/" } } } },
+    { "if": { "properties": { "type": { "const": "invariant" } }, "required": ["type"] },
+      "then": { "properties": { "id": { "pattern": "^invariant/" } } } },
+    { "if": { "properties": { "type": { "const": "decision" } }, "required": ["type"] },
+      "then": { "properties": { "id": { "pattern": "^decision/" } } } },
+    { "if": { "properties": { "type": { "const": "guide" } }, "required": ["type"] },
+      "then": { "properties": { "id": { "pattern": "^guide/" } } } }
+  ]
+}

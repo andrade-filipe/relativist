@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-18
 decision-makers: maintainer (Filipe Andrade)
 consulted: none (K0 research, agent-written; the maintainer reviews before status becomes accepted)
