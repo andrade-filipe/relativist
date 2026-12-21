@@ -1,5 +1,8 @@
 [workspace]
-members = ["relativist-core", "relativist-cli"]
+members = ["relativist-core", "relativist-cli", "xtask"]
+# `cargo build --release` (CI, release.yml) builds the product only; xtask is
+# repository tooling and is run with `cargo xtask ...` (see .cargo/config.toml).
+default-members = ["relativist-core", "relativist-cli"]
 resolver = "2"
 
 [workspace.package]

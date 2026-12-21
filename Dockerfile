@@ -13,11 +13,15 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY relativist-core/Cargo.toml relativist-core/Cargo.toml
 COPY relativist-cli/Cargo.toml relativist-cli/Cargo.toml
+# xtask is a workspace member (repository tooling, not shipped): cargo needs its
+# manifest and a stub target to load the workspace, but it is never built here.
+COPY xtask/Cargo.toml xtask/Cargo.toml
 
-RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src && \
+RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src xtask/src && \
     echo "" > relativist-core/src/lib.rs && \
     echo "fn main() {}" > relativist-core/benches/benchmarks.rs && \
     echo "fn main() {}" > relativist-cli/src/main.rs && \
+    echo "fn main() {}" > xtask/src/main.rs && \
     cargo build --release -p relativist-cli --locked && \
     rm -rf relativist-core/src relativist-core/benches relativist-cli/src \
            target/release/relativist \
