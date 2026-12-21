@@ -18,6 +18,9 @@ allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "MIT",
+    # MIT-0 (MIT No Attribution, OSI approved, no obligations): borrow-or-share,
+    # pulled by fluent-uri under the JSON Schema validator of xtask (K1).
+    "MIT-0",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
