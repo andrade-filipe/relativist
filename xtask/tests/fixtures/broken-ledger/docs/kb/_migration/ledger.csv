@@ -1,0 +1,12 @@
+spec,item,summary,fate,target,reason
+SPEC-01,R1,ok row,node,concept/a,
+SPEC-01,R2,bad fate,gone,concept/a,
+SPEC-01,R3,dropped without a reason,dropped,src/lib.rs,
+SPEC-01,R4,merged without a reason,merged,concept/a,
+SPEC-01,R5,node target missing,node,concept/nope,
+SPEC-01,R6,test target without the fn,test,src/lib.rs::test_absent,
+SPEC-01,R7,dropped target missing path,dropped,src/nowhere.rs,Obsolete.
+SPEC-01,R8,too,few,fields
+SPEC-01,R1,duplicate of R1,node,concept/a,
+SPEC-01,R10,alias on b,node,concept/b,
+"SPEC-01",R11,"quoted, with a comma",dropped,src/lib.rs,Already stated.
