@@ -85,8 +85,8 @@ No invariant has an empty `verified_by`, but these have **no dedicated test** or
    The code additionally detects an agent whose own aux ports are wired together (Church(0) identity): in annihilation it links the
    *other* agent's externals to each other (the guarded no-op would leave them dangling), and commutation/erasure have matching
    cases. I documented the code's behaviour in `contract/interaction-rules`. The "partial self-reference" case of R25 matches the code.
-3. **R20 (assertions after every operation).** The code asserts invariants after each `reduce_step`, merge and partition build, not
-   after each `create_agent`/`connect`/`remove_agent`. I recorded the actual behaviour (`invariant/port-linearity`, ledger R20) rather than
+3. **R20 (assertions after every operation).** The code asserts invariants after each `reduce_step` and after merge, not after a partition
+   is built nor after each `create_agent`/`connect`/`remove_agent`. I recorded the actual behaviour (`invariant/port-linearity`, ledger R20) rather than
    the requirement, and did not list per-operation checking as a gap to fix.
 4. **Merging R3-R7 of SPEC-03 into one node, and T6/T7 into T4.** Five "rule preserves X" requirements became one invariant plus
    links; T6 and T7 are corollaries folded into `invariant/strong-confluence`. The cost is that a reader looking for "T7" lands in a

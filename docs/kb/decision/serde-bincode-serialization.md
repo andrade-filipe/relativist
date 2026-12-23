@@ -2,7 +2,7 @@
 id: decision/serde-bincode-serialization
 type: decision
 title: serde plus bincode for net serialization
-aliases: [SPEC-02/R27]
+aliases: []
 modules: [relativist-core/src/protocol/bincode_v2.rs, relativist-core/src/net/core.rs]
 verified_by: []
 depends_on: [contract/net-serialization]

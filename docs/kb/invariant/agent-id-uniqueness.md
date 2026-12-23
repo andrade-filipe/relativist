@@ -28,9 +28,10 @@ pops an id from the free list, `next_id` is *not* incremented and the arena does
 runs. Because a recycled id can alias a stale reference, nothing may keep a `PortRef` or redex to a freed id alive past
 its removal ([[concept/agent-id-allocation]]).
 
-**How it is checked.** Debug `assert_next_id_valid` checks `next_id > id` for every *live* slot only; "ever assigned"
-and the free-list conditions are checked by `validate_free_list` (always on at `from_bytes`) and the debug
-no-duplicate assertion in `remove_agent`. During distributed execution the property holds per partition.
+**How it is checked.** Debug `assert_next_id_valid` checks `next_id > id` for every *live* slot only; the
+"ever assigned" part is not checked for ids that are no longer live. The free-list conditions (empty slot, no
+duplicate) are checked by `validate_free_list` (always on at `from_bytes`) and the debug no-duplicate assertion in
+`remove_agent`. During distributed execution the property holds per partition.
 
 gap: nothing tests that a recycled id is never referenced by a stale redex-queue entry or by a surviving `PortRef`
 (`assert_no_free_list_port_refs` exists as a debug check but has only synthetic-violation tests).

@@ -30,7 +30,7 @@ different `(AgentId, PortId)`). (2) The root agent's principal port may stay `DI
 a dangling or shared port makes the consuming rule undefined or lets one reduction corrupt another.
 
 **How it is checked.** `Net::assert_adjacency_consistent` (debug builds only) walks all live agents; it runs after
-every `reduce_step`, after merge and after partition helpers. It is **not** run after each individual
+every `reduce_step` and after merge. It is **not** run after a partition is built, nor after each individual
 `create_agent`/`connect`/`remove_agent`, so mid-rule states are unchecked by design (the old spec asked for
 per-operation checks; the code does not do that). In release builds nothing is checked.
 

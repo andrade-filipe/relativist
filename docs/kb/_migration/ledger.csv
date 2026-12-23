@@ -25,7 +25,7 @@ SPEC-02,R18,port array stays bidirectional (implements T1 and I1),merged,invaria
 SPEC-02,R18a,root agent principal port may stay DISCONNECTED; debug checks skip exactly that port,merged,invariant/root-port-consistency,"Resolved against code: exception is the principal port only (assert_adjacency_consistent), narrower than SPEC-01 T1 text that allowed any root port."
 SPEC-02,R18b,cross-port self-loops valid; same-port self-connection rejected by debug assertion,merged,invariant/port-linearity,The T1 exception list.
 SPEC-02,R19,every AgentPort reference points to a live agent with port <= arity (I2),merged,invariant/reference-validity,Same property as I2.
-SPEC-02,R20,"debug assertions for T1 and I2 after create_agent, remove_agent, connect and rules",merged,invariant/port-linearity,"Code only asserts after reduce_step, merge and partition helpers, not per operation; node states what the code does and records the difference."
+SPEC-02,R20,"debug assertions for T1 and I2 after create_agent, remove_agent, connect and rules",merged,invariant/port-linearity,"Code only asserts after reduce_step and after merge, not per operation; node states what the code does and records the difference."
 SPEC-02,R21,release builds MAY disable assertions,dropped,relativist-core/src/net/debug.rs,Optional; the debug_assertions cfg already encodes it.
 SPEC-02,R22,"Net is the concrete form of the formal pair (A, W)",merged,concept/net-model,Framing sentence of the concept.
 SPEC-02,R23,representation distinguishes internal wires from border wires (FreePort end),merged,concept/freeport-and-border,Same topic as the FreePort/border discussion.
