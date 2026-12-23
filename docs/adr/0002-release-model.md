@@ -17,13 +17,13 @@ via `release/*` or `hotfix/*`, enforced by `branch-policy.yml`) and be decided i
 - `release.yml` runs on a pushed tag `v*`, builds Linux and Windows binaries plus a `.deb`, writes release notes
   from `git log` and creates the GitHub release. Nothing bumps versions, writes the changelog or creates the tag;
   that is manual.
-- `CHANGELOG.md` has entries only for `v0.20.0-pre.1` and `v0.10.1`. Tags `v0.20.0`, `v0.21.0`, `v0.22.0` and
-  `v0.23.0` exist and have no entry (checked 2026-12-18 with `git tag -l` against the `## [` headings).
+- `CHANGELOG.md` has one section per tag since `v0.10.1`: the sections missing on 2026-12-18 (`v0.11.0` and
+  `v0.20.0` to `v0.23.0`) were written by hand in #70.
 - The tags `v0.20.0`..`v0.22.0` point at commits whose `Cargo.toml` still says `0.20.0-pre`; `v0.23.0` says
-  `0.23.0`. `gh release list` shows no GitHub release for `v0.22.0`. The changelog calls the first v2 release
-  `v0.20.0-pre.1` but the tag is `v0.20.0-pre`.
-- Workspace of two crates sharing `version.workspace = true`; `relativist-cli` has `publish = false`,
-  `relativist-core` has no `publish` key.
+  `0.23.0`. `gh release list` shows no GitHub release for `v0.22.0`.
+- Two shipped crates share `version.workspace = true`; `relativist-cli` has `publish = false`,
+  `relativist-core` has no `publish` key. The workspace also has `xtask`, a development tool that is never
+  released; the spike (S1) has to exclude it from the release-plz configuration.
 - `main` requires linear history and the checks `Check, Lint, Test, Build` and `validate`; a tag ruleset
   protects `v*` (create, delete, update, force-push) with a bypass only for the repository admin role.
 
@@ -68,7 +68,7 @@ semver_check = false             # no cargo-semver-checks gate until C7
 
 and the existing `publish = false` stays in `Cargo.toml`. This refines C4: the docs say `publish = false` in
 `release-plz.toml` still makes release-plz query the cargo registry for the latest release, and `git_only`
-is the documented way to read versions from tags. The two crates share one version and one tag: one `[[package]]`
+is the documented way to read versions from tags. The two shipped crates share one version and one tag: one `[[package]]`
 carries the root `CHANGELOG.md` (`changelog_include = ["relativist-core"]`), the other has tag, release and
 changelog disabled. Whether that works with `version.workspace = true` is a spike question (below).
 
@@ -150,28 +150,12 @@ version), try `version_group` (documented in the config page) before a small `[w
 and say so in the report. The `[[package]]` blocks for the shared tag and root changelog (`changelog_path`,
 direction of `changelog_include`) are to be found in S1; the ADR does not fix them.
 
-## Changelog backfill plan
+## Changelog before release-plz
 
-Hand-written, in a single PR (W6, before the first release-plz run), from `git log` per tag range; release-plz only
-generates what comes after. Style follows the existing condensed entries, one section per tag, newest first, with
-compare links at the bottom like `[v0.10.1]`. Facts measured 2026-12-18:
-
-| Section | Range | Commits | First-parent | Content to summarise |
-|---|---|---|---|---|
-| `v0.23.0` (2026-06-26) | `v0.22.0..v0.23.0` | 48 | 26 | Apache-2.0 relicense, RPI workflow, governance files, dependency bumps (move the current `[Unreleased]` "Open-source launch readiness" text here; `v0.23.0:CHANGELOG.md` already contains it) |
-| `v0.22.0` (2026-05-18) | `v0.21.0..v0.22.0` | 11 | 11 | D-017 distributed Horner demo and fixes |
-| `v0.21.0` (2026-05-16) | `v0.20.0..v0.21.0` | 10 | 10 | D-016 Horner demo full dataset, BUG-001..003 |
-| `v0.20.0` (2026-05-15) | `v0.20.0-pre..v0.20.0` | 52 | 3 | D-014 stress curve, D-015 Horner codec (the current `[Unreleased]` "Added (D-014)" block, duplicated heading, goes here) |
-| `v0.11.0` (2026-04-13) | `v0.10.1..v0.11.0` | 2 | 2 | Worker Daemon Mode (GitHub release title); also missing from the changelog |
-
-Steps: (1) `git log --first-parent --format='%h %ad %s' --date=short <range>` per row, read the bodies of merge commits;
-(2) write the four sections, state facts only (no claim not in a commit); (3) leave `## [Unreleased]` empty
-(F9) and fix the header text that says "condensed per release"; (4) fix the `v0.20.0-pre.1` naming note: the tag is
-`v0.20.0-pre`, keep the heading and add one line saying so; (5) add the `v0.11.0` section and the compare links (the done-criterion below covers steps 2 to 6);
-(6) note `v0.22.0` has a tag but no GitHub release and `v0.20.0`..`v0.22.0` carry `0.20.0-pre` in `Cargo.toml`
-(history is not rewritten; tags are protected). Done when `rg '^## \[v0\.2[0-3]' CHANGELOG.md` shows the four
-sections in order, the file starts with `# Changelog` and `## [Unreleased]`, and `release-plz update` in the sandbox
-adds its section above the backfill without touching it.
+The missing sections were written by hand in #70, so release-plz only generates what comes after. Two things are left
+for W6: move what is under `## [Unreleased]` into the first generated section (F9: how release-plz treats a populated
+body is not verified), and check in the sandbox that `release-plz update` adds its section above the existing ones
+without touching them.
 
 ## Consequences
 
@@ -205,7 +189,6 @@ adds its section above the backfill without touching it.
    belong to the same machine account as the agents, or to a second one used only for releases?
 4. **0.x feature bumps**: keep patch-for-feature (Cargo-correct) or set `features_always_increment_minor = true`?
 5. **`relativist-core` has no `publish = false`**: add it in `Cargo.toml` now or leave until C7?
-6. **When to start the backfill PR**: before the spike (so S4 can check it) or with C5?
 
 ## More Information
 
