@@ -1,5 +1,10 @@
 # Formal specifications — index
 
+> **Retired (2026-12), being migrated.** The SDD format is retired: these specs are being distilled into
+> Knowledge Base nodes under `docs/kb/` (design `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md`
+> §7.6.1). Until a cluster is migrated, the spec below stays the reference for it. The frozen corpus is the tag
+> [`sdd-archive-2026-12`](https://github.com/andrade-filipe/relativist/tree/sdd-archive-2026-12).
+
 The 28 formal specifications that define Relativist. Under the RPI workflow they are **reference**
 (the source of truth for *why* the system is shaped as it is), not a per-change gate. Code comments
 cite these by bare ID (`SPEC-03`); this index and [`../architecture/modules.md`](../architecture/modules.md)
