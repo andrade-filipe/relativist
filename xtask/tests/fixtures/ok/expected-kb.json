@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "status": "ok",
+  "counts": {
+    "nodes": 5,
+    "edges": 17,
+    "excluded": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "excluded": [],
+  "nodes": [
+    {
+      "id": "concept/alpha",
+      "type": "concept",
+      "title": "Alpha concept",
+      "path": "docs/kb/concept/alpha.md",
+      "aliases": [
+        "SPEC-01/T1"
+      ],
+      "modules": [
+        "src/"
+      ],
+      "verified_by": [],
+      "depends_on": [],
+      "status": "current",
+      "gap": false
+    },
+    {
+      "id": "contract/delta",
+      "type": "contract",
+      "title": "Delta contract",
+      "path": "docs/kb/contract/delta.md",
+      "aliases": [
+        "SPEC-03/R2"
+      ],
+      "modules": [
+        "src/lib.rs"
+      ],
+      "verified_by": [],
+      "depends_on": [
+        "invariant/beta"
+      ],
+      "status": "current",
+      "gap": true
+    },
+    {
+      "id": "decision/gamma",
+      "type": "decision",
+      "title": "Gamma decision",
+      "path": "docs/kb/decision/gamma.md",
+      "aliases": [],
+      "modules": [],
+      "verified_by": [],
+      "depends_on": [
+        "concept/alpha"
+      ],
+      "status": "current",
+      "gap": false
+    },
+    {
+      "id": "guide/howto",
+      "type": "guide",
+      "title": "How to do it",
+      "path": "docs/kb/guide/howto.md",
+      "aliases": [],
+      "modules": [],
+      "verified_by": [],
+      "depends_on": [],
+      "status": "current",
+      "gap": false
+    },
+    {
+      "id": "invariant/beta",
+      "type": "invariant",
+      "title": "Beta invariant",
+      "path": "docs/kb/invariant/beta.md",
+      "aliases": [
+        "SPEC-02/R1"
+      ],
+      "modules": [
+        "src/lib.rs"
+      ],
+      "verified_by": [
+        "src/lib.rs::test_beta_holds",
+        "src/lib.rs::test_beta_again"
+      ],
+      "depends_on": [
+        "concept/alpha"
+      ],
+      "status": "current",
+      "gap": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "code:src/",
+      "kind": "implements",
+      "to": "concept/alpha",
+      "file": "docs/kb/concept/alpha.md",
+      "line": 6,
+      "provenance": "declared"
+    },
+    {
+      "from": "code:src/lib.rs",
+      "kind": "implements",
+      "to": "contract/delta",
+      "file": "docs/kb/contract/delta.md",
+      "line": 6,
+      "provenance": "declared"
+    },
+    {
+      "from": "code:src/lib.rs",
+      "kind": "implements",
+      "to": "invariant/beta",
+      "file": "docs/kb/invariant/beta.md",
+      "line": 6,
+      "provenance": "declared"
+    },
+    {
+      "from": "concept/alpha",
+      "kind": "links_to",
+      "to": "contract/delta",
+      "file": "docs/kb/concept/alpha.md",
+      "line": 13,
+      "provenance": "extracted"
+    },
+    {
+      "from": "concept/alpha",
+      "kind": "links_to",
+      "to": "decision/gamma",
+      "file": "docs/kb/concept/alpha.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "concept/alpha",
+      "kind": "links_to",
+      "to": "invariant/beta",
+      "file": "docs/kb/concept/alpha.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "contract/delta",
+      "kind": "depends_on",
+      "to": "invariant/beta",
+      "file": "docs/kb/contract/delta.md",
+      "line": 8,
+      "provenance": "declared"
+    },
+    {
+      "from": "contract/delta",
+      "kind": "links_to",
+      "to": "invariant/beta",
+      "file": "docs/kb/contract/delta.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "decision/gamma",
+      "kind": "depends_on",
+      "to": "concept/alpha",
+      "file": "docs/kb/decision/gamma.md",
+      "line": 8,
+      "provenance": "declared"
+    },
+    {
+      "from": "decision/gamma",
+      "kind": "links_to",
+      "to": "concept/alpha",
+      "file": "docs/kb/decision/gamma.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "guide/howto",
+      "kind": "links_to",
+      "to": "concept/alpha",
+      "file": "docs/kb/guide/howto.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "guide/howto",
+      "kind": "links_to",
+      "to": "contract/delta",
+      "file": "docs/kb/guide/howto.md",
+      "line": 12,
+      "provenance": "extracted"
+    },
+    {
+      "from": "guide/howto",
+      "kind": "links_to",
+      "to": "decision/gamma",
+      "file": "docs/kb/guide/howto.md",
+      "line": 20,
+      "provenance": "extracted"
+    },
+    {
+      "from": "invariant/beta",
+      "kind": "depends_on",
+      "to": "concept/alpha",
+      "file": "docs/kb/invariant/beta.md",
+      "line": 11,
+      "provenance": "declared"
+    },
+    {
+      "from": "invariant/beta",
+      "kind": "links_to",
+      "to": "concept/alpha",
+      "file": "docs/kb/invariant/beta.md",
+      "line": 15,
+      "provenance": "extracted"
+    },
+    {
+      "from": "test:src/lib.rs::test_beta_again",
+      "kind": "verifies",
+      "to": "invariant/beta",
+      "file": "docs/kb/invariant/beta.md",
+      "line": 9,
+      "provenance": "declared"
+    },
+    {
+      "from": "test:src/lib.rs::test_beta_holds",
+      "kind": "verifies",
+      "to": "invariant/beta",
+      "file": "docs/kb/invariant/beta.md",
+      "line": 8,
+      "provenance": "declared"
+    }
+  ],
+  "external": [
+    "code:src/",
+    "code:src/lib.rs",
+    "test:src/lib.rs::test_beta_again",
+    "test:src/lib.rs::test_beta_holds"
+  ]
+}
