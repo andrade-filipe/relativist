@@ -8,6 +8,7 @@
 //                                                         creates issues; refuses without the env var
 //
 // Options: --manifest <path>  --repo <owner/name>  (default andrade-filipe/relativist)
+// --check-existing and --apply call the GitHub CLI and need its absolute path: GH_BIN="$(command -v gh)"
 //
 // Idempotency: every body ends with `<!-- src: <src> -->`. Before creating, the
 // script lists all issues (any state) and scans their bodies for that marker;
@@ -21,7 +22,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 
 const KINDS = ['epic', 'sub-issue', 'spike', 'feature'];
 const HORIZONS = ['Now', 'Next', 'Later', 'Someday'];
@@ -167,14 +168,19 @@ function printPlan(items, existing, repo) {
 // ---- gh access (read-only except in apply) ----
 
 function gh(args, input) {
-  return execFileSync('gh', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
+  const bin = process.env.GH_BIN || '';
+  if (!isAbsolute(bin)) throw new Error('set GH_BIN to the absolute path of the GitHub CLI: GH_BIN="$(command -v gh)"');
+  return execFileSync(bin, args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
-// Map src -> {number, id} for every issue (any state) whose body carries one of our markers.
+// Map src -> {number, id} for every issue (any state) whose body carries one of our markers. Only issues opened by the
+// repository owner or by the account that runs the script count: anyone can open an issue and paste a marker in it.
 export function listExisting(repo) {
-  const raw = gh(['issue', 'list', '-R', repo, '--state', 'all', '--limit', '5000', '--json', 'number,body']);
+  const trusted = [repo.split('/')[0], gh(['api', 'user', '--jq', '.login']).trim()];
+  const raw = gh(['issue', 'list', '-R', repo, '--state', 'all', '--limit', '5000', '--json', 'number,body,author']);
   const found = new Map();
   for (const issue of JSON.parse(raw)) {
+    if (!trusted.includes(issue.author?.login)) continue;
     for (const m of (issue.body || '').matchAll(/<!-- src: (.+?) -->/g)) found.set(m[1], { number: issue.number });
   }
   return found;
@@ -200,8 +206,11 @@ function apply(items, repo, withTypes) {
   }
   const link = (path, field, id) => {
     try { gh(['api', '-X', 'POST', path, '-F', `${field}=${id}`]); return true; } catch (e) {
-      if (/already|422|duplicate/i.test(String(e.stderr || e.message))) return false;
-      throw e;
+      // Only "this link exists" is fine; any other refusal (a 422 has many causes) stops the run with its reason.
+      const reason = `${e.stdout || ''} ${e.stderr || e.message}`.trim();
+      if (!/already|duplicate/i.test(reason)) throw new Error(`cannot link ${path}: ${reason}`);
+      console.log(`linked already: ${path} (${reason})`);
+      return false;
     }
   };
   for (const it of orderForCreate(items)) {
