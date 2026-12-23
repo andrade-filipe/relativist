@@ -1,0 +1,15 @@
+# cargo-mutants configuration (Q4: informative mutation testing).
+# Docs: https://mutants.rs/ . Used by .github/workflows/mutants.yml.
+#
+# Globs are matched against paths relative to the WORKSPACE root (the directory
+# that holds the top-level Cargo.toml), also when `-p relativist-core` is used.
+examine_globs = [
+    "relativist-core/src/reduction/**/*.rs",
+    "relativist-core/src/partition/**/*.rs",
+    "relativist-core/src/net/**/*.rs",
+    "relativist-core/src/merge/**/*.rs",
+]
+
+# The CI gate runs the library tests only (docs/TESTING.md); mutation does the
+# same, so a mutant is judged by the fast unit tests.
+additional_cargo_test_args = ["--lib"]
