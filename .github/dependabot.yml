@@ -13,6 +13,11 @@ updates:
       prefix: build
       prefix-development: build
     target-branch: develop
+    # One PR for all patch/minor bumps; major bumps stay individual so each
+    # breaking change is reviewed on its own.
+    groups:
+      cargo-patch-minor:
+        update-types: [patch, minor]
 
   # GitHub Actions versions.
   - package-ecosystem: github-actions
@@ -22,3 +27,7 @@ updates:
     commit-message:
       prefix: ci
     target-branch: develop
+    # One PR per week for all Actions bumps (SHA pin + version comment).
+    groups:
+      github-actions:
+        patterns: ["*"]
