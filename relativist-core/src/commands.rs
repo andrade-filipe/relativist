@@ -55,19 +55,34 @@ pub fn run_local_command(args: LocalArgs) -> Result<(), RelativistError> {
     }
 
     let net = load_net_from_file(&args.input)?;
-    let (mut reduced_net, metrics) =
-        crate::merge::run_grid_entry(net, &grid_config, &*strategy, None);
+    let (reduced_net, metrics) = crate::merge::run_grid_entry(net, &grid_config, &*strategy, None);
 
-    crate::encoding::discover_root(&mut reduced_net);
-    print_summary(&reduced_net, &metrics);
+    save_and_print(
+        reduced_net,
+        &metrics,
+        args.output.as_deref(),
+        args.metrics.as_deref(),
+    )
+}
 
-    if let Some(ref path) = args.output {
-        save_net_to_file(&reduced_net, path)?;
+/// Saves the result of a distributed reduction and prints its summary.
+///
+/// The net is saved first: `discover_root` disconnects a free port of it, which
+/// is right for decoding a number and wrong for the file.
+fn save_and_print(
+    mut net: crate::net::Net,
+    metrics: &crate::merge::GridMetrics,
+    output: Option<&std::path::Path>,
+    metrics_output: Option<&std::path::Path>,
+) -> Result<(), RelativistError> {
+    if let Some(path) = output {
+        save_net_to_file(&net, path)?;
     }
-    if let Some(ref path) = args.metrics {
-        write_metrics(&metrics, path)?;
+    if let Some(path) = metrics_output {
+        write_metrics(metrics, path)?;
     }
-
+    crate::encoding::discover_root(&mut net);
+    print_summary(&net, metrics);
     Ok(())
 }
 
@@ -199,7 +214,7 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
     // MUST NOT auto-switch (R34).
     log_loopback_advisory(node_config.bind, &node_config.transport);
 
-    let (mut reduced_net, metrics) = rt
+    let (reduced_net, metrics) = rt
         .block_on(run_coordinator(
             net,
             &node_config,
@@ -211,17 +226,12 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
         .map_err(crate::error::CoordinatorError::from)
         .map_err(RelativistError::from)?;
 
-    crate::encoding::discover_root(&mut reduced_net);
-    print_summary(&reduced_net, &metrics);
-
-    if let Some(ref path) = args.output {
-        save_net_to_file(&reduced_net, path)?;
-    }
-    if let Some(ref path) = args.metrics {
-        write_metrics(&metrics, path)?;
-    }
-
-    Ok(())
+    save_and_print(
+        reduced_net,
+        &metrics,
+        args.output.as_deref(),
+        args.metrics.as_deref(),
+    )
 }
 
 /// Execute worker mode: connect to coordinator, reduce partitions (SPEC-07 R16, SPEC-16).
@@ -1432,6 +1442,52 @@ mod tests {
             metrics: None,
             encode_only: false,
         }
+    }
+
+    /// The numbers of the free ports that are wired to an agent.
+    fn wired_free_ports(path: &std::path::Path) -> std::collections::BTreeSet<u32> {
+        use crate::net::{total_ports, PortRef};
+        let net = load_net_from_file(path).unwrap();
+        net.live_agents()
+            .flat_map(|agent| {
+                (0..total_ports(agent.symbol)).map(|p| PortRef::AgentPort(agent.id, p))
+            })
+            .filter_map(|port| match net.get_target(port) {
+                PortRef::FreePort(id) if id != u32::MAX => Some(id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `local -o` writes the net that the reduction produced, with every wire.
+    #[test]
+    fn local_output_keeps_every_free_port() {
+        use crate::config::{Cli, Command};
+        use clap::Parser;
+
+        let dir = tempfile::tempdir().unwrap();
+        let input = dir.path().join("input.bin");
+        let output = dir.path().join("output.bin");
+        save_net_to_file(&crate::io::generators::con_dup_expansion(3), &input).unwrap();
+
+        let cli = Cli::try_parse_from([
+            "relativist".as_ref(),
+            "local".as_ref(),
+            "-w".as_ref(),
+            "2".as_ref(),
+            "-i".as_ref(),
+            input.as_os_str(),
+            "-o".as_ref(),
+            output.as_os_str(),
+        ])
+        .unwrap();
+        let Command::Local(args) = cli.command else {
+            panic!("expected Local");
+        };
+        run_local_command(args).unwrap();
+
+        assert_eq!(wired_free_ports(&input), (0..12).collect());
+        assert_eq!(wired_free_ports(&output), (0..12).collect());
     }
 
     // SPEC-27 R21: legacy mode with no positional args → Config error.
