@@ -180,8 +180,8 @@ fn full_run_emits_correct_rows_and_ratio() {
     // before the probe, and VmHWM is the peak of the whole process, so the
     // sparse peak already includes a dense arena and the ratio stays near 1.
     // An 80% limit here passed only when the two peaks were equal (#85).
-    // The dense peak is read later, and a peak does not go down: a ratio well above 1 means
-    // swapped rows or a probe that is not a peak. The slack is for how the kernel counts pages.
+    // The dense peak is read later, and a peak does not go down, so the ratio can not be well
+    // above 1. This catches gross errors only; the slack is for how the kernel counts pages.
     assert!(
         sparse_ratio <= 1.05,
         "IT-0607-02: sparse_peak={sparse_peak} dense_peak={dense_peak}"

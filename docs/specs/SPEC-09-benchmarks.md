@@ -1255,7 +1255,7 @@ The Tier 3 measurement protocol defines the following acceptance gates. Each gat
 - **SPARSE acceptance gate (micro-bench, Phase D).** For the SparseNet micro-bench scope (D-011 Phase D, `dual_tree` benchmark only), this gate asked for a median `peak_memory_during_construction` (R18a) under `representation == Sparse` below 80% of the one under `Dense`. **Withdrawn (2026-12-24, #85).** The gate asked for a triage when it fails; this is the triage:
   - *It can not hold on `dual_tree`.* An arena slot takes 32 bytes, live or not. A live agent with three connected ports takes 64 bytes in the maps before their free space. `dual_tree` removes no agent, so the arena has no empty slot to save, and the sparse form is about 2.3 times larger at depth 12.
   - *R18a can not show a saving.* It is read after `to_dense`, so the sparse figure already includes a dense arena.
-  - *What holds instead, measured on the nets themselves (IT-0606-04, IT-0606-04b).* The dense form is smaller below 2.5 arena slots per live agent, and the sparse form is smaller above 4.4. In between it depends on how full the maps are. This says what each form holds, not what a run peaks at.
+  - *What holds instead, measured on the nets themselves (IT-0606-04, IT-0606-04b).* For agents with three connected ports, in maps that only grew, the dense form is smaller below 2.5 arena slots per live agent, and the sparse form is smaller above 4.4. In between it depends on how full the maps are. Agents with fewer ports break even earlier; removing agents does not shrink a map. This says what each form holds, not what a run peaks at.
 
 #### 4.9.3 Provenance discipline
 
