@@ -34,6 +34,8 @@ Future work tracked in `docs/reference/next-steps.md`.
   partition lifecycle INFO events are shown by default again (#36).
 - **Protocol:** TCP connects are bounded by a 10 s timeout instead of
   waiting on the OS default (#39).
+- **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
+  absent, as the documentation and SPEC-10 R13 already said.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
   1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
   ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42).
