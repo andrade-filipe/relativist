@@ -16,7 +16,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, throwaway/w3-core-rules-red]
   pull_request:
     branches: [main, develop]
 
