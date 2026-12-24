@@ -205,7 +205,7 @@ fn sparse_form_is_larger_without_holes_and_smaller_with_them() {
         "IT-0606-04: no holes: sparse={sparse} dense={dense}"
     );
 
-    // One agent in eight stays. SPEC-22 R22 picks the sparse form above four slots per live agent.
+    // One agent in eight stays.
     let mut holed = Net::new();
     let mut packed = SparseNet::new();
     for id in 0..8192u32 {
@@ -233,6 +233,33 @@ fn sparse_form_is_larger_without_holes_and_smaller_with_them() {
         sparse * 100 < dense * 80,
         "IT-0606-04: seven holes in eight: sparse={sparse} dense={dense}"
     );
+}
+
+/// IT-0606-04b — where the two forms cost the same, in arena slots per live agent.
+///
+/// It depends on how full the maps are, so it is a band and not one number: below 2.5 slots the
+/// dense form is always the smaller one, above 4.4 the sparse form is. For agents with three
+/// connected ports, from 512 to 4096 of them, which covers every fill level of the maps.
+#[test]
+fn break_even_is_between_two_and_a_half_and_four_and_a_half_slots() {
+    let slot = size_of::<Option<Agent>>() + 3 * size_of::<PortRef>();
+    let mut net = SparseNet::new();
+    let (mut lowest, mut highest) = (f64::MAX, 0f64);
+    for id in 0..4096u32 {
+        net.create_agent_at(id, Symbol::Con);
+        for port in 0..3u8 {
+            let free = PortRef::FreePort(id * 3 + u32::from(port));
+            net.connect(PortRef::AgentPort(id, port), free);
+        }
+        let live = id as usize + 1;
+        if live >= 512 {
+            let slots = sparse_bytes(&net) as f64 / (slot * live) as f64;
+            lowest = lowest.min(slots);
+            highest = highest.max(slots);
+        }
+    }
+    assert!((2.5..2.6).contains(&lowest), "lowest={lowest}");
+    assert!((4.3..4.4).contains(&highest), "highest={highest}");
 }
 
 // ---------------------------------------------------------------------------
