@@ -127,7 +127,7 @@ relativist worker -c 192.168.1.100:9000 --token "<base64>"
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-c, --coordinator <HOST:PORT>` | required | Coordinator address (`IP:PORT` or `HOST:PORT`). |
-| `--token <BASE64>` | none | Auth token; must match the coordinator. |
+| `--token <BASE64>` | `RELATIVIST_TOKEN` | Auth token; must match the coordinator. The flag wins over the environment variable. |
 | `--daemon` | `false` | Reconnect after each job (SPEC-16). |
 | `--log-format <text\|json>` | TTY auto | Log output format. |
 | `--transport <tcp\|unix>` | `tcp` | Transport backend. |
