@@ -862,9 +862,10 @@ pub fn run_benchmark_suite(config: &BenchmarkSuiteConfig) -> Result<SuiteResult,
                 // When the main run is Sparse, AUTO-PAIR a Dense build for
                 // the same (benchmark, size) so the ratio_to_dense column
                 // is populated. The paired dense build runs AFTER the
-                // sparse main run, so VmHWM is already at sparse-peak; the
-                // larger dense allocation correctly raises VmHWM to its own
-                // (higher) peak, which is what the second probe reads.
+                // sparse main run, so VmHWM is already at the sparse peak, and
+                // that peak includes a dense arena (`to_dense` runs before the
+                // probe). The second probe reads the same value or a little
+                // more, so the ratio stays near 1 (#85).
                 if config.representation == NetRepresentation::Sparse {
                     // QA-D011-003 (HIGH): the auto-pair `ratio_to_dense` is
                     // defined as "sparse-eager construction peak vs dense-eager
