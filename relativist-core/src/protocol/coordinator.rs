@@ -24,7 +24,7 @@ use super::frame::{recv_frame, send_frame};
 use super::types::{Message, RegisterAckPayload, RegisterNackPayload};
 use crate::merge::{drain_stale_redexes, merge, GridConfig, GridMetrics, WorkerRoundStats};
 use crate::partition::{split, Partition, PartitionStrategy, WorkerId};
-use crate::reduction::reduce_all;
+use crate::reduction::{reduce_all, reduce_border_once};
 use crate::security::AuthToken;
 
 // ---------------------------------------------------------------------------
@@ -1498,8 +1498,11 @@ pub async fn run_coordinator(
         }
 
         let t_border_reduce = Instant::now();
+        // Strict mode reduces each border redex once, as `run_grid` does
+        // (SPEC-05 R30a). Leaving them all to the next round never ends when
+        // the partitions cut the same redex again.
         let border_stats = if grid_config.strict_bsp {
-            crate::reduction::ReductionStats::default()
+            reduce_border_once(&mut merged_net)
         } else {
             reduce_all(&mut merged_net)
         };
