@@ -9,14 +9,18 @@ will be rejected automatically.
 
 What does this change and why? (One or two sentences.)
 
-Closes #<!-- issue number; write "Refs #N" if it is only part of the work, or "no issue" and why.
-GitHub closes the issue when the change reaches `main`, not when this PR enters `develop`. -->
+<!--
+Add the issue number to the line below. Replace the whole line with "Refs #N" if this is only part of the work, or with
+"No issue:" and why. GitHub ignores the keyword on a PR into `develop`. To close the issue once the change reaches
+`main`, the merge commit must say "Closes #N" too.
+-->
+Closes #
 
 ## Evidence
 
 <!--
 Behavior change: the test that fails without this change, its failing output, and its passing output.
-Anything else: the command you ran and what it printed. "Written, not tested" is a valid answer; say so.
+Anything else: the command you ran and what it printed, or "written, not tested" if you ran nothing.
 -->
 
 ## AI use
