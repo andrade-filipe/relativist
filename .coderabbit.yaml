@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit: the AI review on every pull request (design slice Q9). It comments, it never blocks: the required
+# checks are in ci.yml and branch-policy.yml, and the merge is the maintainer's.
+# It has no effect until the CodeRabbit GitHub App is installed on this repository (issue #62).
+language: en-US
+early_access: false
+tone_instructions: "Be brief. Report only what can go wrong: name the input or state and the wrong result. No praise, no style."
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  # Labels follow the intake gate and labels.yml, not a guess.
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    # Work goes into develop; the default branch (main) is always included.
+    base_branches: ["develop"]
+    ignore_usernames: ["dependabot[bot]"]
+
+  path_filters:
+    - "!Cargo.lock"
+    - "!docs/_archive/**"
+
+  path_instructions:
+    - path: "**/*.rs"
+      instructions: |
+        Skip formatting and lint style: rustfmt and clippy (-D warnings) own them in CI.
+        In production code, flag `unwrap()`/`expect()` on input that can fail, `println!` (use `tracing`), `unsafe`
+        without a `// SAFETY:` comment, and errors swallowed without a log.
+        A bug fix or a new behaviour needs a test that fails without the change. Say so if it is missing.
+    - path: "relativist-core/src/{net,reduction,partition,merge}/**"
+      instructions: |
+        This is the pure core: no async, no tokio, no I/O, no clock and no randomness without a seed.
+        Dependencies go one way: net <- reduction <- partition <- merge <- protocol.
+        The main property is that a distributed run gives the same net as a sequential one, in any order of
+        reduction. Look for anything that makes the result depend on order, on hash iteration or on the number of
+        workers, for counters that stop matching the interactions done, and for border ids that can collide.
+        docs/theory/invariants.md and docs/kb/ hold the invariants: name the one that a change puts at risk.
+    - path: "relativist-core/src/protocol/**"
+      instructions: |
+        Bytes here come from the network: check lengths and limits before allocating, and that every wait has a
+        timeout. A change to a frame or to a serialized type changes the wire format: it needs a version or a
+        written decision.
+    - path: "relativist-core/src/security/**"
+      instructions: |
+        Check that tokens are compared in constant time and never logged, and that a TLS failure never falls back
+        to a plain connection.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned by full commit SHA with a version comment. Permissions are least privilege, per job.
+        A job that runs pull-request code never holds a write token. No `${{ }}` inside `run:`: pass it through `env:`.
+    - path: "docs/**/*.md"
+      instructions: |
+        Check facts against the code: commands, flags, paths, numbers. Do not comment on wording or grammar.
+    - path: "reproduce_article/**"
+      instructions: |
+        Frozen evidence of a published article. Any change to data or results here is an error: say so.
+
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+
+  # CI already runs these with the project's own configuration.
+  tools:
+    clippy:
+      enabled: false
+    semgrep:
+      enabled: false
+    opengrep:
+      enabled: false
+    languagetool:
+      enabled: false
+    markdownlint:
+      enabled: false
+
+chat:
+  art: false
+
+# Issues go through the intake gate (needs-triage, needs-clarification); no bot plans them by itself.
+issue_enrichment:
+  planning:
+    enabled: false
+    auto_planning:
+      enabled: false
