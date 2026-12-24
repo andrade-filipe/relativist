@@ -36,7 +36,9 @@ Future work tracked in `docs/reference/next-steps.md`.
   waiting on the OS default (#39).
 - **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
   free ports. One of them could be lost, because the search for the number to
-  print disconnected it before the net was saved.
+  print disconnected it before the net was saved. These files no longer have a
+  root set, unless the input already had one; `relativist decode` finds it by
+  itself, other readers call `discover_root` (#89).
 - **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
   absent, as the documentation and SPEC-10 R13 already said.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
@@ -65,10 +67,15 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44); the unmaintained
   `rustls-pemfile` is gone, PEM files are read with `rustls-pki-types` (#37),
   and `security/tls.rs` no longer calls the constructors that rustls 0.23.49
-  deprecates (#41).
+  deprecates (#41). The errors for a bad certificate or key file have new
+  texts, which never quote the file.
+- **SPEC-09:** the memory gate that asked the sparse form to take less than 80%
+  of the dense one on `dual_tree` is withdrawn, because it can not hold there
+  (#85). The tests now measure the nets themselves.
 
 ### Added
 
+- **CI:** a `gate-tls` column runs the tests of the `tls` feature (#84).
 - **CI, informative only:** coverage delta on pull requests (#71); mutation
   testing on the diff of a pull request and weekly on the core (#74).
 - **Tests:** the counters of `reduce_n` per category (annihilation,
