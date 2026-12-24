@@ -75,14 +75,13 @@ fn save_and_print(
     output: Option<&std::path::Path>,
     metrics_output: Option<&std::path::Path>,
 ) -> Result<(), RelativistError> {
-    if let Some(path) = output {
-        save_net_to_file(&net, path)?;
-    }
-    if let Some(path) = metrics_output {
-        write_metrics(metrics, path)?;
-    }
+    let saved = output.map_or(Ok(()), |path| save_net_to_file(&net, path));
+    let metrics_saved = metrics_output.map_or(Ok(()), |path| write_metrics(metrics, path));
+    // A long run must show its result even when a file could not be written.
     crate::encoding::discover_root(&mut net);
     print_summary(&net, metrics);
+    saved?;
+    metrics_saved?;
     Ok(())
 }
 
@@ -1459,16 +1458,17 @@ mod tests {
             .collect()
     }
 
-    /// `local -o` writes the net that the reduction produced, with every wire.
-    #[test]
-    fn local_output_keeps_every_free_port() {
+    /// Runs `local -w 2` on the net and returns the paths of its input and output.
+    fn run_local(
+        net: &crate::net::Net,
+        dir: &std::path::Path,
+    ) -> (std::path::PathBuf, std::path::PathBuf) {
         use crate::config::{Cli, Command};
         use clap::Parser;
 
-        let dir = tempfile::tempdir().unwrap();
-        let input = dir.path().join("input.bin");
-        let output = dir.path().join("output.bin");
-        save_net_to_file(&crate::io::generators::con_dup_expansion(3), &input).unwrap();
+        let input = dir.join("input.bin");
+        let output = dir.join("output.bin");
+        save_net_to_file(net, &input).unwrap();
 
         let cli = Cli::try_parse_from([
             "relativist".as_ref(),
@@ -1485,9 +1485,46 @@ mod tests {
             panic!("expected Local");
         };
         run_local_command(args).unwrap();
+        (input, output)
+    }
+
+    /// `local -o` writes the net that the reduction produced, with every wire.
+    #[test]
+    fn local_output_keeps_every_free_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let net = crate::io::generators::con_dup_expansion(3);
+        let (input, output) = run_local(&net, dir.path());
 
         assert_eq!(wired_free_ports(&input), (0..12).collect());
         assert_eq!(wired_free_ports(&output), (0..12).collect());
+    }
+
+    /// The saved net has no root; `decode` finds it after loading the file.
+    #[test]
+    fn local_output_of_an_addition_can_be_decoded() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, output) = run_local(&crate::encoding::build_add(2, 3), dir.path());
+
+        let mut net = load_net_from_file(&output).unwrap();
+        assert!(net.root.is_none());
+        assert!(crate::encoding::discover_root(&mut net));
+        assert_eq!(crate::encoding::decode_nat(&net), Some(5));
+    }
+
+    /// One file that cannot be written does not keep the other from being saved.
+    #[test]
+    fn a_failed_save_is_reported_after_the_metrics_are_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let metrics = dir.path().join("metrics.json");
+        let result = save_and_print(
+            crate::io::generators::con_dup_expansion(1),
+            &crate::merge::GridMetrics::default(),
+            Some(&dir.path().join("missing").join("output.bin")),
+            Some(&metrics),
+        );
+
+        assert!(result.is_err());
+        assert!(metrics.exists());
     }
 
     // SPEC-27 R21: legacy mode with no positional args → Config error.
