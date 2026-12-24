@@ -48,8 +48,8 @@ It deliberately **does not** run the `tests/` integration binaries.
 The `tests/` integration binaries (54 of them): example codecs (Horner, Church),
 the benchmark harness, CLI smokes, wire/elastic/streaming end-to-end. Useful, but
 **not the core correctness contract** — an example codec or a benchmark is not
-something every change must keep green. These are slow (the Horner round-trip
-alone is ~4 min).
+something every change must keep green. These are slow: the workflow takes
+about 10 minutes.
 
 They run **non-blocking**:
 
