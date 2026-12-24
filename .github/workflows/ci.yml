@@ -122,7 +122,8 @@ jobs:
         # node (that is a status, not a finding), so the last line is read too.
         run: |
           code=0
-          cargo xtask kb check --strict --format text > "$RUNNER_TEMP/kb-report.txt" || code=$?
+          mkdir -p "$RUNNER_TEMP/empty"
+          cargo xtask kb check --strict --root "$RUNNER_TEMP/empty" --format text > "$RUNNER_TEMP/kb-report.txt" || code=$?
           {
             echo '### Knowledge base (`cargo xtask kb check --strict`)'
             echo '```text'
