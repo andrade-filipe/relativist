@@ -8,7 +8,7 @@ rules:
   - id: core-is-pure
     languages: [regex]
     severity: ERROR
-    message: The core (net, reduction, partition, merge) has no async, no tokio, no I/O, and uses no thread, process or environment variable. Move this up to protocol/ or to the caller.
+    message: The core (net, reduction, partition, merge) has no async, no tokio, no I/O, and does not use std::thread, std::process or std::env. Move this up to protocol/ or to the caller.
     paths:
       include:
         - relativist-core/src/net/
