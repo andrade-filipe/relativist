@@ -181,9 +181,10 @@ pub fn build_input_net_from_suite(
             NetRepresentation::Sparse => {
                 // D-011 Phase D-1 (TASK-0606): sparse-eager construction path.
                 //
-                // 1. Build directly into a `SparseNet` so the construction
-                //    peak does not include dense-arena allocation.
+                // 1. Build directly into a `SparseNet`.
                 // 2. Convert to a dense `Net` via `SparseNet::to_dense(None)`.
+                //    The caller reads the peak after this, so the peak includes
+                //    the dense arena (SPEC-09 §4.9.2, #85).
                 //    The handoff to `run_grid` / `reduce_all` is unchanged.
                 //
                 // Per SPEC-09 R37c the resulting Net is graph-isomorphic to
@@ -876,7 +877,8 @@ pub fn run_benchmark_suite(config: &BenchmarkSuiteConfig) -> Result<SuiteResult,
                     // the ratio compared streaming-vs-streaming — observable
                     // as `ratio_to_dense ~ 1.0` regardless of the underlying
                     // representation, the OPPOSITE of what SPEC-22 R12
-                    // motivates. Force the canonical eager-dense baseline:
+                    // motivates. (A ratio near 1 is normal today for another
+                    // reason: see the comment above.) Force the canonical eager-dense baseline:
                     // - chunk_size      = None (eager, not streaming)
                     // - representation  = Dense
                     // - recycle_policy  = DisableUnderDelta (the safe default;
