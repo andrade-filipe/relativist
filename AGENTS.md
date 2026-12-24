@@ -58,7 +58,8 @@ If the field Effort of the issue is above 3, the first PR proves the riskiest as
 where something appears in a UI), stop.** Do not pick the likely answer and go on.
 
 1. Add it to the section "Assumptions to confirm" of the issue, as a new line `- [ ] A2: <assumption> (who or where confirms)`.
-2. The issue is then labelled `needs-clarification`. If you cannot edit it, write a comment, add that label and remove `agent-ready`.
+2. Check that the issue now has the label `needs-clarification` and not `agent-ready`. If not, set the labels yourself.
+   If you cannot edit the issue, write a comment and do the same.
 3. Wait. Continue only with work that does not depend on the answer.
 
 If there is no issue, or nobody can answer, write the open assumption in your final report and do only the part that does not

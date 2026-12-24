@@ -32,7 +32,7 @@ adding tests; the test count goes up, never silently down.
 - **No `unsafe` without a `// SAFETY:` comment** that justifies why it is sound.
 - **No `println!` / `eprintln!` in library/production paths.** Use `tracing` macros
   (`tracing::info!`, `debug!`, …). CLI user-facing output is the only exception. It belongs in
-  the `relativist-cli` presentation layer; today `relativist-core/src/commands.rs` prints too.
+  the `relativist-cli` presentation layer; today some files of `relativist-core` print too.
 - **Errors:** `thiserror`-derived enums, not `anyhow`, in library crates. One error type per
   module boundary; convert at boundaries with `#[from]`.
 - **Visibility:** prefer `pub(crate)`; make something `pub` only when it is genuinely public API.
