@@ -265,10 +265,7 @@ fn pt_0731_09_acceptance_ratio_above_floor() {
         ..Config::default()
     });
     let reg = default_registry();
-    let strat = (
-        proptest::collection::vec(0..=MAX_COEFF, 1..=2),
-        0..=MAX_X,
-    );
+    let strat = (proptest::collection::vec(0..=MAX_COEFF, 1..=2), 0..=MAX_X);
 
     let mut accepted = 0usize;
     let mut rejected = 0usize;
