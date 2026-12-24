@@ -14,7 +14,8 @@ updated: 2026-12-24
 Relativist is the pilot for a professional way of building software with AI agents. The work goes in waves, W0 to W7;
 the [design](superpowers/specs/2026-12-17-padrao-profissional-design.md) says why, and §8 lists every wave.
 
-**On 2026-12-24 we are at the end of W2.** Everything below is on `develop`; `main` is still v0.23.0 (2026-06-26).
+**On 2026-12-24 we are at the end of W2.** Everything below is on `develop`, and reaches `main` in one pull
+request that only the maintainer merges. The last release is v0.23.0 (2026-06-26).
 
 | Wave | In | Missing |
 |---|---|---|
@@ -27,7 +28,7 @@ W4 to W7 (observability, autonomy, release, rollout) have not started.
 
 ## What waits for the maintainer
 
-- Merge `develop` into `main`.
+- Every pull request from `develop` to `main`, and when to cut the next release.
 - #62: install CodeRabbit, create the machine account and the tokens, change the branch rules.
 - #52: which backlog items become issues.
 - [ADR 0002](adr/0002-release-model.md): accept the release model.
