@@ -20,7 +20,7 @@ decision_log: 2026-12-17-padrao-profissional-grelha.md
 Relativist is the pilot for a standard the maintainer wants in **every project he fully owns**: build
 software with AI agents the way professional teams do, not as an amateur. Two things drive it:
 
-1. **Risk of rebuilding what exists.** Harness work (context, rules, hooks, gates) keeps growing in-house,
+1. **Risk of rebuilding what exists.** Custom harness work (context, rules, hooks, gates) keeps growing,
    while mature tools already cover big parts of it. The standard **adopts first** and builds only what
    no mature tool covers (see §7.12).
 2. **The error rate is still high.** The trigger was a whole UI built on a spec assumption that was never
@@ -111,8 +111,8 @@ Where the survivors are: `partition/streaming.rs` 22, `partition/types.rs` 11, `
 (`+=` → `-=`/`*=` survive: no test asserts the stats), `&&` → `||` guards in `interact_anni`/
 `interact_eras` (survive: either an untested guard or an equivalent mutant — triage needed), and
 border-id arithmetic in `PartitionPlan::allocate_border_ids`. Consequences for the plan: a full core run
-is a **scheduled** job (≈ 2 h locally), never a PR gate; the 79 survivors are the seed of E4 (mutant eval
-tasks) and of test-hardening issues; the score is the number Q4 must not let drop.
+is a **scheduled** job (≈ 2 h locally), never a PR gate; the 79 survivors are the seed of test-hardening
+issues; the score is the number Q4 must not let drop.
 
 ## 4. Decisions
 
@@ -126,6 +126,9 @@ From the decision log (`2026-12-17-padrao-profissional-grelha.md`):
 | R4 | The executable standard lives in **`andrade-filipe/.github`** (reusable workflows, templates, configs) |
 | R5 | Measure the baseline locally before planning (done, §3) |
 
+P5, P9, P18 and P19 below are numbers in the maintainer's private list of principles; the sentence that cites each
+one states what it asks for.
+
 Planner's calls (overridable): human merge stays; autonomy climbs per change class with eval evidence;
 Markdown in the repo is the knowledge source, a generated graph serves agents, Starlight serves humans;
 English for everything in this repository.
@@ -134,8 +137,8 @@ English for everything in this repository.
 
 | Approach | What it means | Trade-off | Verdict |
 |---|---|---|---|
-| **A. Thin harness around mature tools** | GitHub for upstream and gates; CodeRabbit/PR-Agent for review; cargo-* for quality; Harbor for evals; OTel + Grafana LGTM for observability; Starlight for docs. The in-house harness only glues and holds policy. | Many tools, but each is maintained by others and trusted by industry; the glue is small and testable | **Chosen** — matches both premises and R1–R4 |
-| B. Grow the in-house harness | Implement tracking, gates, evals and dashboards inside the maintainer's own harness | Full control, but rebuilds mature products with a solo-dev budget: exactly the risk in §1 | Rejected |
+| **A. Thin harness around mature tools** | GitHub for upstream and gates; CodeRabbit/PR-Agent for review; cargo-* for quality; Harbor for evals; OTel + Grafana LGTM for observability; Starlight for docs. A thin custom layer only glues and holds policy. | Many tools, but each is maintained by others and trusted by industry; the glue is small and testable | **Chosen** — matches both premises and R1–R4 |
+| B. Build a custom harness | Implement tracking, gates, evals and dashboards from scratch | Full control, but rebuilds mature products with a solo-dev budget: exactly the risk in §1 | Rejected |
 | C. Buy an all-in-one platform | A hosted "AI SDLC" product (Linear + paid review + hosted evals/observability) | Fast start, but cost per seat/run, data outside his control, and lock-in to one vendor and often one model | Rejected (paid exceptions allowed per tool, e.g. CodeRabbit free on public repos) |
 
 ## 6. Target shape
@@ -230,7 +233,7 @@ Two different things, both mandatory:
 
 Runner: **Harbor** (Apache-2.0, pinned; ships adapters for claude-code, codex, opencode, goose, aider,
 hermes, mini-swe-agent; custom harnesses plug in as `module:Class`). Plan B: Inspect AI + inspect_swe.
-Tasks live in a **private** repo (`harness-evals`, one folder per project): Relativist is public, and agents
+Tasks live in a **private** repo (`evals`, one folder per project): Relativist is public, and agents
 have been seen fetching the upstream fix online (57% of trajectories in one 2026 study) and mining `.git`.
 Each run uses a one-commit repo, no network, and a held-out private split.
 
@@ -238,13 +241,13 @@ Each run uses a one-commit repo, no network, and a held-out private split.
 |---|---|---|---|
 | E1 | Real perf benchmark: replace the placeholder `benches/benchmarks.rs` with Criterion/divan benches over 3–5 generators from `src/bench/benchmarks/` (small sizes) | `cargo bench --bench benchmarks -- --quick` prints real numbers | agent |
 | E2 | Perf regression in CI with a noise-robust method (instruction counts via gungraun/iai-callgrind, or CodSpeed if free for OSS — see research) | a PR that adds an artificial 20% slowdown is flagged | approval |
-| E3 | Eval task format and 5 hand-made **replay** tasks from Relativist history (base SHA, `instruction.md` without the diff, `tests/test.sh` writing a multi-dimensional `reward.json`: f2p, p2p, out-of-scope files, rule violations, fmt, clippy) | each task: reference solution passes, empty solution fails, 3 repeats deterministic — **no agent run, no tokens** | agent |
+| E3 | Eval task format and 5 hand-made **replay** tasks from Relativist history. The format and the grading are kept in the private repo | each task: reference solution passes, empty solution fails, 3 repeats deterministic — **no agent run, no tokens** | agent |
 | E3b | Grow to **≥30 tasks** before the first verdict: more replay tasks from small commits (~160 candidates add tests; ~27 are `fix`) | 30 validated tasks in the private repo | agent |
-| E4 | **Mutant** tasks (private by construction): pick mutants that the suite kills, turn "test X fails, fix it" into tasks | 10 mutant tasks validated like E3 | agent |
-| E5 | **Process** tasks: they measure how an agent works (assumptions, scope, the pure-core rule), not only whether the code is right. What each one checks is kept in the private repo | 5 process tasks validated with scripted trajectories | approval |
+| E4 | **Mutant** tasks: a small defect injected in the core that the agent has to find and fix. How they are picked is kept in the private repo | 10 mutant tasks validated like E3 | agent |
+| E5 | **Process** tasks: they measure how an agent works, not only whether the code is right. What each one checks is kept in the private repo | 5 process tasks validated with scripted trajectories | approval |
 | E6 | Campaign file (`campaign.yaml`): cells = (harness@version, model, cost mode, harness variant), trials, spend cap; paid cells need `approved_by` + date | a dry campaign lists cells and the estimated number of runs | agent |
 | E7 | Adapters, two first: Claude Code (built in) + control (mini-swe-agent). Other harnesses only after the first verdict | each adapter runs 1 smoke task on a cheap or local model | approval (spends tokens) |
-| E8 | Statistics: paired per task, bootstrap over tasks, primary metric fixed in advance (f2p ∧ p2p), default verdict **inconclusive**; regressions (scope, rules) judged separately | a script prints Δ with 95% CI and the verdict for two result folders | agent |
+| E8 | Statistics: paired per task, bootstrap over tasks, primary metric fixed in advance (in the private repo), default verdict **inconclusive**; regressions judged separately | a script prints Δ with 95% CI and the verdict for two result folders | agent |
 | E9 | Cadence, all on the laptop: nightly smoke only with a local model (6–8 tasks, k=1, zero token cost); on-demand change gate (≥30 tasks, k=5, A/B interleaved, paid cells approved); weekly drift (control only); monthly rotation | a `campaign.yaml` per cadence in the private eval repo; the change gate is the required step before merging any harness change | approval |
 | E10 | KB retrieval eval, level A (no LLM): gold questions → `hit@3`, MRR, in CI | `kb eval` prints hit@3 ≥ baseline | agent |
 
@@ -509,7 +512,7 @@ A rule starts as a warning and becomes blocking by explicit promotion (P9).
 4. Change the branch rules (Q10): it removes the admin bypass habit.
 5. Approve paid eval cells (from the W2 baseline run on) and the user-level telemetry config (B1).
 6. Decide crates.io publication (C7) — irreversible.
-7. Decide where the private eval tasks live (`harness-evals` repo suggested).
+7. Decide where the private eval tasks live (decided on 2026-12-18: the private `evals` repo).
 8. Decide the agent identity: a GitHub App or a machine account (§7.0).
 9. Decide on bincode 2 (unmaintained, it is the wire format): accept with an expiry, or plan a migration.
 10. Keep Docker Desktop running when evals run (Harbor's sandbox).

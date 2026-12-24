@@ -12,7 +12,7 @@ Task 0 is the maintainer's and runs in parallel.
 **Tech Stack:** Rust 1.96.0 (pinned in `rust-toolchain.toml`), tokio, tracing / tracing-subscriber,
 cargo-deny, GitHub Actions, `gh`.
 
-**Spec:** `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md` (§7.1 U0, §7.4 O0, §7.5 Q0–Q1,
+**Spec:** `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md` (§7.1 U0, §7.3 O0, §7.4 Q0–Q1,
 §7.5 C1, §8 W0). Baseline numbers: §3 of the same file.
 
 ## Global Constraints
@@ -337,4 +337,4 @@ gh pr create --base develop --title "fix(ci): revive Extended Tests" --body "<ro
 - The four PRs open against `develop`; the maintainer merges.
 
 **Cost:** ~4 Sonnet implementer sessions + 1 reviewer; local CPU ≈ 3 full lib suites + 2 full
-`--no-fail-fast` suites (≈ 25 min under the lock); Actions minutes free (public repo).
+`--no-fail-fast` suites (≈ 25 min); Actions minutes free (public repo).

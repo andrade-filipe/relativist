@@ -23,7 +23,7 @@ decision: `docs/adr/0001-kb-graph-adopt-or-build.md` (merged in #40, approved by
 
 ## Decisions taken for this plan (maintainer, 2026-12-18)
 
-- One private eval repo for all projects: **`andrade-filipe/evals`** (the spec's `harness-evals` name is superseded).
+- One private eval repo for all projects: **`andrade-filipe/evals`**.
 - ADR 0001 approved: K1 is a thin `xtask`; lychee for links; JSON Schema for frontmatter; tracey grammar.
 - `git tag sdd-archive-2026-12` may exist on GitHub (M0).
 - Out of this plan: the paid baseline run, E7 smoke runs (they spend tokens), E3b growth to ≥30 tasks
@@ -52,10 +52,9 @@ decision: `docs/adr/0001-kb-graph-adopt-or-build.md` (merged in #40, approved by
 ## Review Focus
 
 1. `kb check` on a malformed node (bad YAML, missing `id`, id ≠ path) → a finding with `file:line`, exit 0 in report mode, exit 1 with `--strict`, never a panic. *(pinned in Task 4)*
-2. A task's `tests/test.sh` when the candidate does not compile → `reward.json` present with every metric 0. *(pinned in Task 6, broken-solution mode)*
-3. `stats.py` with tasks present in only one folder, unequal trials, a trial with no reward, or a big effect on too few tasks → pairs on the intersection, prints the counts, `inconclusive` below `--min-tasks`. *(pinned in Task 5)*
-4. Q4/Q5 on a fork PR → job green with a summary, no comment job runs, no write token used. *(pinned in Tasks 2 and 3: the `if:` condition lives in the comment job; the comment-body script has a unit test; the fork path is verified by reading, stated in the PR body)*
-5. `campaign.py` with a paid cell lacking `approved_by`/`approved_on`, or an estimate above `spend_cap_usd` → table printed, exit 2, nothing executed. *(pinned in Task 5)*
+2. `stats.py` with tasks present in only one folder, unequal trials, a trial with no reward, or a big effect on too few tasks → pairs on the intersection, prints the counts, `inconclusive` below `--min-tasks`. *(pinned in Task 5)*
+3. Q4/Q5 on a fork PR → job green with a summary, no comment job runs, no write token used. *(pinned in Tasks 2 and 3: the `if:` condition lives in the comment job; the comment-body script has a unit test; the fork path is verified by reading, stated in the PR body)*
+4. `campaign.py` with a paid cell lacking `approved_by`/`approved_on`, or an estimate above `spend_cap_usd` → table printed, exit 2, nothing executed. *(pinned in Task 5)*
 
 ---
 
@@ -178,14 +177,12 @@ on any error finding, 2 on tool failure. Missing or node-less root → status `e
   `BLOCKED` reason) and totals; then exit 2 if any `api`/`subscription` cell lacks `approved_by` or `approved_on`, or the
   total estimate > `spend_cap_usd`; else exit 0. Never runs anything. `baseline.yaml` holds the intended baseline
   cells (Claude Code subscription + mini-swe-agent control) **without** approval, so it exits 2 by design.
-- [ ] `uv run shared/stats.py compare <A> <B> [--metric resolved] [--min-tasks 20] [--seed 20261219] [--resamples 10000]`:
-  per-trial `<job>/<trial>/result.json` (skip the job-level `result.json`), rewards at `verifier_result.rewards`,
-  pairing key `task_name` (Harbor v0.30.0 `src/harbor/models/trial/result.py`, `src/harbor/models/verifier/result.py`;
-  quote both in a comment). `resolved = f2p == 1 and p2p == 1`; a trial without rewards counts 0 for `resolved` and is
-  excluded from `scope`/`rules` means; counts printed (tasks A, B, paired, trials per arm, trials without reward).
-  Per-task mean over trials; Δ = mean over paired tasks of (B − A); bootstrap resamples the paired differences with
+- [ ] `uv run shared/stats.py compare <A> <B> [--metric <name>] [--min-tasks 20] [--seed 20261219] [--resamples 10000]`:
+  reads the result of every trial in two Harbor job folders and pairs them by task. The primary metric and the
+  secondary ones are defined in the private repo; a trial without a result counts as a failure of the primary one.
+  Counts printed (tasks A, B, paired, trials per arm, trials without a result). Per-task mean over trials; Δ = mean over paired tasks of (B − A); bootstrap resamples the paired differences with
   replacement using `random.Random(seed)`, CI = 2.5/97.5 percentiles. Verdict `better` (CI low > 0), `worse` (CI high
-  < 0), else `inconclusive`; `inconclusive` whenever paired < `--min-tasks`. `scope` and `rules` (1 = good) get the
+  < 0), else `inconclusive`; `inconclusive` whenever paired < `--min-tasks`. The secondary metrics get the
   same Δ/CI, verdict words `regression` / `no-regression` / `inconclusive`.
 - [ ] Tests: campaign — paid cell without `approved_by`, without `approved_on`, above cap, local without approval
   (exit 0), exactly at cap (exit 0), table printed in every case, nothing executed. stats — clear win, clear loss, noise,

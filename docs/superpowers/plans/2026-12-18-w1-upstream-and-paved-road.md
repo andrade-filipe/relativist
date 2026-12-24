@@ -15,8 +15,8 @@ they change how tasks are wired, not whether they exist.
 (reusable workflows, pinned by SHA), `gh` ≥ 2.108, github-script, cargo-deny, semgrep, cargo-nextest,
 CodeRabbit.
 
-**Spec:** `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md` (§7.0, §7.1 U1–U9, §7.5 Q2–Q11,
-C2–C4, §7.7 S1, §8 W1). Account vs organization facts (sources accessed 2026-12-18) are summarised in D1 below.
+**Spec:** `docs/superpowers/specs/2026-12-17-padrao-profissional-design.md` (§7.0, §7.1 U1–U9, §7.4 Q2–Q11,
+§7.5 C2–C4, §7.7 S1, §8 W1). Account vs organization facts (sources accessed 2026-12-18) are summarised in D1 below.
 
 ## Global Constraints
 
