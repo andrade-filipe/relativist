@@ -34,6 +34,9 @@ Future work tracked in `docs/reference/next-steps.md`.
   partition lifecycle INFO events are shown by default again (#36).
 - **Protocol:** TCP connects are bounded by a 10 s timeout instead of
   waiting on the OS default (#39).
+- **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
+  free ports. One of them could be lost, because the search for the number to
+  print disconnected it before the net was saved.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
   1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
   ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42).
