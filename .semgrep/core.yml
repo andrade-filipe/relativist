@@ -1,4 +1,4 @@
-# The core and the direction of dependencies (CLAUDE.md, "Dependency direction"):
+# The core and the direction of dependencies (CODING_STANDARDS.md, "Architecture rules"):
 # net <- reduction <- partition <- merge <- protocol <- coordinator, worker.
 #
 # These rules match text, comments and tests included, and they block. They cover
@@ -8,7 +8,7 @@ rules:
   - id: core-is-pure
     languages: [regex]
     severity: ERROR
-    message: The core (net, reduction, partition, merge) has no async, no tokio and no I/O. Move this up to protocol/ or to the caller.
+    message: The core (net, reduction, partition, merge) has no async, no tokio, no I/O, and uses no thread, process or environment variable. Move this up to protocol/ or to the caller.
     paths:
       include:
         - relativist-core/src/net/
@@ -19,9 +19,11 @@ rules:
       - pattern-regex: (?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+(?:::)?(?:tokio|async_trait|futures)\b
       # Except the sample line in a test of merge/border_resolver.rs.
       - pattern-regex: \btokio::(?!time::sleep;["`])\w
+      - pattern-regex: \b(?:futures|socket2)::\w
       - pattern-regex: \basync\s+(?:fn|move|\{)|\.await\b
-      - pattern-regex: \bstd::(?:fs|io|net|process|env|thread)\b
-      - pattern-regex: \bstd::\{[^;]*?\b(?:fs|io|net|process|env|thread)\b
+      - pattern-regex: \bstd::(?:fs|io|net|os|process|env|thread)\b
+      - pattern-regex: \bstd::\{[^;]*?\b(?:fs|io|net|os|process|env|thread)\b
+      - pattern-regex: \b(?:e?print(?:ln)?|dbg)!
 
   - id: direction-reduction
     languages: [regex]
@@ -39,4 +41,5 @@ rules:
     paths:
       include:
         - relativist-core/src/protocol/
-    pattern-regex: \bcrate::(?:\{[^;]*?\b)?(?:coordinator|worker)\b
+    # protocol/ has a coordinator and a worker of its own, which are fine.
+    pattern-regex: \bcrate::(?:\{[^;]*?\b)?(?<!protocol::)(?:coordinator|worker)\b
