@@ -45,8 +45,8 @@ Bucket **A** = can merge before the baseline. **B** = prepare on a branch, do no
 | 21 | Package P3: agents read the KB (K2, M8 part 1) | B → C | approval | 9, 16, 17, 20 | 1 PR, ~400 lines |
 | 22 | Change gate, once per package | C | human | 7, the package | 1 campaign each |
 | 23 | Rewrite the code comments (M7) | C | agent | 18, P3 merged | ~6 PRs, one per module group |
-| 24 | Remove the old corpus (M8 part 2) | C | approval | 23, P3 merged | 2 PRs, almost all deletions |
-| 25 | Close the wave | C | agent | all | 1 PR, ~20 lines |
+| 24 | Remove the old corpus (M8 part 2) | C | approval | P3 merged | 2 PRs, almost all deletions |
+| 25 | Close the wave | C | agent | all of its wave | 1 PR in each wave, ~20 lines |
 
 **Two waves.** On 2026-12-24 the maintainer split W3 (decision 12):
 
@@ -60,10 +60,11 @@ Bucket **A** = can merge before the baseline. **B** = prepare on a branch, do no
 on 2026-12-24 they were still in validation ([current phase](../../current-phase.md)).
 
 ```
-eval line:   1 ─▶ 3 ─▶ 4 ─▶ 6 pilot ─▶ 7 BASELINE ─▶ 22(P1) ─▶ 22(P2) ─▶ 22(P3) ─▶ 23 ─▶ 24 ─▶ 25
+W3a          1 ─▶ 3 ─▶ 4 ─▶ 6 pilot ─▶ 7 BASELINE ─▶ 22(P1) ─▶ 22(P2) ─▶ 25
              (5 and the first 20 tasks before 6; 2 before 7)
-KB line:     8 ─▶ 15 ─▶ 16, with 17 and 18 next to it ─▶ 21
-any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile: 19 ─▶ 20 ─▶ 21
+  any time:  8 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile: 19 ─▶ 20
+W3b          15 ─▶ 16, with the kept part of 17 next to it ─▶ 21 ─▶ 22(P3) ─▶ 24 ─▶ 25
+  any time:  9
 ```
 
 ## What only the maintainer decides
@@ -179,7 +180,7 @@ scan (fails); no model runs. A second agent applies two variants to one task and
 - [ ] `pilot` (6 runs), `baseline`, `change-gate` (≥30 tasks, 5 trials, two arms interleaved), weekly drift (control only),
   monthly rotation. A nightly smoke only with a local model. Trials and arms follow decision 13.
 - [ ] This task writes the weekly and monthly files; nobody runs them yet. Before the first one, the maintainer says who starts it
-  and on which day (decision 12 may postpone both).
+  and on which day (decision 12 postponed both).
 - **Done when:** `uv run shared/campaign.py dry-run <file>` prints the table, and exits 2 (blocked) for every paid cell without approval.
 
 ### Task 5: Kernel precondition (maintainer)
@@ -395,7 +396,8 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 - **Done when:** `test ! -d docs/specs && test ! -d docs/_archive && echo gone` prints `gone`, and CI is green.
 
 ### Task 25: Close the wave
-**C:** last in each of the two waves. Update `docs/current-phase.md`; close #57 and #63–#67 with links to their PRs, each in its wave.
+**C:** last in each of the two waves. Update `docs/current-phase.md`; close the issues of #63–#67 that the wave finished, with links to their PRs.
+M7 (#66) stays open while it has no date, and so does its epic (#57).
 - **Done when:** the exit checks of design §8 hold: for W3a, a first verdict and the site live; for W3b, no specs in the tree.
 
 ## Where the design and the repo disagree
