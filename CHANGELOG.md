@@ -51,10 +51,27 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **GitHub:** the repository uses the shared organisation issue forms (the
   legacy Markdown templates moved to `docs/_archive/github-templates/`)
   (#49) and a shared issue-intake gate that labels incomplete issues (#50).
+- **API:** `TransportConfig` has a new public field, `connect_timeout`; code
+  that lists every field of the struct has to add it (#39).
+- **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44).
+
+### Added
+
+- **CI, informative only:** coverage delta on pull requests (#71); mutation
+  testing on the diff of a pull request and weekly on the core (#74).
+- **Tests:** the counters of `reduce_n` per category (annihilation,
+  commutation, erasure, void) are pinned on a mixed net (#76).
+- **Benches:** Criterion benches over four net generators (#69).
+- **Tooling:** `cargo xtask kb build` and `cargo xtask kb check` for the
+  knowledge base (#73).
 
 ### Documentation
 
 - ADR 0001: adopt or build the knowledge-base graph (#40).
+- ADR 0002: release model with release-plz, design only (#51).
+- Knowledge base: pilot migration of the net and reduction specs (#45); the
+  SDD corpus is marked as retired and being migrated (#68).
+- Changelog backfilled for v0.11.0 and v0.20.0–v0.23.0 (#70).
 
 ---
 
