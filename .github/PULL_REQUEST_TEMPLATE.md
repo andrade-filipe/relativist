@@ -9,7 +9,8 @@ will be rejected automatically.
 
 What does this change and why? (One or two sentences.)
 
-Closes #<!-- issue number; write "Refs #N" if it is only part of the work, or "no issue" and why -->
+Closes #<!-- issue number; write "Refs #N" if it is only part of the work, or "no issue" and why.
+GitHub closes the issue when the change reaches `main`, not when this PR enters `develop`. -->
 
 ## Evidence
 
@@ -24,7 +25,8 @@ Anything else: the command you ran and what it printed. "Written, not tested" is
 
 - Tool and model:
 - Cost and run link, if there is one (never paste a key or a private link):
-- [ ] I read and understand every line of this PR, including the ones an agent wrote.
+- Reviewed by (someone, or an agent, that did not write it):
+- [ ] A person read and understands every line of this PR, including the ones an agent wrote. An agent leaves this box empty.
 
 ## Target branch
 
