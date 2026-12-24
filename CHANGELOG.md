@@ -59,8 +59,8 @@ Future work tracked in `docs/reference/next-steps.md`.
 
 - **CI, informative only:** coverage delta on pull requests (#71); mutation
   testing on the diff of a pull request and weekly on the core (#74).
-- **Tests:** every per-rule counter of `reduce_n` is pinned on a mixed net
-  (#76).
+- **Tests:** the counters of `reduce_n` per category (annihilation,
+  commutation, erasure, void) are pinned on a mixed net (#76).
 - **Benches:** Criterion benches over four net generators (#69).
 - **Tooling:** `cargo xtask kb build` and `cargo xtask kb check` for the
   knowledge base (#73).
