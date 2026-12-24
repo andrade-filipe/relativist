@@ -9,6 +9,23 @@ will be rejected automatically.
 
 What does this change and why? (One or two sentences.)
 
+Closes #<!-- issue number; write "Refs #N" if it is only part of the work, or "no issue" and why -->
+
+## Evidence
+
+<!--
+Behavior change: the test that fails without this change, its failing output, and its passing output.
+Anything else: the command you ran and what it printed. "Written, not tested" is a valid answer; say so.
+-->
+
+## AI use
+
+<!-- Delete what does not apply. Using no AI is fine, and so is not knowing the cost. -->
+
+- Tool and model:
+- Cost and run link, if there is one (never paste a key or a private link):
+- [ ] I read and understand every line of this PR, including the ones an agent wrote.
+
 ## Target branch
 
 - [ ] This PR targets **`develop`** (feature/fix work), **or** it is a `release/*` / `hotfix/*` PR into `main`.
