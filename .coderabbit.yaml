@@ -31,15 +31,16 @@ reviews:
     - path: "**/*.rs"
       instructions: |
         Skip formatting and lint style: rustfmt and clippy (-D warnings) own them in CI.
-        In production code, flag `unwrap()`/`expect()` on input that can fail, `println!` (use `tracing`), `unsafe`
-        without a `// SAFETY:` comment, and errors swallowed without a log.
+        In production code, flag `unwrap()`/`expect()` on input that can fail, `println!` used as a log (use `tracing`;
+        the output of a CLI command is fine, also in relativist-core/src/commands.rs), `unsafe` without a `// SAFETY:` comment, and errors swallowed without a log.
         A bug fix or a new behaviour needs a test that fails without the change. Say so if it is missing.
     - path: "relativist-core/src/{net,reduction,partition,merge}/**"
       instructions: |
-        This is the pure core: no async, no tokio, no I/O, no clock and no randomness without a seed.
-        Dependencies go one way: net <- reduction <- partition <- merge <- protocol.
-        The main property is that a distributed run gives the same net as a sequential one, in any order of
-        reduction. Look for anything that makes the result depend on order, on hash iteration or on the number of
+        This is the pure core: no async, no tokio, no I/O, and no clock or unseeded randomness that changes the result
+        (a clock that only feeds metrics is fine).
+        Dependencies go one way: net <- reduction <- partition <- merge <- protocol. Flag a new import against it.
+        The main property is that a distributed run gives the same net as a sequential one, up to renaming of ids,
+        in any order of reduction. Look for anything that makes the result depend on order, on hash iteration or on the number of
         workers, for counters that stop matching the interactions done, and for border ids that can collide.
         docs/theory/invariants.md and docs/kb/ hold the invariants: name the one that a change puts at risk.
     - path: "relativist-core/src/protocol/**"
@@ -62,7 +63,14 @@ reviews:
       instructions: |
         Frozen evidence of a published article. Any change to data or results here is an error: say so.
 
+  # The summary goes in the bot's own comment: the pull request description belongs to its author.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+
+  # The bot comments; it never writes code.
   finishing_touches:
+    docstrings:
+      enabled: false
     unit_tests:
       enabled: false
     simplify:
@@ -71,8 +79,11 @@ reviews:
       enabled: false
     fix_ci:
       enabled: false
+    resolve_merge_conflict:
+      enabled: false
 
-  # CI already runs these with the project's own configuration.
+  # clippy and semgrep already run in CI with the project's own rules (opengrep is a fork of semgrep). Prose and
+  # Markdown style are not reviewed.
   tools:
     clippy:
       enabled: false
@@ -87,6 +98,12 @@ reviews:
 
 chat:
   art: false
+
+# Anyone can talk to the bot on a public repository. What it "learns" waits this many days for the maintainer to
+# reject it before it applies.
+knowledge_base:
+  learnings:
+    approval_delay: 30
 
 # Issues go through the intake gate (needs-triage, needs-clarification); no bot plans them by itself.
 issue_enrichment:
