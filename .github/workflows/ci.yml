@@ -101,9 +101,9 @@ jobs:
   # Knowledge-base tooling (K1, ADR 0001): `cargo xtask kb`. The xtask tests
   # (`xtask/tests/`, fixture trees; golden kb.json) are integration tests, which
   # the gate does not run (it passes `--lib`), so they run here and must pass.
-  # The graph report is informational: `kb check` exits 0 on findings, and its
-  # text goes to the job summary, so a finding never fails a PR. `kb` only fails
-  # when xtask itself is broken. Read-only token; no PR code gets a write token.
+  # The graph check blocks: an error finding (a broken link, a bad frontmatter, a
+  # test that does not exist) fails the job, and so does a graph with no node.
+  # Warnings only show. Read-only token; no PR code gets a write token.
   kb:
     name: Knowledge base (xtask kb)
     runs-on: ubuntu-latest
@@ -116,17 +116,24 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: xtask tests
         run: cargo test -p xtask
-      - name: kb check (report mode)
-        # Run first, then append: a failing xtask (exit 2) fails the step, which
-        # a command inside a `{ ...; } >> file` group would not.
+      - name: kb check (strict)
+        # Keep the exit code and use it last, so that a failing run still shows
+        # its findings in the job summary. `--strict` exits 0 on a graph with no
+        # node (that is a status, not a finding), so the last line is read too.
         run: |
-          cargo xtask kb check --format text > "$RUNNER_TEMP/kb-report.txt"
+          code=0
+          cargo xtask kb check --strict --format text > "$RUNNER_TEMP/kb-report.txt" || code=$?
           {
-            echo '### Knowledge base (`cargo xtask kb check`, report mode)'
+            echo '### Knowledge base (`cargo xtask kb check --strict`)'
             echo '```text'
             cat "$RUNNER_TEMP/kb-report.txt"
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -eq 0 ] && ! grep -qE '^kb: ok nodes=[1-9]' "$RUNNER_TEMP/kb-report.txt"; then
+            echo "::error::kb check examined no node"
+            code=1
+          fi
+          exit "$code"
 
   # Aggregator. Branch protection on develop requires a check named exactly
   # `Check, Lint, Test, Build`; jobs of a reusable workflow report as
