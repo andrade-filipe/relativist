@@ -7,8 +7,8 @@
 //! - **AC-1**: sparse path is gated to `BenchmarkId::DualTree` only.
 //! - **AC-2**: sparse-construction → `to_dense` → reduction produces a
 //!   graph-isomorphic result vs the dense path.
-//! - **AC-3**: at `dual_tree(5000)` (Linux only), sparse construction-phase
-//!   peak memory is `< 80%` of dense.
+//! - **AC-3**: how many bytes each form holds. It asked for a sparse peak
+//!   `< 80%` of dense on `dual_tree`, which does not hold (see IT-0606-04).
 //! - **AC-4**: reduction-phase trace (interaction count, terminal agent
 //!   count) is identical between sparse and dense paths.
 //!
@@ -28,7 +28,11 @@ use relativist_core::bench::{
     BenchmarkId, BenchmarkSuiteConfig, Mode, NetRepresentation,
     RecyclePolicy as BenchRecyclePolicy, DEFAULT_BENCH_MAX_PENDING_LIFETIME,
 };
+use relativist_core::io::generators::{dual_tree, dual_tree_sparse};
+use relativist_core::net::{Agent, Net, PortRef, SparseNet, Symbol};
 use relativist_core::reduction::reduce_all;
+use std::collections::HashMap;
+use std::mem::size_of;
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -133,7 +137,7 @@ fn isomorphism_at_dual_tree_small_size() {
 /// depth 12 gives ~8k CON agents per tree (~16k total — large enough to
 /// scale-test id renumbering and allocator pressure during reduction)
 /// while keeping the reduction tractable in CI (depth 14 took ~3 min in
-/// debug). The Linux-only IT-0606-04 also runs at depth 12 to match.
+/// debug). IT-0606-04 also uses depth 12.
 ///
 /// Note on isomorphism: `dual_tree` reduces to the **empty** net (every CON
 /// pair annihilates). At this depth, the post-reduction net has 0 live
@@ -168,124 +172,66 @@ fn isomorphism_at_dual_tree_5000() {
 }
 
 // ---------------------------------------------------------------------------
-// IT-0606-04 — sparse < 80% dense memory at production size (Linux only)
+// IT-0606-04 — what each form costs, in bytes
 // ---------------------------------------------------------------------------
 
-/// IT-0606-04 — sparse construction-phase peak memory is `< 80%` of dense.
-///
-/// **80%-gate caveat (D-011 plan §D-2).** This relaxation vs the original
-/// SPEC-22 acceptance text ("<30% dense in ep_construct(5M)") is intentional:
-/// `dual_tree` at the depths the bench harness supports is a smaller and
-/// structurally different workload than `ep_construct(5M)`. The headline
-/// metric for the Phase D-1 + Phase F-2 narrative is whether sparse delivers
-/// a measurable, reproducible memory benefit at all on this workload — not
-/// the strict `<30%` ratio that holds for the canonical EP profile. If a
-/// future spec amendment locks the strict gate, this test must be regenerated.
-///
-/// **Linux-gated.** `get_peak_memory_during_construction` reads `VmHWM` from
-/// `/proc/self/status`, which only exists on Linux. On other platforms the
-/// probe returns `0`, which would make the ratio meaningless — so the test
-/// is `#[cfg(target_os = "linux")]`.
-///
-/// Implementation: rather than using `run_benchmark_suite` (which only
-/// captures one watermark per (benchmark, size) and discards intermediate
-/// states), we call `build_input_net_from_suite` directly for each
-/// representation and probe VmHWM **between** the two builds. This gives us
-/// the construction-phase peak for each path independently.
-#[cfg(target_os = "linux")]
-#[test]
-fn sparse_construction_memory_below_80pct_of_dense_at_5000() {
-    use relativist_core::bench::memory::get_peak_memory_during_construction;
+/// Bytes that the arena of a dense net holds: one slot per id ever used, live or not.
+fn dense_bytes(net: &Net) -> usize {
+    net.agents.capacity() * size_of::<Option<Agent>>() + net.ports.capacity() * size_of::<PortRef>()
+}
 
-    // depth 12 ≈ 8k CON agents per tree, ~16k total — large enough for the
-    // arena to be the dominant allocation. See IT-0606-03 for the depth
-    // choice rationale.
-    let depth = 12u32;
-    let bench = get_benchmark(BenchmarkId::DualTree);
-
-    // VmHWM is a per-process high-water mark; once raised it cannot drop.
-    // To compare sparse vs dense IN THE SAME PROCESS we must:
-    //   1. Build the **smaller** path FIRST (so its peak is the unique
-    //      VmHWM at that point);
-    //   2. Read VmHWM ⇒ this is the sparse peak;
-    //   3. Drop the sparse net to release pages (kernel may not return
-    //      them, but the dense build that follows reuses the address
-    //      space);
-    //   4. Build the dense path;
-    //   5. Read VmHWM ⇒ this is the dense peak (≥ sparse peak, monotonic).
-    //
-    // The assertion `sparse_peak < 0.80 * dense_peak` then holds iff dense
-    // truly exceeds sparse by >25%. Note: if BOTH builds fit under the
-    // process's pre-existing VmHWM (set by some earlier test in the same
-    // binary), both probes return the same value and the assertion fails
-    // — this is why IT-0606-04 is a `cargo test --test ...` integration
-    // test (separate binary per file), not an in-suite unit test.
-
-    // Step 1: sparse build first.
-    let sparse_cfg = make_suite_config(BenchmarkId::DualTree, depth, NetRepresentation::Sparse);
-    let sparse_net = build_input_net_from_suite(&sparse_cfg, bench.as_ref(), depth, 1)
-        .expect("IT-0606-04: sparse build must succeed");
-    let sparse_peak = get_peak_memory_during_construction();
-    drop(sparse_net);
-
-    // Step 2: dense build second.
-    let dense_cfg = make_suite_config(BenchmarkId::DualTree, depth, NetRepresentation::Dense);
-    let dense_net = build_input_net_from_suite(&dense_cfg, bench.as_ref(), depth, 1)
-        .expect("IT-0606-04: dense build must succeed");
-    let dense_peak = get_peak_memory_during_construction();
-    drop(dense_net);
-
-    assert!(
-        dense_peak > 0,
-        "IT-0606-04: dense_peak must be > 0 on Linux (VmHWM probe failed?)"
-    );
-    assert!(
-        sparse_peak > 0,
-        "IT-0606-04: sparse_peak must be > 0 on Linux (VmHWM probe failed?)"
-    );
-
-    let ratio = sparse_peak as f64 / dense_peak as f64;
-    eprintln!(
-        "IT-0606-04: sparse_peak={} bytes, dense_peak={} bytes, ratio={:.4}",
-        sparse_peak, dense_peak, ratio
-    );
-
-    // Headline 80%-gate (relaxed per D-011 plan §D-2 — see doc-comment above).
-    //
-    // Caveat (2026-05-05): VmHWM is process-wide monotonic non-decreasing.
-    // The "dense raises VmHWM above sparse" comparison only succeeds when
-    // the dense allocation is the largest single event in the process up
-    // to that point. On stock GitHub-hosted ubuntu-latest runners (system
-    // glibc allocator, default page granularity, multi-tenant pressure),
-    // at depth=12 (~8K agents) the allocator's intermediate peaks during
-    // the sparse run + libtest scratch frequently saturate VmHWM at or
-    // above the dense level — observed on CI as
-    // sparse_peak == dense_peak == 5423104 bytes (ratio = 1.0). Treat
-    // that as "this host could not reliably observe the gate" rather than
-    // "the gate failed". The strict < 0.80 assertion still fires when
-    // dense_peak > sparse_peak (the dense run did push VmHWM up). For an
-    // independent perf witness, see the Phase 3 LAN baseline analysis at
-    // docs/analysis/D011-final-baseline-analysis-2026-05-04.md.
-    if sparse_peak == dense_peak {
-        eprintln!(
-            "IT-0606-04: sparse_peak == dense_peak ({sparse_peak}); VmHWM saturated by \
-             prior allocator activity. Headline 80%-gate not observable on this host. \
-             Test passes by environment-aware fallback at depth={depth}."
-        );
-    } else {
-        assert!(
-            ratio < 0.80,
-            "IT-0606-04: sparse_peak/dense_peak={:.4} must be < 0.80 (the relaxed acceptance gate). \
-             If this fires, sparse construction is NOT delivering the headline memory benefit at \
-             dual_tree(depth={}). Check whether some other test in this binary inflated VmHWM \
-             before this test ran (the comparison requires sparse to be the initial high-water).",
-            ratio,
-            depth
-        );
+/// Bytes that the maps of a sparse net hold. The standard map fills up to 7/8 of its buckets and
+/// keeps one control byte for each.
+fn sparse_bytes(net: &SparseNet) -> usize {
+    fn map<K, V>(map: &HashMap<K, V>) -> usize {
+        map.capacity() * 8 / 7 * (size_of::<(K, V)>() + 1)
     }
+    map(&net.agents) + map(&net.ports)
+}
+
+/// IT-0606-04 — the sparse form is the larger one on `dual_tree` and the smaller one on a net
+/// with many removed agents.
+///
+/// SPEC-09 asks for less than 80% of the dense memory on `dual_tree`. That does not hold:
+/// `dual_tree` removes no agent, so the arena has no empty slot to save. The process peak
+/// (`VmHWM`) hid it, because the sparse path converts to a dense net before the probe (#85).
+/// The sizes come from the nets themselves, so the result does not depend on the machine.
+#[test]
+fn sparse_form_is_larger_without_holes_and_smaller_with_them() {
+    let dense = dense_bytes(&dual_tree(12));
+    let sparse = sparse_bytes(&dual_tree_sparse(12));
     assert!(
-        ratio > 0.0,
-        "IT-0606-04: ratio must be > 0.0 (sparse cannot literally use zero memory)"
+        sparse > dense,
+        "IT-0606-04: no holes: sparse={sparse} dense={dense}"
+    );
+
+    // One agent in eight stays. SPEC-22 R22 picks the sparse form above four slots per live agent.
+    let mut holed = Net::new();
+    let mut packed = SparseNet::new();
+    for id in 0..8192u32 {
+        assert_eq!(holed.create_agent(Symbol::Con), id);
+        let keep = id % 8 == 0;
+        if keep {
+            packed.create_agent_at(id, Symbol::Con);
+        }
+        for port in 0..3u8 {
+            let free = PortRef::FreePort(id * 3 + u32::from(port));
+            holed.connect(PortRef::AgentPort(id, port), free);
+            if keep {
+                packed.connect(PortRef::AgentPort(id, port), free);
+            }
+        }
+    }
+    for id in (0..8192u32).filter(|id| id % 8 != 0) {
+        holed.remove_agent(id);
+    }
+    assert_eq!(holed.count_live_agents(), packed.count_live_agents());
+
+    let dense = dense_bytes(&holed);
+    let sparse = sparse_bytes(&packed);
+    assert!(
+        sparse * 100 < dense * 80,
+        "IT-0606-04: seven holes in eight: sparse={sparse} dense={dense}"
     );
 }
 
