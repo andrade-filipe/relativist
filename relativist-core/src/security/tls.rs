@@ -22,6 +22,18 @@ fn crypto_provider() -> Arc<CryptoProvider> {
         .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
 }
 
+/// What is wrong with a PEM file, without quoting it: the library's own errors carry the line they
+/// stopped at, which in a key file can be the key.
+fn pem_problem(e: pem::Error) -> &'static str {
+    match e {
+        pem::Error::MissingSectionEnd { .. } => "a section has no END line",
+        pem::Error::IllegalSectionStart { .. } => "a BEGIN line is malformed",
+        pem::Error::Base64Decode(_) => "a section is not valid base64",
+        pem::Error::NoItemsFound => "nothing of the expected kind in it",
+        _ => "it cannot be read",
+    }
+}
+
 /// TLS configuration for the coordinator (server side) (SPEC-10 R25).
 #[derive(Clone)]
 pub struct TlsServerConfig {
@@ -47,12 +59,14 @@ impl TlsServerConfig {
 
         let certs = CertificateDer::pem_slice_iter(&cert_data)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| SecurityError::Certificate(format!("invalid cert PEM: {}", e)))?;
+            .map_err(|e| {
+                SecurityError::Certificate(format!("invalid cert PEM: {}", pem_problem(e)))
+            })?;
 
         let key = PrivateKeyDer::from_pem_slice(&key_data).map_err(|e| {
             SecurityError::Certificate(match e {
                 pem::Error::NoItemsFound => "no private key found in PEM file".into(),
-                e => format!("invalid key PEM: {}", e),
+                e => format!("invalid key PEM: {}", pem_problem(e)),
             })
         })?;
 
@@ -91,7 +105,9 @@ impl TlsClientConfig {
 
         let ca_certs = CertificateDer::pem_slice_iter(&ca_data)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| SecurityError::Certificate(format!("invalid CA PEM: {}", e)))?;
+            .map_err(|e| {
+                SecurityError::Certificate(format!("invalid CA PEM: {}", pem_problem(e)))
+            })?;
 
         let mut root_store = rustls::RootCertStore::empty();
         for cert in ca_certs {
@@ -147,16 +163,46 @@ mod tests {
     #[test]
     fn damaged_certificates_are_certificate_errors() {
         let dir = tempfile::tempdir().unwrap();
-        for (name, text) in [
-            ("not-base64", format!("{BEGIN}***\n{END}")),
-            ("no-end", format!("{BEGIN}AAAA\n")),
-            ("not-a-certificate", format!("{BEGIN}AAAA\n{END}")),
+        for (name, text, problem) in [
+            ("a", format!("{BEGIN}***\n{END}"), "not valid base64"),
+            ("b", format!("{BEGIN}AAAA\n"), "no END line"),
+            ("c", format!("{BEGIN}AAAA\n{END}"), "invalid CA cert"),
         ] {
             let ca = file(&dir, name, &text);
             let err = TlsClientConfig::from_ca_pem(&ca).unwrap_err();
+            assert!(matches!(err, SecurityError::Certificate(_)), "{err:?}");
+            assert!(err.to_string().contains(problem), "{name}: {err}");
+        }
+        let cert = file(&dir, "server", &format!("{BEGIN}AAAA\n"));
+        let err = TlsServerConfig::from_pem_files(&cert, &cert).unwrap_err();
+        assert!(err.to_string().contains("invalid cert PEM"), "{err}");
+    }
+
+    /// A damaged key is not "no key", and the message never repeats what the file holds.
+    #[test]
+    fn a_damaged_key_is_reported_without_its_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let cert = file(&dir, "cert", &format!("{BEGIN}AAAA\n{END}"));
+        let begin = BEGIN.replace("CERTIFICATE", "PRIVATE KEY");
+        for (name, text) in [
+            ("no-end", format!("{begin}c2VjcmV0\n")),
+            ("one-line", format!("{} c2VjcmV0", begin.trim_end())),
+            (
+                "not-base64",
+                format!(
+                    "{begin}c2VjcmV0*\n{}",
+                    END.replace("CERTIFICATE", "PRIVATE KEY")
+                ),
+            ),
+        ] {
+            let key = file(&dir, name, &text);
+            let err = TlsServerConfig::from_pem_files(&cert, &key)
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains("invalid key PEM"), "{name}: {err}");
             assert!(
-                matches!(err, SecurityError::Certificate(_)),
-                "{name}: {err:?}"
+                !err.contains("c2VjcmV0") && !err.contains("99, 50, 86"),
+                "{name}: {err}"
             );
         }
     }

@@ -26,6 +26,7 @@ cargo fmt --all --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo nextest run --workspace --lib           # core engine + G1 (CI uploads the JUnit report)
 cargo nextest run --lib --features streaming-no-recycle
+cargo nextest run -p relativist-core --lib --features tls security::
 cargo test --doc --workspace
 cargo build --release
 semgrep scan --config .semgrep --error .      # SPEC-22 R23 / R31 structure rules

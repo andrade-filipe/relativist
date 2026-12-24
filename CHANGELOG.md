@@ -36,7 +36,8 @@ Future work tracked in `docs/reference/next-steps.md`.
   waiting on the OS default (#39).
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
   1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
-  ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42).
+  ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42); the
+  second is gone since #37.
 - **CI:** the Extended Tests workflow is green again (a lint test that
   grepped `ci.yml` for a literal command line was fixed, and a
   VmHWM-vs-VmRSS flake was quarantined) (#46).

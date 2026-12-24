@@ -11,8 +11,8 @@ name: CI
 # This file is a thin caller. The gates (fmt, clippy, nextest + JUnit, doctests,
 # cargo-deny, semgrep) live in the shared reusable workflow of
 # andrade-filipe/.github, pinned by commit SHA. Only what is specific to this
-# repo stays here: the streaming-no-recycle feature column, the release build
-# and the aggregator that keeps the required check name stable.
+# repo stays here: the streaming-no-recycle and tls feature columns, the release
+# build and the aggregator that keeps the required check name stable.
 
 on:
   push:
