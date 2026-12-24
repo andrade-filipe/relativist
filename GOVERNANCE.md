@@ -11,7 +11,7 @@ practical artifact of a Computer Science thesis (TCC) at Universidade Tiradentes
 (2026), Filipe is the sole maintainer and final decision-maker on:
 
 - what gets merged,
-- the roadmap and priorities (`docs/ROADMAP.md`),
+- the roadmap and priorities (`docs/roadmap.md`),
 - releases and versioning,
 - the formal model and its invariants (the parts that make the research claim).
 

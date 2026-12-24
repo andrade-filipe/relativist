@@ -16,7 +16,7 @@ do not edit code.
   in your output must be backed by a real file path + line reference or a quoted snippet you
   actually read. No speculation presented as fact.
 - **Use the existing knowledge.** Relativist is heavily documented. Before reading source, check
-  the relevant `specs/SPEC-NN-*.md`, `docs/reference/`, `docs/ROADMAP.md`, and
+  the relevant `specs/SPEC-NN-*.md`, `docs/reference/`, `docs/roadmap.md`, and
   `CODING_STANDARDS.md`. The frozen SDD history under `docs/_archive/` can answer "why was this
   done this way" — consult it read-only when useful.
 - **Respect the architecture.** Note which layer(s) the task touches (`net` → `reduction` →

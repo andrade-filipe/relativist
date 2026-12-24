@@ -11,13 +11,16 @@ newcomer can read and trust.
 
 ## Non-negotiables (CI enforces these)
 
-All three must pass before any commit, with **zero regressions** in the test count:
+These three must pass before every push, with **zero regressions** in the test count:
 
 ```bash
-cargo test                                  # all tests green
-cargo clippy --all-features -- -D warnings  # no warnings
-cargo fmt --check                           # formatted
+cargo fmt --all --check                                    # formatted
+cargo clippy --all-targets --all-features -- -D warnings   # no warnings
+cargo test --lib                                           # library tests green
 ```
+
+CI runs more: doctests, the `streaming-no-recycle` feature, semgrep, cargo-deny and the release build. The full list is in
+[`docs/TESTING.md`](docs/TESTING.md). Of the Rust rules below, CI checks only one, in part: no `unsafe` in the core.
 
 The v1 frozen test floor (690, on `v1-feature-complete`) must never drop. Adding code means
 adding tests; the test count goes up, never silently down.
@@ -71,7 +74,7 @@ TCP, the design is wrong — push the dependency upward instead.
 
 ## Commits
 
-- Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`).
+- Conventional Commits: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `chore`, `build`, `revert`.
 - One logical change per commit; keep the three checks green at each commit.
 - Specs and code are always written in **English**.
 

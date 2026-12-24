@@ -31,11 +31,11 @@ Please also read [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
 2. Branch from the active development branch (`develop`, **not** `main`):
    `git checkout -b feature/your-feature develop`.
 3. Develop using the **RPI workflow** (below).
-4. Keep the three gates green (below) with **zero test regressions**.
+4. Keep the gate green (below) with **zero test regressions**.
 5. Commit with [Conventional Commits](https://www.conventionalcommits.org/):
    `type(scope): description` — e.g. `feat(partition): add topology-aware
-   strategy`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `perf`, `ci`,
-   `chore`. Scopes are module names (`net`, `reduction`, `partition`, `merge`,
+   strategy`. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`,
+   `chore`, `build`, `revert`. Scopes are module names (`net`, `reduction`, `partition`, `merge`,
    `protocol`, `bench`, …).
 6. Open a PR against `develop`. (`main` receives changes via the
    `develop → main` integration cadence.)
@@ -48,7 +48,7 @@ Please also read [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
 - Feature work PRs into **`develop`**. Only `develop`, `release/*`, or `hotfix/*` may PR into **`main`**.
 - This is **enforced by CI**: the `branch-policy` check rejects mis-named branches, PRs into
   `main` from a feature branch, and non–Conventional-Commit PR titles. A PR can't merge until it
-  passes (plus the three gates and a maintainer review via `CODEOWNERS`).
+  passes, the gate is green and one review approves it. (Dependabot PRs are exempt from the naming rules.)
 
 ## Test-Driven Development (required)
 
@@ -115,10 +115,10 @@ gate before every push. Full code rules: [`CODING_STANDARDS.md`](CODING_STANDARD
 ## Development setup
 
 ```bash
-# Prerequisites: Rust (stable, via rustup); Docker optional for distributed tests
+# Prerequisites: rustup, which installs the version pinned in rust-toolchain.toml; Docker optional for distributed tests
 cargo build
-cargo test
-cargo clippy --all-features -- -D warnings
+cargo test --lib
+cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt --check
 
 # Run locally (simulated distribution)
@@ -131,9 +131,9 @@ cargo run --release -- worker --coordinator localhost:9000
 
 ### Enable the local lint gate (recommended)
 
-The repo ships a `pre-push` hook that runs the same `cargo fmt --check` + `cargo
-clippy -- -D warnings` gate as CI, so a clippy failure is caught before it turns
-your PR red. Enable it once per clone:
+The repo ships a `pre-push` hook that runs the three commands of the gate above
+(fmt, clippy and the library tests), so a failure is caught before it turns your
+PR red. Enable it once per clone:
 
 ```bash
 git config core.hooksPath .githooks
@@ -165,8 +165,10 @@ to reproduce it live in [`reproduce_article/`](reproduce_article/).
 ## Review
 
 This is a solo-maintained project; reviews are best-effort. Bug fixes are looked
-at sooner than features. All PRs need green CI (the three gates above on every
-feature profile). Thank you for contributing!
+at sooner than features. All PRs need green CI: the check `Check, Lint, Test, Build`,
+which covers the gate above and the rest of the list in [`docs/TESTING.md`](docs/TESTING.md),
+with the library tests on the default features and on `streaming-no-recycle`. Thank you for
+contributing!
 
 ## License of contributions
 
