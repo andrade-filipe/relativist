@@ -6,7 +6,7 @@ modules: []
 specs: []
 audience: [user, contributor, llm, researcher]
 status: reference
-updated: 2026-06-26
+updated: 2026-12-24
 ---
 
 # Relativist documentation — catalog
@@ -30,6 +30,7 @@ relevance without opening the file.
 | Map code → docs | [architecture/modules](architecture/modules.md) |
 | Install & run | [guides/getting-started](guides/getting-started.md) → [guides/README](guides/README.md) |
 | Look up a command | [reference/cli](reference/cli.md) |
+| Know where the project stands now | [current-phase](current-phase.md) |
 | Know what's next | [reference/next-steps](reference/next-steps.md) |
 | Read the article | [article_read_only/](article_read_only/README.md) (PT-BR original + EN translation) |
 | Reproduce the paper | [../reproduce_article/README.md](../reproduce_article/README.md) |
@@ -102,11 +103,13 @@ relevance without opening the file.
 
 | Doc | Summary | Keywords |
 |-----|---------|----------|
+| [current-phase](current-phase.md) | The professional-standard work, wave by wave: in, missing, waiting for the maintainer. | current phase, status, waves, W0–W7, evals, baseline |
 | [roadmap](roadmap.md) | v2+ feature rationale + break-even analysis §2.40. | roadmap, v2, break-even, elastic grid, delta protocol |
 
 ### Design records & history
 
-- [superpowers/specs/](superpowers/specs/) — dated design records (open-source launch, this docs regeneration).
+- [superpowers/specs/](superpowers/specs/) — dated design records (open-source launch, this docs regeneration, the professional standard).
+- [superpowers/plans/](superpowers/plans/) — the implementation plans of waves W0 to W2.
 - [_archive/](_archive/README.md) — frozen SDD process history, research surveys (PESQ), historical benchmark findings, superseded design docs. Read-only; paths inside reflect older layouts.
 
 ## Cross-index: by code module
