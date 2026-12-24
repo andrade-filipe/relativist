@@ -11,8 +11,8 @@ name: CI
 # This file is a thin caller. The gates (fmt, clippy, nextest + JUnit, doctests,
 # cargo-deny, semgrep) live in the shared reusable workflow of
 # andrade-filipe/.github, pinned by commit SHA. Only what is specific to this
-# repo stays here: the streaming-no-recycle feature column, the release build
-# and the aggregator that keeps the required check name stable.
+# repo stays here: the streaming-no-recycle and tls feature columns, the release
+# build and the aggregator that keeps the required check name stable.
 
 on:
   push:
@@ -57,6 +57,20 @@ jobs:
     with:
       test-args: "--lib --features streaming-no-recycle"
       junit-artifact: junit-streaming-no-recycle
+      lint: false
+      deny: false
+      run-doctests: false
+
+  # The `tls` feature is off by default, so no other column runs the tests of
+  # security/tls.rs (clippy only compiles them).
+  gate-tls:
+    name: gate-tls
+    permissions:
+      contents: read
+    uses: andrade-filipe/.github/.github/workflows/rust-ci.yml@4925b9543391befc0e213f8493aa5ca2111e417b # main
+    with:
+      test-args: "-p relativist-core --lib --features tls security::"
+      junit-artifact: junit-tls
       lint: false
       deny: false
       run-doctests: false
@@ -135,7 +149,7 @@ jobs:
   check:
     name: Check, Lint, Test, Build
     if: ${{ always() }}
-    needs: [gate, gate-streaming-no-recycle, build, deny, kb]
+    needs: [gate, gate-streaming-no-recycle, gate-tls, build, deny, kb]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
