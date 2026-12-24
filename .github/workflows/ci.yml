@@ -101,7 +101,7 @@ jobs:
   # Knowledge-base tooling (K1, ADR 0001): `cargo xtask kb`. The xtask tests
   # (`xtask/tests/`, fixture trees; golden kb.json) are integration tests, which
   # the gate does not run (it passes `--lib`), so they run here and must pass.
-  # The graph check blocks: an error finding (a broken link, a bad frontmatter, a
+  # The graph check blocks: an error finding (a broken `[[id]]`, a bad frontmatter, a
   # test that does not exist) fails the job, and so does a graph with no node.
   # Warnings only show. Read-only token; no PR code gets a write token.
   kb:

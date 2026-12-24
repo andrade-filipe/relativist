@@ -27,6 +27,9 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo nextest run --workspace --lib           # core engine + G1 (CI uploads the JUnit report)
 cargo nextest run --lib --features streaming-no-recycle
 cargo test --doc --workspace
+cargo test -p xtask                           # the repository tooling
+cargo xtask kb check --strict                 # docs/kb: links, frontmatter, and the tests that nodes name
+cargo deny --all-features check licenses bans sources
 cargo build --release
 semgrep scan --config .semgrep --error .      # SPEC-22 R23 / R31 structure rules
 ```

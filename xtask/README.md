@@ -10,8 +10,8 @@ cargo xtask kb check [--root docs/kb] [--repo-root <git toplevel>] [--format tex
 
 `kb check` prints findings `{level, rule, file, line, message}` and ends with
 `kb: <status> nodes=<n> edges=<m> errors=<e> warnings=<w>`. Report mode exits 0 whatever it finds;
-`--strict` exits 1 when an error finding exists; exit 2 means the tool itself failed. An `empty` graph has no
-finding, so it exits 0 even with `--strict`: read the status too. CI runs `--strict` and refuses a graph with no node.
+`--strict` exits 1 when an error finding exists; exit 2 means the tool itself failed. An `empty` graph is not
+a finding, so `--strict` can exit 0 on it: read the status too. CI runs `--strict` and refuses a graph with no node.
 Rules and node format: `docs/kb/_migration/SCHEMA.md`, `docs/kb/_schema/node.schema.json`,
 `docs/adr/0001-kb-graph-adopt-or-build.md`.
 
