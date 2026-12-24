@@ -95,11 +95,11 @@ The coordinator **proceeds** in both cases (warn, never refuse).
 ### tls-1.3 (feature-gated: `tls`)
 
 Compiled only with `--features tls`. Without the feature, no dependency on
-`rustls`, `tokio-rustls`, or `rustls-pemfile` is built
+`rustls` or `tokio-rustls` is built
 (`security::tls` module is `#[cfg(feature = "tls")]`).
 
 - **Library:** `rustls` (pure Rust) + `tokio-rustls`, **TLS 1.3 only**
-  (`builder_with_protocol_versions(&[&rustls::version::TLS13])`); no TLS 1.2
+  (`with_protocol_versions(&[&rustls::version::TLS13])`); no TLS 1.2
   fallback.
 - **Mode:** **Server TLS only** — coordinator presents a cert, workers verify
   it. mTLS (client certs) is **not** in v1 (`with_no_client_auth()`).
@@ -253,7 +253,7 @@ OTel export as spec-defined and not fully exercised in this build.
 | (default) | `tracing`, `tracing-subscriber` | structured logging, `fmt::Layer`, `EnvFilter` |
 | `metrics` | `prometheus-client`, `axum` | `/metrics`, `/health`, `/ready` endpoints |
 | `otel` | `opentelemetry`, `opentelemetry_sdk` | distributed tracing export (OTLP/HTTP) |
-| `tls` | `rustls`, `tokio-rustls`, `rustls-pemfile` | TLS 1.3 server-side transport (Tier 3) |
+| `tls` | `rustls`, `tokio-rustls` | TLS 1.3 server-side transport (Tier 3) |
 
 ---
 
