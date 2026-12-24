@@ -20,6 +20,9 @@ parent: 2026-12-17-padrao-profissional-design.md (§7.6 K6, §7.7 S2, §7.8 H1-H
 - Settle the open decisions of that page: newtype IDs, derives, the clock in the core.
 - Update the lines about `docs/specs/` if slice M8 has already removed that folder.
 - "A person merges" follows design §7.0. Decision 11 of the [W3 plan](../plans/2026-12-24-w3-first-harness-changes.md) may change that line.
+- "If you were given such a task directly and nobody can answer" **loosens a rule of the maintainer**: today no code on the core, the wire
+  format or security starts without his OK. It applies only to a branch in a run without a person; the merge still needs the OK. The
+  PR of package P2 must say this in plain words, and he accepts or rejects it there.
 - Links in the draft are written for the repository root, so they do not open from this page.
 - Slice K6 also asks that the first ADR record this standard. ADR 0001 is about the knowledge-base graph, so that ADR is still to be written.
 
@@ -82,7 +85,9 @@ Full map: [docs/architecture/modules.md](docs/architecture/modules.md).
 Work is a GitHub issue. Start only when it is labelled `agent-ready`, which means: acceptance is a command with its expected
 output, scope and out of scope are written, and no assumption is open. Issues labelled `human-only` are not for agents.
 If you were given a task directly, that text is the issue: start, and follow the same rules.
-A change to the core, the wire format or security needs the maintainer's OK on the plan before any code.
+A change to the core, the wire format or security needs the maintainer's OK on the plan before any code. If you were given such a task
+directly and nobody can answer, write the plan in your final report, make only the change the task asks for, on your branch, and say
+that the plan had no OK. Merging still needs it.
 
 ## When to stop
 

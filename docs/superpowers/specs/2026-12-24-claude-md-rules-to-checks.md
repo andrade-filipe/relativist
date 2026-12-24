@@ -196,20 +196,28 @@ refuses the import. That is a larger change and needs its own decision.
     if [ "$seen" -eq 0 ] || [ "$seen" -ne "$expected" ]; then
       echo "::error::The file list is empty or incomplete."; exit 1
     fi
-    if tr '\t' '\n' < "$RUNNER_TEMP/files" | grep -E "$FROZEN"; then echo "::error::This PR changes frozen files."; exit 1; fi
+    # grep exits 1 for "no match". 0 is a frozen file; 2 is a broken pattern, which must not pass.
+    rc=0; tr '\t' '\n' < "$RUNNER_TEMP/files" | grep -E "$FROZEN" || rc=$?
+    if [ "$rc" -ne 1 ]; then echo "::error::This PR changes frozen files, or the pattern is invalid."; exit 1; fi
 ```
 
 **Why it skips the release PR.** `branch-policy.yml` also runs on `develop` → `main`, and that PR carries the three files under
 `docs/_archive/github-templates/` that #49 added. Without the skip, the required check `validate` would block the release. The skip asks
-for all three conditions, because a fork can also name its branch `develop`. A `release/*` branch is still checked, so merge `develop` into
-`main` before cutting one.
+for all three conditions, because a fork can also name its branch `develop`.
 
-**Before it lands:** PR #52 (an open draft on 2026-12-24) adds two files under `docs/_archive/backlog/`. Merge it first, or move them.
+**Before it lands, two things:**
+
+1. **The maintainer confirms the release path.** `docs/MAINTAINER-GITHUB-SETUP.md` §9 still says to cut `release/x.y.z` from `develop` and
+   open that into `main`. Such a PR is still checked and would be red, even after `develop` is merged into `main`: `main` requires linear
+   history, so that merge is a squash or a rebase, and the next PR still lists those files. ADR 0002 has releases go `develop` → `main`
+   directly. If he confirms it, §4.1 and §9 of that page are corrected first. A branch cut from `main` that goes back into `develop` has
+   the same problem.
+2. PR #52 (an open draft on 2026-12-24) adds two files under `docs/_archive/backlog/`. Merge it first, or move them.
 
 To change a frozen path on purpose, edit the list in the same PR, so the reviewer sees it. If the API does not return every file (it is
 said to list at most 3000 per PR; from memory, not checked), the count does not match and the step fails instead of passing.
 This version of the step was **not run**. Proof to ask for: a PR that touches a frozen file is red, a normal PR prints
-`examined N of N`, and the release PR prints `skipped`.
+`examined N of N`, a PR with a broken pattern (an unclosed parenthesis) is red, and the release PR prints `skipped`.
 
 **T1, test floor: one job in `ci.yml` after `gate`.** Download the `junit` artifact that `gate` already uploads, read the count,
 compare it with a number committed in the repo. No build.
