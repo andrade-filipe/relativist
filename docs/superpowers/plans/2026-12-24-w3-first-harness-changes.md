@@ -141,15 +141,16 @@ change would reach no task, and two tasks could run under different harnesses.
 - [ ] A tool writes a copy of each task that already contains the variant, so no overlay feature of Harbor is needed. The baseline is a
   variant too: the `develop` harness at a recorded commit, on **every** task.
 - [ ] The baseline list has only what tells an agent how to work: `CLAUDE.md`, `.claude/`, the ignore file and the two coding guides. Docs
-  stay as each task has them, and a report lists the names that then lead nowhere. A package that changes docs (P3) lists them and
-  goes through the leak check. A missing path or commit stops the campaign.
+  stay as each task has them, and a report lists the names that then lead nowhere. When a package changes docs (P3), **both**
+  arms of its gate list those docs from the same base commit, before the package in one and after it in the other, and both go through
+  the leak check. A missing path or commit stops the campaign.
 - [ ] Each run records the variant name and commit.
 - [ ] **Leak check.** The files of a variant come from today's `develop`, and a text written after a task's base commit can describe that
   task's fix. For each task, a script lists the overlaid text that mentions what its fix added. A hit excludes the file from **every**
   arm, the baseline included, or drops the task; drop the task when the exclusion would remove a large part of a package. The
   exclusions are recorded with the variant.
 - [ ] The script prints tasks checked, files scanned and terms searched per task, and fails when any of them is 0. A task with no
-  usable term is read by hand. P3 is the most exposed, because only its arm gets the KB: run the check again for each package (Task 22).
+  usable term is read by hand. P3 is the most exposed, because only its arm is told to read the KB: run the check again for each package (Task 22).
 - **Done when:** the private test suite passes with cases for add, replace, remove, missing path, a seeded leak (caught) and an empty
 scan (fails); no model runs. A second agent applies two variants to one task and compares the trees.
 
@@ -195,7 +196,7 @@ isolation. A newer kernel is the likely fix. Running without isolation is not a 
 
 **Why A:** `CLAUDE.md` and the agent files do not point **directly** at `docs/kb/` today, and the baseline is pinned to a commit. There
 is one indirect path: `researcher` is sent to the specs, and `docs/specs/README.md` mentions `docs/kb/`. So agents in daily work can
-reach new nodes, but a campaign run sees only its recorded variant. The specs stay until Task 24, so nothing is lost meanwhile.
+reach new nodes, but a campaign run sees only its recorded variant and the docs its task already had. The specs stay until Task 24, so nothing is lost meanwhile.
 
 ### Task 8: Close M3 (maintainer)
 **A:** a review. PR #45 records his approval of the node format (2026-12-18) and says the verdict on the `dropped` rows is still open.
@@ -409,7 +410,7 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 | 2 | The images of a copied task build with the variant inside | one copied task under Docker, with no model | 6 |
 | 3 | The control agent reads `CLAUDE.md` or `AGENTS.md` | its docs, then the pilot's logs | 22 |
 | 4 | `Read` deny rules work in the campaign's non-interactive runs | a run whose log shows a denied read | 19 |
-| 5 | A newer harness makes sense on old task trees | list the paths it names that each tree lacks | 7, 21 |
+| 5 | A newer harness makes sense on old task trees | list the paths it names that each tree lacks | 7, 22 (each package) |
 | 6 | 300 runs fit the budget, the disk and the machine's time | the pilot's table | 7, 22 |
 | 7 | A maintained plugin handles `[[id]]` links | npm search | 11 |
 | 8 | Pages can deploy from `develop` while `main` is the default | environment settings, first deploy | 12 |
