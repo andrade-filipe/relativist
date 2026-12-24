@@ -290,17 +290,23 @@ fn it_0591_04_ci_matrix_includes_feature_column() {
 /// IT-0591-05: The default CI job MUST NOT enable `streaming-no-recycle`
 /// (it ships disabled by default per TASK-0591 NOTE line 73-74).
 ///
-/// We verify this on the `test-args` inputs of the calls to `rust-ci.yml`: at
-/// least one call (the default column) must NOT carry the feature, and at least
+/// We verify this on the `test-args` inputs of the calls to `rust-ci.yml`: the
+/// default column (`--workspace`) must NOT carry the feature, and at least
 /// one (the feature column) must. This is independent of the other flags the
 /// default call uses (e.g. `--lib`).
 #[test]
 fn it_0591_05_ci_matrix_default_does_not_include_feature_in_default_job() {
     let args = ci_test_args();
+    // The default column is the one that tests the whole workspace. Other columns without the
+    // feature (gate-tls) must not stand in for it.
+    let default = args
+        .iter()
+        .find(|a| a.contains("--workspace"))
+        .unwrap_or_else(|| panic!("IT-0591-05: no default column (--workspace) in {args:?}"));
     assert!(
-        args.iter().any(|a| !a.contains("streaming-no-recycle")),
+        !default.contains("streaming-no-recycle"),
         "IT-0591-05: ci.yml default column must call rust-ci.yml with a `test-args` \
-         without streaming-no-recycle (found: {args:?})"
+         without streaming-no-recycle (found: {default:?})"
     );
     assert!(
         args.iter().any(|a| a.contains("streaming-no-recycle")),
