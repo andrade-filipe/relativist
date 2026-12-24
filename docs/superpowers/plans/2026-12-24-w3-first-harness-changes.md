@@ -27,14 +27,14 @@ Bucket **A** = can merge before the baseline. **B** = prepare on a branch, do no
 | 3 | Two adapters, ready but not run (E7) | A | approval | 1 | 1 PR (private), ~150 lines |
 | 4 | Campaign files: pilot, baseline, cadence (E9) | A | approval | 1, 3 | 1 PR (private), ~120 lines |
 | 5 | Kernel that supports the network isolation | A | human | — | no PR |
-| 6 | Pilot: 3 tasks × 1 trial × 2 cells | A | human | 1, 3, 4, 5 | 6 runs |
+| 6 | Pilot: 3 tasks × 1 trial × 2 cells | A | human | 1, 3, 4, 5, the first 20 merged | 6 runs |
 | 7 | Baseline of the current harness | A | human | 2, 6 | ≥30 tasks × trials × 2 cells |
 | 8 | Close M3: verdict on the 7 dropped rows | A | human | — | 7 rows, 1 small PR |
 | 9 | Catalog generator, tool only (K2) | A | agent | — | 1 PR, ~300 lines |
 | 10 | `kb check --strict` in CI (K2) | A | approval | — | 1 PR, ~10 lines |
 | 11 | Site builds in CI (K3) | A | agent | — | 1 PR, ~250 lines + lockfile |
 | 12 | Site published (K3) | A | approval | 11 | 1 PR, ~60 lines |
-| 13 | Checks for the "must" rules (H2) | A | agent | rules table | 4 PRs, ≤150 lines each |
+| 13 | Checks for the "must" rules (H2) | A | agent | rules table; for F1, PR #52 merged or moved | 4 PRs, ≤150 lines each |
 | 14 | ADR 0003: this standard (K6) | A | approval | — | 1 PR, ~120 lines |
 | 15 | Fresh gold questions (M5) | A | agent | 8 | 1 PR (private), ~60 questions |
 | 16 | Migrate the 26 other specs (M4) | A | agent | 8, 15 | 22 PRs, ≤70 ledger rows each |
@@ -48,11 +48,12 @@ Bucket **A** = can merge before the baseline. **B** = prepare on a branch, do no
 | 24 | Remove the old corpus (M8 part 2) | C | approval | 23, P3 merged | 2 PRs, almost all deletions |
 | 25 | Close the wave | C | agent | all | 1 PR, ~20 lines |
 
-**Order of execution.** Start with 1, 2, 5 and 8.
+**Order of execution.** Start with 1, 5 and 8. Task 2 starts when the first 20 eval tasks are merged in the private evals repo;
+on 2026-12-24 they were still in validation ([current phase](../../current-phase.md)).
 
 ```
 eval line:   1 ─▶ 3 ─▶ 4 ─▶ 6 pilot ─▶ 7 BASELINE ─▶ 22(P1) ─▶ 22(P2) ─▶ 22(P3) ─▶ 23 ─▶ 24 ─▶ 25
-             (5 before 6; 2 before 7)
+             (5 and the first 20 tasks before 6; 2 before 7)
 KB line:     8 ─▶ 15 ─▶ 16, with 17 and 18 next to it ─▶ 21
 any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile: 19 ─▶ 20 ─▶ 21
 ```
@@ -63,7 +64,7 @@ any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile:
 |---|---|---|
 | 1 | Accept or reject the 7 `dropped` rows of the pilot (Task 8) | none: Tasks 15–18 and 21 wait |
 | 2 | The pilot, then the baseline: one OK each, with the cost shown (Tasks 6, 7) | none: nothing paid runs without it |
-| 3 | Trials per task | 5, the same in the baseline and the change gate |
+| 3 | Trials per task | 5, the same in the baseline and the change gate; decision 13 may change it |
 | 4 | Three packages, or one campaign per slice | three: cheaper, but *worse* does not say which part did it |
 | 5 | What an *inconclusive* verdict allows; fix it **before** the first gate | merge if no secondary metric shows a regression |
 | 6 | Budget of agent sessions for M4 and M5 | approve one PR (SPEC-04), read its cost, then the rest |
@@ -71,7 +72,39 @@ any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile:
 | 8 | Publishing the site, and from which branch (Task 12) | from `develop`, after he sees the local build |
 | 9 | Where decisions live | project and process in `docs/adr/`; engine design in `docs/kb/decision/` |
 | 10 | H1: archive folder or delete | delete: git history and the tag `sdd-archive-2026-12` keep the files |
-| 11 | Every merge | `develop`: green CI and an independent review. `main`: only by him |
+| 11 | Who merges into `develop`: the design and this plan disagreed, see below | the design's rule: only he merges. `main`: only he merges, in every option |
+| 12 | One wave, or W3a and W3b with parts postponed; see below | one wave, as in design §8 |
+| 13 | The campaign design: about 1,206 runs, or fewer; see below | the approved one: 5 trials, one gate per package |
+| 14 | The 5 process tasks in the baseline; see below | out until he approves them, and then 5 more tasks of another kind |
+| 15 | CI checks before the baseline (Tasks 10, 13); see below | yes |
+
+**Decisions 11 to 15 in full.** An independent review of this plan (2026-12-24) raised them. Nothing here is accepted yet: the
+tasks below are written for the approved design, and change only after his answer. "What waits" lists the tasks to ask about before
+starting them; when one is next in line and there is still no answer, the default applies.
+
+| # | Question | Options | Recommendation, and why | Default if he does not answer | What waits |
+|---|---|---|---|---|---|
+| 11 | Who may merge a PR into `develop`? | **A.** Only the maintainer. Design §7.0: "Merge is always the maintainer's"; the decision log (D2) says the same. **B.** Anyone, on green CI and an independent review: what this row said before. **C.** The maintainer, or an agent on his explicit instruction for that PR | **C.** He still decides every merge, as the design wants, but does not have to do each one by hand | A | no task; each finished PR waits for him. The line "A person merges" in the draft `AGENTS.md` follows the answer (20) |
+| 12 | Split W3 in two and postpone part of it? | **A.** One wave. **B.** W3a = 1–8, 10–14, 19, 20 and their gates. W3b = 9, 15, 16, 21, 24 and the gate of P3, with SPEC-04 first and a decision on the rest after it. Postponed: M7 (18, 23), most of M6 (17), weekly drift and monthly rotation (part of 4) | **B.** The first verdict and the live site come sooner, and Task 16 alone is 22 PRs. M7 can wait because the aliases in the nodes keep most old ids resolvable; 24 would then no longer wait for 23. The price: "specs retired from the tree" leaves the W3 exit check of design §8 and moves to W3b, so the design changes | A | 17, 18, 23, 24 and the exit check in 25. 16 stops after SPEC-04 anyway (decision 6). Nothing in W3a waits |
+| 13 | Which campaign design, and which question does it answer? | **A.** As approved: 6 + 300 + 3 × 300 = **1,206 runs**. **B.** The same shape with 3 trials: 6 + 180 + 3 × 180 = **726**. **C.** Three interleaved arms in one campaign (baseline, P1, P1+P2), then P3 against its base, plus one control trial per task in each campaign: 6 + 270 + 180 + 60 = **516** | **C**, with the question fixed beforehand: "not worse by more than X points", X chosen by him, and tokens per run compared too, since P1 and P3 claim to save context. It is 43% of the runs of A, and the first arm *is* the baseline, so nothing merges before it has a number. The price is below | A | 4 (baseline and gate files), 7, 22. Not 1, 2, 3, 5 and 6 |
+| 14 | May the 5 process tasks (E5) enter the baseline? | **A.** He approves them in the private evals repo; the first 20 and 10 new ones make 30. **B.** They stay out; 25 remain, so Task 2 grows from 10 to 15 new tasks | **A.** They measure how an agent works, which no other kind does, and reading them costs no run. The W2 plan already says no campaign uses them before his approval | B | the final count in 2, and the task lists of 4, 7 and 22. The pilot uses approved kinds only |
+| 15 | May CI steps, semgrep rules and lints land before the baseline? | **A.** Yes: they are gates of the repository. **B.** No: they wait like the harness | **A.** The baseline is pinned to a recorded variant, and a campaign run does not run this repo's CI | A | nothing |
+
+**The price of 13 C.** Fewer trials mean more noise per task, and design E9 (5 trials) changes. P1 and P2 must both be ready before the
+first campaign, so 13, 19 and 20 move ahead of 7. If P1 turns out *worse*, P2 needs a campaign of its own (180 runs more).
+No total above includes repeated gates, weekly drift or monthly rotation.
+
+**What each size can see. These are estimates, not simulations;** only the first row comes from the design (§7.2).
+
+| Tasks × trials, per arm | Runs per arm | Smallest change seen with 80% power | How it was scaled |
+|---|---|---|---|
+| 20 × 5 | 100 | about 17 points | the design's simulation |
+| 30 × 5 (13 A) | 150 | about 14 to 15 | 17 × √(20/30) = 13.9; a curve through the design's two figures (17 at 20 tasks, 9 at ~100) gives 14.5 |
+| 30 × 3 (13 B, C) | 90 | about 14 to 18 | low end: all the noise is between tasks, so trials do not matter; high end: all of it is between runs, 17 × √(100/90) = 17.9 |
+
+Slimming files will rarely move results that much, so *inconclusive* is the likely verdict in every option, and the gate mostly stops
+large harm. The same limit holds for X: with a 95% interval, a harmless package passes "not worse by more than X" 80% of the
+time only when X is about the figure in the table. A smaller X needs more tasks, not more trials (design §7.2).
 
 **Showcase?** Yes: the site (Tasks 11, 12) is the public face of the KB, with real nodes and no mock.
 **Live tracking?** No new tool: the roadmap Project shows the queue and each campaign writes a report. Dashboards are W4.
@@ -95,7 +128,8 @@ any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile:
 2. A `dropped` row whose fact is not in the place it points to → reject. *(16)*
 3. A `verified_by` test that exists but does not check the statement → reject: `kb check` sees only the name. *(16)*
 4. The comment rewrite changes a string that a user or a test sees → reject. *(23)*
-5. A check that passes because it looked at nothing → each check must fail on a seeded bad case. *(9–13)*
+5. A check that passes because it looked at nothing → each check prints how much it examined, next to the expected number, and
+   fails on a seeded bad case. *(1, 8–13, 16, 17, 21)*
 
 ## Phase 1 — Eval line
 
@@ -107,12 +141,20 @@ change would reach no task, and two tasks could run under different harnesses.
   `develop` harness at a recorded commit, on **every** task.
 - [ ] The list includes the docs the harness points to, or the pointers dangle. A missing path or commit stops the campaign.
 - [ ] Each run records the variant name and commit.
-- **Done when:** the private test suite passes with cases for add, replace, remove and missing path; no
-model runs. A second agent applies two variants to one task and compares the trees.
+- [ ] **Leak check.** The overlaid docs come from today's `develop`, and a doc written after a task's base commit can describe that
+  task's fix. For each task, a script lists the overlaid text that mentions what its fix added. A hit excludes the file from **every**
+  arm, the baseline included, or drops the task; drop the task when the exclusion would remove a large part of a package. The
+  exclusions are recorded with the variant.
+- [ ] The script prints tasks checked, files scanned and terms searched per task, and fails when any of them is 0. A task with no
+  usable term is read by hand. P3 is the most exposed, because only its arm gets the KB: run the check again for each package (Task 22).
+- **Done when:** the private test suite passes with cases for add, replace, remove, missing path, a seeded leak (caught) and an empty
+scan (fails); no model runs. A second agent applies two variants to one task and compares the trees.
 
 ### Task 2: E3b — ten more tasks (private repo)
 **A:** eval content only. Built and validated like the first 20, with no model. Prefer commits under 200 lines, in modules not covered yet.
-- **Done when:** the validator passes three times on each new task with the same result, and ≥30 tasks are valid.
+- [ ] Five of the first 20 are process tasks, which no campaign may use before the maintainer approves them (decision 14). Without
+  that approval this task needs 15 new tasks, not 10.
+- **Done when:** the validator passes three times on each new task with the same result, and it lists ≥30 valid tasks of approved kinds.
 
 ### Task 3: E7 — two adapters, ready but not run (private repo)
 **A:** eval tooling only. Claude Code (built into Harbor) and the control (mini-swe-agent), versions pinned.
@@ -123,7 +165,9 @@ model runs. A second agent applies two variants to one task and compares the tre
 ### Task 4: E9 — campaign files (private repo)
 **A:** files that describe runs and start nothing.
 - [ ] `pilot` (6 runs), `baseline`, `change-gate` (≥30 tasks, 5 trials, two arms interleaved), weekly drift (control only),
-  monthly rotation. A nightly smoke only with a local model.
+  monthly rotation. A nightly smoke only with a local model. Trials and arms follow decision 13.
+- [ ] This task writes the weekly and monthly files; nobody runs them yet. Before the first one, the maintainer says who starts it
+  and on which day (decision 12 may postpone both).
 - **Done when:** `uv run shared/campaign.py dry-run <file>` prints the table, and exits 2 (blocked) for every paid cell without approval.
 
 ### Task 5: Kernel precondition (maintainer)
@@ -133,25 +177,30 @@ isolation. A newer kernel is the likely fix. Running without isolation is not a 
 
 ### Task 6: Pilot (maintainer runs it)
 **A:** changes no file agents read.
+- [ ] Pick 3 merged tasks of kinds already approved (decision 14).
 - [ ] An agent prepares one message: command, 6 runs, estimated cost, spend cap. The maintainer approves and types the command.
 - [ ] An agent reports cost, time and disk per run, projected to the baseline and to one gate.
 - **Done when:** 6 of 6 runs have a result and that table exists. A tooling failure means: fix, ask for a new OK, repeat.
 
 ### Task 7: Baseline (maintainer runs it)
 **A:** it *is* the baseline. At the defaults: 30 tasks × 5 trials × 2 cells = 300 runs.
+- [ ] The leak check (Task 1) is clean for every task in the list, or its exclusions are recorded.
 - [ ] Record the variant commit. Show the projected cost. The maintainer approves and starts it.
 - **Done when:** a result with its interval exists for ≥30 tasks, and `docs/current-phase.md` gives the number, date and commit.
 
 ## Phase 2 — Knowledge Base
 
-**Why A:** `CLAUDE.md` and the agent files do not point at `docs/kb/` today, and the baseline is pinned to a commit. The specs
-stay until Task 24, so nothing is lost meanwhile.
+**Why A:** `CLAUDE.md` and the agent files do not point **directly** at `docs/kb/` today, and the baseline is pinned to a commit. There
+is one indirect path: `researcher` is sent to the specs, and `docs/specs/README.md` mentions `docs/kb/`. So agents in daily work can
+reach new nodes, but a campaign run sees only its recorded variant. The specs stay until Task 24, so nothing is lost meanwhile.
 
 ### Task 8: Close M3 (maintainer)
 **A:** a review. PR #45 records his approval of the node format (2026-12-18) and says the verdict on the `dropped` rows is still open.
 - [ ] Read the rows from `grep ',dropped,' docs/kb/_migration/ledger.csv` (7 today). Agree, or say what must come back.
-- [ ] An agent records the verdict and date in `pilot-report.md`, and restores any rejected fact.
-- **Done when:** `grep -c 'M3 verdict on dropped rows' docs/kb/_migration/pilot-report.md` prints `1`.
+- [ ] An agent records one line per row in `pilot-report.md`, `- M3 verdict SPEC-02/R5: agreed, <date>` (or `restore`), and restores
+  any rejected fact.
+- **Done when:** `grep -oE '^- M3 verdict SPEC-[0-9]{2}/R[0-9]+: (agreed|restore)' docs/kb/_migration/pilot-report.md | sort -u | wc -l`
+  prints `7`, and the 7 ids are the ones the first command listed.
 
 ### Task 9: K2 — catalog generator, tool only
 **A:** it does not touch `docs/README.md`; Task 21 does. **Files:** `xtask/`.
@@ -161,9 +210,25 @@ stay until Task 24, so nothing is lost meanwhile.
 - **Done when:** `cargo test -p xtask` passes, with a stale fixture that makes `--check` exit 1.
 
 ### Task 10: K2 — `kb check --strict` in CI
-**A:** a CI rule. The tree is clean today: `kb: ok nodes=26 edges=264 errors=0 warnings=0`.
-- [ ] Add `--strict` in `ci.yml`. Then run `cargo test -p relativist-core --test spec22_streaming_no_recycle`: it reads that file.
-- **Done when:** job `Knowledge base (xtask kb)` is green on the PR and red on a throwaway commit with a broken link.
+**A:** a CI rule. The tree was clean when this plan was written: `kb: ok nodes=26 edges=264 errors=0 warnings=0` (not run again in the review).
+- [ ] Add `--strict` in `ci.yml`, but **write the summary first and exit with the saved code after it**. Today the report goes to a file
+  and is copied to the summary by the next command, so a plain `--strict` would stop the step before anyone sees the finding.
+- [ ] Refuse an empty graph: with no node files `--strict` still exits 0, because `empty` is not an error finding (`xtask/README.md`).
+  Draft, not run:
+
+```bash
+code=0
+cargo xtask kb check --strict --format text > "$RUNNER_TEMP/kb-report.txt" || code=$?
+# here: the block that appends the report to "$GITHUB_STEP_SUMMARY", as today
+if [ "$code" -eq 0 ] && ! grep -qE '^kb: ok nodes=[1-9]' "$RUNNER_TEMP/kb-report.txt"; then
+  echo "::error::kb check examined no node"; code=1
+fi
+exit "$code"
+```
+
+- [ ] Then run `cargo test -p relativist-core --test spec22_streaming_no_recycle`: it reads that file.
+- **Done when:** job `Knowledge base (xtask kb)` is green on the PR with `nodes=` ≥ 26 in its summary; red on a throwaway commit with a
+  broken link, **with that link named in the summary**; and red on one that points `--root` at an empty folder.
 
 ### Task 11: K3 — the site builds in CI
 **A:** output for humans. **Files:** `site/`, `.github/workflows/site.yml`, an `npm` entry in `dependabot.yml`.
@@ -203,12 +268,18 @@ a seeded broken link makes it fail.
 - [ ] M5 runs on the last PR of each cluster: one agent answers from the specs, one from the KB, a third grades. Fix a lost
   answer before the next cluster.
 
-**Done when,** for each PR (SPEC-04 as example; both commands pass on the pilot specs):
+**Done when,** for each PR (SPEC-04 as example):
 ```bash
-cargo xtask kb check --strict    # expected: "kb: ok … errors=0 …", exit 0
-comm -23 <(grep -oE '\*\*R[0-9]+[a-z]*' docs/specs/SPEC-04-partition.md | tr -d '*' | sort -u) \
-         <(awk -F, '$1=="SPEC-04"{print $2}' docs/kb/_migration/ledger.csv | sort -u)   # expected: no output
+cargo xtask kb check --strict    # expected: "kb: ok nodes=N … errors=0 …", N higher than before the PR, exit 0
+want() { grep -oE '\*\*R[0-9]+[a-z]*' docs/specs/SPEC-04-partition.md | tr -d '*' | sort -u; }
+want | wc -l                     # expected: 29, the number in the table; anything else fails the PR, 0 above all
+comm -23 <(want) <(awk -F, '$1=="SPEC-04"{print $2}' docs/kb/_migration/ledger.csv | sort -u)   # expected: no output
 ```
+The count comes first because the last command also prints nothing when the file name is wrong. On the pilot's SPEC-02 the count is 35
+and nothing is missing. SPEC-00 and SPEC-01 have no `**Rn**` items, so there `want` finds 0: replace it with a list written by hand in the
+PR body before the migration starts, 7 items for SPEC-01 (D1–D6, G1) and one per section for SPEC-00 (13 `##` sections today), and
+compare the same two ways.
+
 For each cluster: KB accuracy ≥ old accuracy, with fewer tokens read; both in the PR body. The verifier reads every `dropped`
 row and a third of the nodes against the code.
 
@@ -216,7 +287,8 @@ row and a third of the nodes against the code.
 **A:** no agent file points at `docs/adr/`. The archive has 1,150 files: search it, never read it whole.
 - [ ] PR 1: a candidate list (decision, source file, proof in today's code). The maintainer marks what stays.
 - [ ] Next PRs: ≤5 short records each. Skip what a node already says. Cover the six code comments that point into `docs/_archive/`.
-- **Done when:** every item marked "keep" in the list links to a file that exists (`lychee --offline <list>` exits 0).
+- **Done when:** every item marked "keep" in the list links to a file that exists: `lychee --offline <list>` exits 0, **and** the number of
+  record links in the list equals the number of "keep" items. `lychee` alone also passes on a list with no links; put both numbers in the PR.
 
 ### Task 18: M7 — the rewrite script
 **A:** a tool; no source file changes yet. **Files:** `scripts/spec-refs.*` with tests.
@@ -228,7 +300,9 @@ row and a third of the nodes against the code.
 ## Phase 3 — Other work that can merge now
 
 ### Task 13: H2 — checks for the "must" rules
-**A:** CI only. Removing a rule from `CLAUDE.md`, correcting `CODING_STANDARDS.md` or adding an agent hook belongs to P2.
+**A:** CI only (decision 15). Removing a rule from `CLAUDE.md`, correcting `CODING_STANDARDS.md` or adding an agent hook belongs to P2.
+- [ ] F1 must not run on the `develop` → `main` release PR, which carries three archive files added by #49. PR #52, an open draft, adds
+  two files under `docs/_archive/backlog/`: merge it, or move them, before F1 lands.
 - [ ] Follow the [rules table](../specs/2026-12-24-claude-md-rules-to-checks.md), orders 1 to 4, one PR each: pure core and direction
   (S1, S2); frozen paths (F1); `SAFETY` comments and no `anyhow` (S4, S5); no print macros (L1).
 - [ ] The later orders (core refactor, `unwrap`, test floor) get their own issues. They do not block this wave.
@@ -241,8 +315,9 @@ row and a third of the nodes against the code.
 
 ## Phase 4 — The three packages (write on a branch now, merge only after Task 22)
 
-Each is one draft PR titled `[do not merge: waits for the eval gate]` and one variant. The base arm of each gate is `develop`
-with the earlier packages in it. **Why B → C:** all three change what agents read.
+Each is one draft PR titled `[do not merge: waits for the eval gate]` and one variant. Both arms of a gate come from **one recorded
+commit** of `develop`, which already has the earlier packages, and differ only in the package. `develop` keeps moving while the KB
+line merges, so "today's `develop`" is not a base. **Why B → C:** all three change what agents read.
 
 ### Task 19: P1 — slim harness (H1, H3)
 Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent files name two: `doc-curator` and `beck-tdd-pattern-family`.
@@ -259,25 +334,37 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
   ([docs](https://code.claude.com/docs/en/memory)), so "see AGENTS.md" is not enough.
 - [ ] S2 (stop on an unconfirmed assumption that changes a contract) is in the draft. **Add S3**, which is not: Effort > 3 → the
   first PR proves the riskiest assumption. Add its review line to `.coderabbit.yaml` too (#78, #62).
+- [ ] The stop rule must also work with no issue to write in and nobody to answer; the draft says what to do then. Keep that part, or a
+  run without a person can only stall.
 - [ ] Drop only the rules whose check has merged (Task 13), and link the rules table. H4: complete the draft's table of model limits.
-- [ ] Fix the contradictions the rules table lists in `CLAUDE.md`, `CODING_STANDARDS.md` and `CONTRIBUTING.md`.
+- [ ] Fix the contradictions the rules table lists in `CLAUDE.md`, `CODING_STANDARDS.md` and `CONTRIBUTING.md` (its order 7). They
+  wait for this package because agents are sent to those files.
 - **Ready when:** `wc -l < AGENTS.md` is ≤ 100, `grep -cx '@AGENTS.md' CLAUDE.md` prints `1`, and each dropped rule has a merged check.
 
 ### Task 21: P3 — agents read the KB (K2, M8 part 1)
 - [ ] `researcher`, `doc-catalog`, `doc-curator`, `CLAUDE.md` and `AGENTS.md` point at `docs/kb/`, not at `docs/specs/` or `docs/_archive/`.
 - [ ] `docs/README.md` gets the generated catalog, with the KB and the ADRs. Live docs keep their fields and gain `id`, `type`,
   `diataxis`, `see_also`. Settle `modules`: paths in nodes, module names in live docs today.
-- [ ] The variant removes `docs/specs/` and `docs/_archive/`, so the gate measures the tree as Task 24 leaves it.
-- **Ready when:** `cargo xtask kb catalog --check` exits 0, and `grep -rnE 'docs/specs|_archive' CLAUDE.md AGENTS.md .claude docs/README.md` prints nothing.
+- [ ] The variant removes `docs/specs/` and `docs/_archive/`, so the gate measures the docs as Task 24 leaves them. It does **not** measure
+  the code comments: Task 23 rewrites them after P3, so in the P3 arm 1,634 lines still cite specs that are gone. The report says so.
+- [ ] Until Task 23, those ids must still lead somewhere. The nodes list them in `aliases` as `SPEC-02/R6`, while comments may write
+  `SPEC-02 R6`: tell `researcher` to search `docs/kb/` for the first form. `dropped` items and a bare `SPEC-19` have no alias.
+- **Ready when** all three hold:
+  - `cargo xtask kb catalog --check` exits 0;
+  - `grep -l 'docs/kb' AGENTS.md .claude/agents/researcher.md .claude/agents/doc-catalog.md .claude/skills/doc-curator/SKILL.md` prints all
+    4 names, and `CLAUDE.md` imports the first;
+  - `grep -rnE 'docs/specs|_archive' CLAUDE.md AGENTS.md .claude docs/README.md` prints nothing. Alone it proves only absence.
 
 ## Phase 5 — After the baseline
 
 ### Task 22: Change gate, once per package (maintainer runs it)
-**C:** it compares against the baseline. 30 tasks × 5 trials × 2 arms = 300 runs per package.
+**C:** it compares against the baseline. 30 tasks × 5 trials × 2 arms = 300 runs per package, unless decision 13 changes the design.
+- [ ] Before the cost is shown: both arms name the same base commit, and the leak check (Task 1) ran again on this package.
 - [ ] An agent shows the cost. The maintainer approves and runs it. The statistics script gives the verdict; the secondary metrics are judged apart.
 - [ ] *Better* → merge. *Worse*, or a regression in a secondary metric → do not merge; split the package. *Inconclusive* → decision 5.
-  Expect it often: 20 tasks × 5 trials detect only about +17 points (design §7.2).
-- [ ] P2 also needs the process tasks (E5) approved, and passed by the default harness.
+  Expect it often: 20 tasks × 5 trials detect only about +17 points (design §7.2), and 30 × 5 about +14 to +15 (an estimate, see
+  "What each size can see").
+- [ ] P2 also needs every task kind approved (decision 14), and the design's own condition for S2 met (§7.7).
 - **Done when:** the package PR shows verdict, interval, variant commits and cost, and is merged or closed.
 
 ### Task 23: M7 — rewrite the comments
@@ -294,7 +381,7 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 
 ### Task 25: Close the wave
 **C:** last. Update `docs/current-phase.md`; close #57 and #63–#67 with links to their PRs.
-- **Done when:** the exit checks of design §8 hold: a first verdict, no specs in the tree, the site live.
+- **Done when:** the exit checks of design §8 hold: a first verdict, no specs in the tree, the site live. Only decision 12 can move the second one.
 
 ## Where the design and the repo disagree
 
@@ -305,6 +392,7 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 | K2 check: `kb build && git diff --exit-code docs/README.md` | `kb build` never writes that file: it always passes | `kb catalog --check` (9) |
 | M4: one PR per cluster; M5: ~60 questions in all | the data cluster has 233 requirements; the pilot used 30 for one cluster | small PRs, ≥10 questions per cluster |
 | Live knowledge ≤ ~40k words | at the pilot's 30% ratio the nodes alone reach ~63k | report the size; do not cut facts to fit |
+| "Merge is always the maintainer's" (§7.0) | this plan first let `develop` merge on green CI and an independent review | open: decision 11. The design's rule holds until he answers |
 | Live docs become KB nodes; K4, H4 and Q7 | no slice owns the first; no wave has the others | H4 in P2, part of Q7 in 13; the rest needs issues |
 
 ## Assumptions to confirm
@@ -320,3 +408,4 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 | 7 | A maintained plugin handles `[[id]]` links | npm search | 11 |
 | 8 | Pages can deploy from `develop` while `main` is the default | environment settings, first deploy | 12 |
 | 9 | The agent cost per spec is affordable (the pilot recorded reading tokens, not writing cost) | the SPEC-04 PR | 16 |
+| 10 | No doc laid over an old task tree reveals that task's fix | the leak check in Task 1, again for each package | 7, 22 |

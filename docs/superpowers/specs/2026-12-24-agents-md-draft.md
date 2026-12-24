@@ -11,7 +11,7 @@ parent: 2026-12-17-padrao-profissional-design.md (§7.6 K6, §7.7 S2, §7.8 H1-H
 
 > **This is a draft. It is not active, and no agent should follow it.** `CLAUDE.md` is still the file in force.
 > No harness change goes in before the W2 baseline has a number (design §8, W3). When it does, the text between the two
-> dividers becomes `/AGENTS.md`, `CLAUDE.md` becomes a pointer to it, and both go through the eval gate in one PR.
+> dividers becomes `/AGENTS.md`, `CLAUDE.md` imports it with a line `@AGENTS.md`, and both go through the eval gate in one PR.
 
 **Before activating it:**
 
@@ -19,12 +19,16 @@ parent: 2026-12-17-padrao-profissional-design.md (§7.6 K6, §7.7 S2, §7.8 H1-H
   [the rules-to-checks page](2026-12-24-claude-md-rules-to-checks.md). Remove any line whose check has not landed.
 - Settle the open decisions of that page: newtype IDs, derives, the clock in the core.
 - Update the lines about `docs/specs/` if slice M8 has already removed that folder.
+- "A person merges" follows design §7.0. Decision 11 of the [W3 plan](../plans/2026-12-24-w3-first-harness-changes.md) may change that line.
 - Links in the draft are written for the repository root, so they do not open from this page.
 - Slice K6 also asks that the first ADR record this standard. ADR 0001 is about the knowledge-base graph, so that ADR is still to be written.
 
 **The convention.** The README of the format's repository (`agentsmd/agents.md`, read on 2026-12-24) calls it "a simple, open format for guiding
-coding agents", a README for agents, and shows free-form Markdown sections. The agents.md site itself was not opened, and how each
-harness loads the file was not checked. Check that when choosing the form of the pointer in `CLAUDE.md`.
+coding agents", a README for agents, and shows free-form Markdown sections. The agents.md site itself was not opened.
+
+**How Claude Code loads it** ([docs](https://code.claude.com/docs/en/memory), read on 2026-12-24). By default, with both files present it
+reads only `CLAUDE.md`; a `CLAUDE.md` with the line `@AGENTS.md` brings the other in. A sentence such as "see AGENTS.md" loads it only
+if the model decides to open the file. So `CLAUDE.md` must import it, not point at it. How other harnesses load the file was not checked.
 
 <!-- ===================== BEGIN DRAFT OF /AGENTS.md ===================== -->
 
@@ -77,6 +81,7 @@ Full map: [docs/architecture/modules.md](docs/architecture/modules.md).
 
 Work is a GitHub issue. Start only when it is labelled `agent-ready`, which means: acceptance is a command with its expected
 output, scope and out of scope are written, and no assumption is open. Issues labelled `human-only` are not for agents.
+If you were given a task directly, that text is the issue: start, and follow the same rules.
 A change to the core, the wire format or security needs the maintainer's OK on the plan before any code.
 
 ## When to stop
@@ -87,6 +92,9 @@ where something appears in a UI), stop.** Do not pick the likely answer and go o
 1. Write the assumption in the issue: what you assumed, what depends on it, who can confirm it.
 2. Label the issue `needs-clarification`.
 3. Wait. Continue only with work that does not depend on the answer.
+
+If there is no issue, or nobody can answer, write the open assumption in your final report and do only the part that does not
+depend on it.
 
 Stop in the same way when a rule in this file and the task ask for different things.
 

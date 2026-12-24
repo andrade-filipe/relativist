@@ -26,11 +26,12 @@ developer's or the agent's machine, before CI.
 **Two decisions this needs from the maintainer**
 
 1. *Start blocking or start informative?* The design (§7.10) says a new gate starts informative. But a rule put in
-   `.semgrep/` blocks at once: the shared workflow runs that folder with `--error` (`rust-ci.yml:182`), inside the
+   `.semgrep/` blocks at once: the shared workflow runs that folder with `--error` (`rust-ci.yml:174`), inside the
    required check. This page proposes blocking from day one only where the count today is zero, or becomes zero in the same PR.
 2. *Before or after the W2 baseline?* The design puts H2 in W3. CI steps, semgrep rules and clippy lints are gates of the
    repository; hooks, `.claude/`, `CLAUDE.md` and `AGENTS.md` are the harness. The second group waits for the
-   baseline. Whether the first group may land earlier is the maintainer's call.
+   baseline. Whether the first group may land earlier is the maintainer's call: decision 15 of the
+   [W3 plan](../plans/2026-12-24-w3-first-harness-changes.md), default yes. The first question is its decision 7.
 
 ## The table
 
@@ -43,7 +44,7 @@ result; **[not run]** means it was not, because cargo and semgrep were out of bo
 |---|---|---|---|---|---|---|
 | 1 | v1 is frozen: do not modify `v1-feature-complete` (12) | GitHub branch lock, admins included; `branch-policy.yml:59-62` rejects PRs into it; a tag ruleset protects `v*` | none | required | `gh api repos/andrade-filipe/relativist/branches/v1-feature-complete/protection --jq .lock_branch.enabled` → `true` **[ran]** | none |
 | 2 | Branch from `develop`, PR into `develop`; only `develop`, `release/*`, `hotfix/*` target `main` (14, 115) | `branch-policy.yml:43-57`; its check `validate` is required on both branches | none in code; turn on "do not allow bypass" (Q10) | required | name regex of `branch-policy.yml:47`: `feature/x` matches, `my-branch` does not **[ran]** | `enforce_admins` is off on `develop` and `main`: an admin can merge a red PR |
-| 3 | `cargo test --lib` stays green (15, 25, 116) | `ci.yml:37-46` → `rust-ci.yml:127-133`; second feature column `ci.yml:52-62`; aggregator | none | required | break one assertion in `reduction/engine.rs`, open a PR → `gate / tests (nextest)` red **[not run]** | none |
+| 3 | `cargo test --lib` stays green (15, 25, 116) | `ci.yml:37-46` → `rust-ci.yml:119-124` (`nextest run` is line 123); second feature column `ci.yml:52-62`; aggregator | none | required | break one assertion in `reduction/engine.rs`, open a PR → `gate / tests (nextest)` red **[not run]** | none |
 | 4 | The 690-test floor never drops (15, 116) | **nothing** counts tests | T1: compare the JUnit count with a committed floor | informative, then required | the grep in T1 on the report of CI run 51441170168 → `1734` **[ran]**; set the floor to 1735 → job red **[not run]** | the floor must be edited when tests are removed on purpose. 690 protects nothing now: CI runs 1734 |
 | 5 | TDD: the failing test comes first (15, 116) | in part: `mutants.yml:61` (mutants on changed core lines) and `coverage.yml` report; PR template checkbox | none new. After some green weeks, decide on promoting mutants-on-the-diff for the core | informative | PR #72 weakened one assertion → comment "Missed mutants (3)", score 40% **[ran: read the PR]** | the *order* cannot be seen after a squash. The tools show the test bites, not that it came first. The reviewer checks the rest |
 | 6 | Core, engine and invariant behaviour gets a **library unit test** (116) | in part: the mutation job runs `--lib` only (`.cargo/mutants.toml:15`), so behaviour tested only in `tests/` shows up as a missed mutant | none new; same as 5 | informative | move a core test from `src/` to `tests/`, touch the line it covers → a missed mutant in the comment **[not run]** | covers `net`, `reduction`, `partition`, `merge` only |
@@ -84,7 +85,7 @@ files, and the note that the full `cargo test` is optional. Facts go stale inste
 | 11, direction | **3** | `partition/helpers.rs:7` imports `crate::merge::GridConfig`; `net/core.rs:921` and `:933` call `crate::protocol::bincode_v2` |
 | 12, async, tokio, I/O | 0 | clock: 15 `Instant::now()` in `merge/grid.rs` |
 | 13, `.unwrap()` | **23** | bench 14, reduction 5, net 2, partition 1, protocol 1 |
-| 13, wider reading in `CODING_STANDARDS.md` | **22** `.expect(`, **16** `panic!` | expect: partition 7, encoding 5, merge 4, worker 3, others 3. panic: merge 9, partition 4, others 3 |
+| 13, wider reading in `CODING_STANDARDS.md` | about **22** `.expect(` and **16** `panic!` (a second script counted 21 and 15) | expect: partition 7, encoding 5, merge 4, worker 3, others 3. panic: merge 9, partition 4, others 3 |
 | 14, `unsafe` without `SAFETY` | **1** of 3 blocks | `bench/memory_probe.rs:212` |
 | 15, print macros in `relativist-core` | **115** | 110 `println!`, 1 `print!`, 4 `eprintln!`: `commands.rs` 87, `io/mod.rs` 17, `bench/validate.rs` 11 |
 | 16, `anyhow` | 0 | - |
@@ -177,16 +178,38 @@ refuses the import. That is a larger change and needs its own decision.
   env:
     GH_TOKEN: ${{ github.token }}
     PR: ${{ github.event.pull_request.number }}
+    BASE: ${{ github.base_ref }}
+    HEAD: ${{ github.head_ref }}
+    HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
     FROZEN: '^(reproduce_article/results|docs/article_read_only|docs/_archive)/'
   run: |
     set -euo pipefail
+    # The release PR: its files were checked on the way into develop.
+    if [ "$BASE" = main ] && [ "$HEAD" = develop ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+      echo "frozen paths: skipped, develop -> main"; exit 0
+    fi
+    expected=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .changed_files)
     gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-      --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files"
-    if grep -E "$FROZEN" "$RUNNER_TEMP/files"; then echo "::error::This PR changes frozen files."; exit 1; fi
+      --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/files"
+    seen=$(wc -l < "$RUNNER_TEMP/files")
+    echo "frozen paths: examined $seen of $expected files"
+    if [ "$seen" -eq 0 ] || [ "$seen" -ne "$expected" ]; then
+      echo "::error::The file list is empty or incomplete."; exit 1
+    fi
+    if tr '\t' '\n' < "$RUNNER_TEMP/files" | grep -E "$FROZEN"; then echo "::error::This PR changes frozen files."; exit 1; fi
 ```
 
-To change a frozen path on purpose, edit the list in the same PR, so the reviewer sees it. Limit: the API lists at most 3000 files
-per PR (from memory, not checked).
+**Why it skips the release PR.** `branch-policy.yml` also runs on `develop` → `main`, and that PR carries the three files under
+`docs/_archive/github-templates/` that #49 added. Without the skip, the required check `validate` would block the release. The skip asks
+for all three conditions, because a fork can also name its branch `develop`. A `release/*` branch is still checked, so merge `develop` into
+`main` before cutting one.
+
+**Before it lands:** PR #52 (an open draft on 2026-12-24) adds two files under `docs/_archive/backlog/`. Merge it first, or move them.
+
+To change a frozen path on purpose, edit the list in the same PR, so the reviewer sees it. If the API does not return every file (it is
+said to list at most 3000 per PR; from memory, not checked), the count does not match and the step fails instead of passing.
+This version of the step was **not run**. Proof to ask for: a PR that touches a frozen file is red, a normal PR prints
+`examined N of N`, and the release PR prints `skipped`.
 
 **T1, test floor: one job in `ci.yml` after `gate`.** Download the `junit` artifact that `gate` already uploads, read the count,
 compare it with a number committed in the repo. No build.
@@ -205,7 +228,7 @@ grep -oE '<testsuites [^>]* tests="[0-9]+"' "$JUNIT" | grep -oE '[0-9]+"$' | tr 
    from `relativist-core`, because the subcommands live there (`commands.rs`).
 3. **Newtype IDs.** `CLAUDE.md:67` and `CODING_STANDARDS.md:36` give `struct AgentId(u32)` as the example. The code has
    `pub type AgentId = u32`, and so do SPEC-02 (line 156) and, for `WorkerId`, SPEC-04 (line 156). SPEC-21 (line 362) says both are newtypes.
-4. **`unwrap` or more.** `CLAUDE.md:61` bans `unwrap()`. `CODING_STANDARDS.md:27` also bans `expect()` and `panic!`. The code has 23, 22 and 16.
+4. **`unwrap` or more.** `CLAUDE.md:61` bans `unwrap()`. `CODING_STANDARDS.md:27` also bans `expect()` and `panic!`. The code has 23, about 22 and about 16.
 5. **"Inviolable" direction.** `CLAUDE.md:54` and `CODING_STANDARDS.md:47-54` call it inviolable. Three lines break it.
 6. **"No I/O" and the clock.** The core reads the clock 15 times in `merge/grid.rs`, for metrics. The rule does not mention clocks. The CodeRabbit
    instructions (#78) accept a clock that only feeds metrics. Write that in the rule, or move the clock out of the core.
@@ -236,12 +259,12 @@ Cheapest and most valuable first. One PR per line.
 | Order | What | Rules | Why here |
 |---|---|---|---|
 | 1 | S1 and S2: pure core, and direction for `reduction/` and `protocol/` | 11, 12 | one new file, zero hits today, protects the main design rule |
-| 2 | F1: frozen paths | 23, 25 | one step; protects evidence that cannot be made again; the rule was already broken once |
+| 2 | F1: frozen paths, after #52 is merged or moved | 23, 25 | one step; protects evidence that cannot be made again; the rule was already broken once |
 | 3 | S4 and S5: `SAFETY` comments, no `anyhow` | 14, 16 | same file as 1, plus one comment to write |
 | 4 | L1: no print macros | 15 | one attribute and three local exceptions, no change in behaviour |
 | 5 | Fix the 3 direction breaks, then S3 | 11 | small refactor in the core, so it takes the approval lane (design §9) |
-| 6 | L2: `unwrap_used`, then `expect_used` | 13 | 23, then 22 sites; benchmark the 5 in `reduction/` |
-| 7 | Correct the documents: contradictions 1, 9, 10, 14, 16 | - | no code. `CLAUDE.md` itself waits for the baseline |
+| 6 | L2: `unwrap_used`, then `expect_used` | 13 | 23, then about 22 sites; benchmark the 5 in `reduction/` |
+| 7 | Correct the documents: contradictions 1, 9, 10, 14, 16 | - | no code, but **part of package P2** (Task 20 of the W3 plan): agents are sent to `CODING_STANDARDS.md`, so correcting it is a harness change and waits for the baseline, like `CLAUDE.md` |
 | 8 | Decide: newtype IDs, derives, clock in the core | 12, 18, 19 | a rule the code does not follow teaches readers to ignore rules |
 | 9 | T1: test floor. `--workspace` for clippy | 4, 8 | useful, but review already sees most of it |
 | 10 | `kb check --strict` and the link check, with K2. Promote mutants on the diff | 5, 6, 28 | needs some green weeks first (design §7.10) |
@@ -253,6 +276,7 @@ Proposal: `AGENTS.md` links here.
 ## Not verified
 
 - No semgrep rule and no clippy attribute on this page was executed. The regular expressions were run in Python, or with `git grep`, on the real files.
+- F1 as written now was not run. Only its path filter was, on PRs #49 and #45.
 - That `xtask` is not linted in CI comes from reading `Cargo.toml` and the workflow, not from a run.
 - Where the number 690 comes from. Counting test attributes gives 681 at the tag and 702 at the head of the v1 branch; the suite was not run.
 - The "~90 `run_grid` tests" of `CLAUDE.md:15`. In the CI report, 40 tests have `run_grid` in their name; others may use it without saying so.
