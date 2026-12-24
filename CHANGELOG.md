@@ -37,6 +37,8 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
   free ports. One of them could be lost, because the search for the number to
   print disconnected it before the net was saved.
+- **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
+  absent, as the documentation and SPEC-10 R13 already said.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
   1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
   ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42).
