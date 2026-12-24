@@ -48,6 +48,14 @@ Bucket **A** = can merge before the baseline. **B** = prepare on a branch, do no
 | 24 | Remove the old corpus (M8 part 2) | C | approval | 23, P3 merged | 2 PRs, almost all deletions |
 | 25 | Close the wave | C | agent | all | 1 PR, ~20 lines |
 
+**Two waves.** On 2026-12-24 the maintainer split W3 (decision 12):
+
+- **W3a:** tasks 1–8, 10–14, 19 and 20, with the gates of P1 and P2. It ends with a first verdict and the live site.
+- **W3b:** tasks 9, 15, 16, 21 and 24, with the gate of P3. It starts with SPEC-04; the rest of 16 is decided after that. It ends with the
+  specs out of the tree.
+- **Postponed, no date:** 18, 23, the part of 17 that W3b does not need, and the weekly drift and monthly rotation of 4. So 24 no longer
+  waits for 23, and 21 waits only for the part of 17 that is kept.
+
 **Order of execution.** Start with 1, 5 and 8. Task 2 starts when the first 20 eval tasks are merged in the private evals repo;
 on 2026-12-24 they were still in validation ([current phase](../../current-phase.md)).
 
@@ -73,19 +81,19 @@ any time:    9 · 10 · 11 ─▶ 12 · 13 · 14          on branches meanwhile:
 | 9 | Where decisions live | project and process in `docs/adr/`; engine design in `docs/kb/decision/` |
 | 10 | H1: archive folder or delete | delete: git history and the tag `sdd-archive-2026-12` keep the files |
 | 11 | Who merges into `develop`: the design and this plan disagreed, see below | the design's rule: only he merges. `main`: only he merges, in every option |
-| 12 | One wave, or W3a and W3b with parts postponed; see below | one wave, as in design §8 |
+| 12 | One wave, or W3a and W3b with parts postponed; see below | **answered on 2026-12-24: W3a and W3b** |
 | 13 | The campaign design: about 1,206 runs, or fewer; see below | the approved one: 5 trials, one gate per package |
 | 14 | The 5 process tasks in the baseline; see below | out until he approves them; meanwhile 5 more tasks of another kind take their place |
 | 15 | CI checks before the baseline (Tasks 10, 13); see below | yes |
 
-**Decisions 11 to 15 in full.** An independent review of this plan (2026-12-24) raised them. Nothing here is accepted yet: the
-tasks below are written for the approved design, and change only after his answer. "What waits" lists the tasks to ask about before
+**Decisions 11 to 15 in full.** An independent review of this plan (2026-12-24) raised them. He answered 12 on 2026-12-24;
+11, 13, 14 and 15 are open. The tasks below are written for the approved design, and change only after his answer. "What waits" lists the tasks to ask about before
 starting them; when one is next in line and there is still no answer, the default applies.
 
 | # | Question | Options | Recommendation, and why | Default if he does not answer | What waits |
 |---|---|---|---|---|---|
 | 11 | Who may merge a PR into `develop`? | **A.** Only the maintainer. Design §7.0: "Merge is always the maintainer's"; the decision log (D2) says the same. **B.** Anyone, on green CI and an independent review: what this row said before. **C.** The maintainer, or an agent on his explicit instruction for that PR | **C.** He still decides every merge, but does not have to do each one by hand. This changes design §7.0 and the decision log (D2: the maintainer reviews and merges): the decision stays his, the act does not | A | no task; each finished PR waits for him. The line "A person merges" in the draft `AGENTS.md` follows the answer (20) |
-| 12 | Split W3 in two and postpone part of it? | **A.** One wave. **B.** W3a = 1–8, 10–14, 19, 20 and their gates. W3b = 9, 15, 16, 21, 24 and the gate of P3, with SPEC-04 first and a decision on the rest after it. Postponed: M7 (18, 23), most of M6 (17), weekly drift and monthly rotation (part of 4) | **B.** The first verdict and the live site come sooner, and Task 16 alone is 22 PRs. M7 can wait because the aliases in the nodes keep most old ids resolvable; 24 would then no longer wait for 23, and 21 would wait only for the part of 17 that is kept. The price: "specs retired from the tree" leaves the W3 exit check of design §8 and moves to W3b, so the design changes | A | 17, 18, 23, 24 and the exit check in 25. 16 stops after SPEC-04 anyway (decision 6). Nothing in W3a waits |
+| 12 | Split W3 in two and postpone part of it? | **A.** One wave. **B.** W3a = 1–8, 10–14, 19, 20 and their gates. W3b = 9, 15, 16, 21, 24 and the gate of P3, with SPEC-04 first and a decision on the rest after it. Postponed: M7 (18, 23), most of M6 (17), weekly drift and monthly rotation (part of 4) | **Answered: B.** The first verdict and the live site come sooner, and Task 16 alone is 22 PRs. M7 can wait because the aliases in the nodes keep most old ids resolvable; 24 would then no longer wait for 23, and 21 would wait only for the part of 17 that is kept. The price: "specs retired from the tree" leaves the W3 exit check of design §8 and moves to W3b, so the design changes | — | nothing: answered |
 | 13 | Which campaign design, and which question does it answer? | **A.** As approved: 6 + 300 + 3 × 300 = **1,206 runs**. **B.** The same shape with 3 trials: 6 + 180 + 3 × 180 = **726**. **C.** Three interleaved arms in one campaign (baseline, P1, P1+P2), then P3 against its base, plus one control trial per task in each campaign: 6 + 270 + 180 + 60 = **516** | **C**, with the question fixed beforehand: "not worse by more than X points", X chosen by him, and tokens per run compared too, since P1 and P3 claim to save context. It is 43% of the runs of A, and the first arm *is* the baseline, so nothing merges before it has a number. The price is below | A | 4 (baseline and gate files), 7, 22. Not 1, 2, 3, 5 and 6 |
 | 14 | May the 5 process tasks (E5) enter the baseline? | **A.** He approves them in the private evals repo; the first 20 and 10 new ones make 30. **B.** They stay out; 25 remain, so Task 2 grows from 10 to 15 new tasks | **A.** They measure how an agent works, which no other kind does, and reading them costs no run. The W2 plan already says no campaign uses them before his approval | B | the final count in 2, and the task lists of 4, 7 and 22. The pilot uses approved kinds only. **Under B the baseline and P1 go on, but the gate of P2 (22) cannot run, so 21, 23, 24 and 25 wait too** |
 | 15 | May CI steps, semgrep rules and lints land before the baseline? | **A.** Yes: they are gates of the repository. **B.** No: they wait like the harness | **A.** The baseline is pinned to a recorded variant, and a campaign run does not run this repo's CI | A | nothing |
@@ -387,8 +395,8 @@ Today `.claude/` has 63 files, 306 KB and 11 skills. `CLAUDE.md` and the agent f
 - **Done when:** `test ! -d docs/specs && test ! -d docs/_archive && echo gone` prints `gone`, and CI is green.
 
 ### Task 25: Close the wave
-**C:** last. Update `docs/current-phase.md`; close #57 and #63–#67 with links to their PRs.
-- **Done when:** the exit checks of design §8 hold: a first verdict, no specs in the tree, the site live. Only decision 12 can move the second one.
+**C:** last in each of the two waves. Update `docs/current-phase.md`; close #57 and #63–#67 with links to their PRs, each in its wave.
+- **Done when:** the exit checks of design §8 hold: for W3a, a first verdict and the site live; for W3b, no specs in the tree.
 
 ## Where the design and the repo disagree
 

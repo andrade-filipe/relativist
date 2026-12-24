@@ -380,8 +380,8 @@ a contract or invariant. The target is a hypothesis; M6 measures it.
 | M7 | Rewire code references: `SPEC-NN` comments → node IDs (mechanical, scripted, one PR); aliases stay as a fallback | `grep -r "SPEC-[0-9]" src` returns 0, or only documented aliases | agent |
 | M8 | Retire the old format from the live tree: remove `docs/specs/`, `docs/_archive/`, the SDD agents/packs in `.claude/`; update `CLAUDE.md`/`AGENTS.md`, `CONTRIBUTING.md`, `docs/README.md` and the RPI agents to read the KB | tree free of SDD artefacts; the harness eval (W2 baseline vs now) shows *better* or *inconclusive*, never *worse* | approval |
 
-Order: M0–M1 right after K0/K1 (W2), the pilot M2–M3 in W2, the rollout M4–M8 in W3 together with K2/K3/K6
-(the Starlight site is built on the new nodes, not on the old specs).
+Order: M0–M1 right after K0/K1 (W2), the pilot M2–M3 in W2, the rollout M4–M6 and M8 in W3b, after the
+site of W3a (built on the new nodes, not on the old specs). M7 has no date.
 
 ### 7.7 Suggested pillar 7 — Spec and clarification protocol (the anti-assumption pillar)
 
@@ -462,7 +462,8 @@ Dependencies first; each wave ends with a measurable change against §3.
 | **W0 — Repair and unblock** | U0, Q0, Q1, C1, O0 | Real vulnerabilities, a dead test tier, a logging bug and a missing connect timeout are debt every later gate would trip on | `cargo deny check advisories` clean except documented ignores; Extended Tests green; lib test step measured on CI |
 | **W1 — Upstream, paved road, the decisions that shape the rest** | U1–U5, U7 (Epics + open TASKs), U8, C2, C3, Q2, Q3, Q6 (informative), Q9, Q10, Q11, S1; decide the release model (C4 design) and the agent identity (§7.0) | From here on the backlog lives in issues, and the rules every later slice runs under are fixed | findings and open backlog are issues in the Project; CodeRabbit reviews a PR; no admin bypass needed |
 | **W2 — Evals foundation + harness baseline** | E1, E3, E3b, E4, E5 (authoring), E6, E8, E7 (2 adapters), Q4, Q5 (informative), K0, K1 (report mode), M0, M1, the SDD pilot M2–M3; then **one approved baseline run of the current harness** on ≥30 tasks | Premise 2: no harness change before the current harness has a number | 30 validated tasks; a baseline result file for the current harness |
-| **W3 — First harness changes, each through the eval gate** | SDD retirement M4–M8, K6 (`AGENTS.md`), H1–H3, S2, S3, K2, K3 (Starlight site on the new nodes), E9 cadence | Every change here is measured against the W2 baseline | first *better / worse / inconclusive* verdict; specs retired from the tree; site live |
+| **W3a — First harness changes, each through the eval gate** | K6 (`AGENTS.md`), H1–H3, S2, S3, `kb check` in CI (part of K2), K3 (Starlight site on the new nodes), campaign files (part of E9) | Every change here is measured against the W2 baseline. Split from W3b by the maintainer on 2026-12-24, so that the first verdict comes sooner | first *better / worse / inconclusive* verdict; site live |
+| **W3b — The specs leave the tree** | SDD retirement M4–M6 and M8, the rest of K2; SPEC-04 first | The migration alone is 22 pull requests, and its gate comes after those of W3a. M7 and the drift and rotation runs of E9 have no date | specs retired from the tree |
 | **W4 — Observability** | O1, O2; then O3, O4, B1 once O2 measured the backend's real cost | The system and the agents become visible | dashboards for BSP and for agent cost |
 | **W5 — Autonomy, first rung** | U6, U9, E2, K7, first rung of §9 (dependency bumps), deferred items whose trigger fired | Needs W2–W4 | dependency bumps merge on green gates without the maintainer touching them |
 | **W6 — Release** | C4 (build), C5, C6, C7 decision, SEC1–SEC3 | Professional release once the gates exist | signed release with SBOM and provenance |
