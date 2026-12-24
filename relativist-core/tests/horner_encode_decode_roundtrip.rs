@@ -189,12 +189,13 @@ fn decode_unknown_codec_returns_config_error() {
 // PT-0731-09 (optional): for all envelope-bounded Horner inputs,
 // save/load is semantically transparent.
 //
-// Generates `coeffs ∈ [0, 10000]^k`, `k ∈ {1, 2}`, `x ∈ [0, 100]` to stay
-// within the v1 readback envelope (degree-2 requires `c2 == 1` per
-// HornerCodec — outside the property generator). Capped at 12 cases to
-// keep debug builds under ~60s (each case re-encodes + re-reduces +
-// re-decodes twice over a non-trivial HornerCodec input space). Release
-// builds are ~20× faster and complete in well under 10s.
+// Generates `coeffs ∈ [0, MAX_COEFF]^k`, `k ∈ {1, 2}`, `x ∈ [0, MAX_X]` to
+// stay within the v1 readback envelope (degree-2 requires `c2 == 1` per
+// HornerCodec — outside the property generator). The time of a case grows
+// with the value of the polynomial. With `x` up to 100, a run of these 12
+// cases took from 5 to 23 minutes in CI, depending on the draw, and once
+// passed the limit of the job. The large `x` stays in the fixed input of
+// IT-0731-02 and IT-0731-05.
 //
 // D-017 SF-004 fix: silent skip-arms on encoder rejection used to risk
 // "test passes because nothing was tested" — an envelope tightening that
@@ -204,12 +205,15 @@ fn decode_unknown_codec_returns_config_error() {
 // encoder rejects more than 50% of inputs, so a future envelope
 // tightening that silently nukes PT-0731-09 surfaces as a hard error.
 
+const MAX_COEFF: u64 = 10_000;
+const MAX_X: u64 = 10;
+
 proptest::proptest! {
     #![proptest_config(proptest::test_runner::Config { cases: 12, .. proptest::test_runner::Config::default() })]
     #[test]
     fn save_load_roundtrip_preserves_decoded_value(
-        coeffs in proptest::collection::vec(0u64..=10_000, 1..=2),
-        x in 0u64..=100u64,
+        coeffs in proptest::collection::vec(0..=MAX_COEFF, 1..=2),
+        x in 0..=MAX_X,
     ) {
         let input = format!(r#"{{"coeffs":{:?},"x":{}}}"#, coeffs, x);
         let reg = default_registry();
@@ -246,7 +250,7 @@ proptest::proptest! {
 // independently of PT-0731-09's runtime ordering (cargo can run tests
 // in any order), so the guard is robust against shared-state leaks.
 //
-// With the current envelope (`coeffs.len() in {1, 2}`, `x in [0, 100]`)
+// With the current envelope (`coeffs.len() in {1, 2}`, `x in [0, MAX_X]`)
 // every generated case is in-envelope, so the realistic acceptance
 // ratio is ~100%; the 50% floor leaves slack for narrow future envelope
 // tightenings without ratcheting QA noise — but flips to RED on a
@@ -262,8 +266,8 @@ fn pt_0731_09_acceptance_ratio_above_floor() {
     });
     let reg = default_registry();
     let strat = (
-        proptest::collection::vec(0u64..=10_000, 1..=2),
-        0u64..=100u64,
+        proptest::collection::vec(0..=MAX_COEFF, 1..=2),
+        0..=MAX_X,
     );
 
     let mut accepted = 0usize;
