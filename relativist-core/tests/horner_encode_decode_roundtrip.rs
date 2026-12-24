@@ -189,12 +189,15 @@ fn decode_unknown_codec_returns_config_error() {
 // PT-0731-09 (optional): for all envelope-bounded Horner inputs,
 // save/load is semantically transparent.
 //
-// Generates `coeffs ∈ [0, 10000]^k`, `k ∈ {1, 2}`, `x ∈ [0, 100]` to stay
-// within the v1 readback envelope (degree-2 requires `c2 == 1` per
-// HornerCodec — outside the property generator). Capped at 12 cases to
-// keep debug builds under ~60s (each case re-encodes + re-reduces +
-// re-decodes twice over a non-trivial HornerCodec input space). Release
-// builds are ~20× faster and complete in well under 10s.
+// Generates `coeffs ∈ [0, MAX_COEFF]^k`, `k ∈ {1, 2}`, `x ∈ [0, 100]` to stay
+// within the v1 readback envelope: with two coefficients, the decoder refuses
+// a second one above 1025, and the test would compare two errors (degree-2
+// requires `c2 == 1` per HornerCodec — outside the property generator).
+//
+// The limit also bounds the time. The second coefficient sets the number of
+// interactions, both coefficients and `x` set the size of the net, and a debug
+// build checks the whole net after each interaction. With coefficients up to 10,000,
+// these 12 cases took from 5 to 23 minutes in CI, depending on the draw.
 //
 // D-017 SF-004 fix: silent skip-arms on encoder rejection used to risk
 // "test passes because nothing was tested" — an envelope tightening that
@@ -204,11 +207,13 @@ fn decode_unknown_codec_returns_config_error() {
 // encoder rejects more than 50% of inputs, so a future envelope
 // tightening that silently nukes PT-0731-09 surfaces as a hard error.
 
+const MAX_COEFF: u64 = 1_000;
+
 proptest::proptest! {
     #![proptest_config(proptest::test_runner::Config { cases: 12, .. proptest::test_runner::Config::default() })]
     #[test]
     fn save_load_roundtrip_preserves_decoded_value(
-        coeffs in proptest::collection::vec(0u64..=10_000, 1..=2),
+        coeffs in proptest::collection::vec(0..=MAX_COEFF, 1..=2),
         x in 0u64..=100u64,
     ) {
         let input = format!(r#"{{"coeffs":{:?},"x":{}}}"#, coeffs, x);
@@ -262,7 +267,7 @@ fn pt_0731_09_acceptance_ratio_above_floor() {
     });
     let reg = default_registry();
     let strat = (
-        proptest::collection::vec(0u64..=10_000, 1..=2),
+        proptest::collection::vec(0..=MAX_COEFF, 1..=2),
         0u64..=100u64,
     );
 

@@ -34,6 +34,11 @@ Future work tracked in `docs/reference/next-steps.md`.
   partition lifecycle INFO events are shown by default again (#36).
 - **Protocol:** TCP connects are bounded by a 10 s timeout instead of
   waiting on the OS default (#39).
+- **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
+  free ports. One of them could be lost, because the search for the number to
+  print disconnected it before the net was saved.
+- **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
+  absent, as the documentation and SPEC-10 R13 already said.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
   1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
   ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42); the
@@ -41,6 +46,9 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **CI:** the Extended Tests workflow is green again (a lint test that
   grepped `ci.yml` for a literal command line was fixed, and a
   VmHWM-vs-VmRSS flake was quarantined) (#46).
+- **Benchmarks:** `MemoryProbe::peak_bytes` is never below a value that
+  `current_bytes` returned before in the same process, and the quarantined
+  test runs again (#47).
 
 ### Changed
 
