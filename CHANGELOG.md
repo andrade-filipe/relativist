@@ -40,6 +40,9 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **CI:** the Extended Tests workflow is green again (a lint test that
   grepped `ci.yml` for a literal command line was fixed, and a
   VmHWM-vs-VmRSS flake was quarantined) (#46).
+- **Benchmarks:** `MemoryProbe::peak_bytes` is never below a value that
+  `current_bytes` returned before in the same process, and the quarantined
+  test runs again (#47).
 
 ### Changed
 
