@@ -16,7 +16,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, throwaway/w3-kb-strict-red]
   pull_request:
     branches: [main, develop]
 

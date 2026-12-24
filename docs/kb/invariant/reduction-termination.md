@@ -15,7 +15,7 @@ status: current
 ---
 
 **Statement.** For a terminating net `reduce_all` returns after exactly the unique interaction count of
-[[invariant/strong-confluence]]. For a net that does not terminate, `reduce_n(net, budget)` returns after at most `budget` interactions
+[[invariant/this-page-does-not-exist]]. For a net that does not terminate, `reduce_n(net, budget)` returns after at most `budget` interactions
 (exactly `budget` while redexes remain).
 
 **Why it matters.** `reduce_all` on a non-terminating net loops forever; that is a documented limitation, not a bug,
