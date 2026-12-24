@@ -1786,6 +1786,77 @@ mod tests {
         }
     }
 
+    /// Gives a worker one connection that is already open.
+    struct OneConnection(Option<TransportStream>);
+
+    #[async_trait::async_trait]
+    impl Transport for OneConnection {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            Ok(())
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            unreachable!("a worker does not accept connections")
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            Ok(self.0.take().expect("the worker connects once"))
+        }
+    }
+
+    /// SPEC-05 R30a: the only redex of this net joins the first and the last
+    /// agent, so the partitions cut it in the first round.
+    #[tokio::test]
+    async fn strict_mode_ends_when_the_only_redex_is_on_the_border() {
+        use crate::partition::ContiguousIdStrategy;
+        use crate::protocol::worker::run_worker;
+
+        // Three interactions, so at most three rounds (SPEC-05, Property 3).
+        let net = crate::io::generators::erasure_propagation(3);
+        let mut sequential = net.clone();
+        let expected = reduce_all(&mut sequential).total_interactions;
+
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 2,
+            ..NodeConfig::default()
+        };
+        let mut workers = Vec::new();
+        for _ in 0..2 {
+            let mut transport = OneConnection(Some(client.connect().await.unwrap()));
+            let config = config.clone();
+            workers.push(tokio::spawn(async move {
+                run_worker(&config, None, &mut transport).await
+            }));
+        }
+        let grid_config = GridConfig {
+            num_workers: 2,
+            strict_bsp: true,
+            // Without the step on the border, the loop would only stop here.
+            max_rounds: Some(4),
+            ..GridConfig::default()
+        };
+        let (reduced, metrics) = run_coordinator(
+            net,
+            &config,
+            &grid_config,
+            &ContiguousIdStrategy,
+            None,
+            &mut server,
+        )
+        .await
+        .unwrap();
+        for worker in workers {
+            worker.await.unwrap().unwrap();
+        }
+
+        assert!(metrics.converged);
+        assert_eq!(metrics.total_interactions, expected);
+        assert!(metrics.border_interactions_per_round[0] > 0);
+        assert!(crate::bench::isomorphism::nets_isomorphic(
+            &sequential,
+            &reduced
+        ));
+    }
+
     #[tokio::test]
     async fn test_accept_workers_success() {
         let (mut server, mut client) = ChannelTransport::pair(2, 65536);
