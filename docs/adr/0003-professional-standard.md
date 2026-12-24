@@ -75,10 +75,11 @@ Two decisions taken under this standard have their own records: [ADR 0001](0001-
 Good:
 - The custom code stays small: policy and glue, not tracking, review, evals or dashboards.
 - A harness change can get a verdict (better, worse or inconclusive) instead of an opinion.
-- Checks are deterministic first, AI review second, and a person merges.
+- Checks are deterministic first, AI review second, and a person merges until a class of change earns auto-merge
+  with evidence (design §9).
 
 Bad / risks:
-- Many third-party tools to pin and follow; some are young or proprietary (design §13).
+- Many third-party tools to pin and follow; some are young or proprietary (design §13 and Appendix A).
 - The eval tasks are private (design §7.2), so contributors cannot reproduce a harness verdict.
 - A verdict may well be *inconclusive*: telling small effects apart takes many tasks (design §7.2).
 - A rule against the "wall of tools" must be enforced by hand: a tool that feeds no gate, dashboard or eval is
