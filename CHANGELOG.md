@@ -49,6 +49,10 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **Benchmarks:** `MemoryProbe::peak_bytes` is never below a value that
   `current_bytes` returned before in the same process, and the quarantined
   test runs again (#47).
+- **Strict mode over TCP:** `coordinator --strict-bsp` now reduces each border
+  redex once per round, as `local --strict-bsp` already did. Before, a redex
+  that the partitions cut in every round was never reduced, and the run did
+  not end.
 
 ### Changed
 
