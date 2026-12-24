@@ -53,7 +53,10 @@ Future work tracked in `docs/reference/next-steps.md`.
   (#49) and a shared issue-intake gate that labels incomplete issues (#50).
 - **API:** `TransportConfig` has a new public field, `connect_timeout`; code
   that lists every field of the struct has to add it (#39).
-- **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44).
+- **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44); the unmaintained
+  `rustls-pemfile` is gone, PEM files are read with `rustls-pki-types` (#37),
+  and `security/tls.rs` no longer calls the constructors that rustls 0.23.49
+  deprecates (#41).
 
 ### Added
 
