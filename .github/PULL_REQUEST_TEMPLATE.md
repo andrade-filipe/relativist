@@ -25,9 +25,9 @@ What does this change and why? (One or two sentences.)
 
 ## Gates (CI enforces these)
 
-- [ ] `cargo test` passes — no regression in the test count.
-- [ ] `cargo clippy --all-features -- -D warnings` is clean.
-- [ ] `cargo fmt --check` passes.
+- [ ] `cargo fmt --all --check` passes.
+- [ ] `cargo clippy --all-targets --all-features -- -D warnings` is clean.
+- [ ] `cargo test --lib` passes — no regression in the test count.
 
 ## Docs
 

@@ -37,7 +37,8 @@ Full map: [docs/architecture/modules.md](docs/architecture/modules.md).
 
 - [docs/README.md](docs/README.md): the catalog. Search it by keyword first.
 - [docs/current-phase.md](docs/current-phase.md): what is being worked on now, and what waits for the maintainer.
-- [docs/specs/](docs/specs/README.md): the reference for the design and its invariants (T1-T7, D1-D6, I1-I5, G1).
+- [docs/specs/](docs/specs/README.md): the reference for the design and its invariants (T1-T7, D1-D6, I1-I7, G1). No new spec is
+  needed for a change: the format is retired, and the content is moving.
 - If a document and the code disagree about behaviour, say so in the PR, and fix the one that is wrong.
 
 ## How work arrives
@@ -47,7 +48,8 @@ output, scope and out of scope are written, and no assumption is open. Issues la
 If you were given a task directly, that text is the issue: start, and follow the same rules.
 A change to the core, the wire format or security needs the maintainer's OK on the plan before any code. If you were given such a task
 directly and nobody can answer, write the plan in your final report, make only the change the task asks for, on your branch, and say
-that the plan had no OK. Merging still needs it.
+that the plan had no OK. Merging still needs it. This is the only exception to "discuss in the issue before coding" in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 If the field Effort of the issue is above 3, the first PR proves the riskiest assumption end to end. The volume comes after it.
 
 ## When to stop
@@ -55,8 +57,8 @@ If the field Effort of the issue is above 3, the first PR proves the riskiest as
 **If you find a new assumption that nobody confirmed, and it changes a contract (API, schema, wire format, file format, or
 where something appears in a UI), stop.** Do not pick the likely answer and go on.
 
-1. Write the assumption in the issue: what you assumed, what depends on it, who can confirm it.
-2. Label the issue `needs-clarification`.
+1. Add it to the section "Assumptions to confirm" of the issue, as a new line `- [ ] A2: <assumption> (who or where confirms)`.
+2. The issue is then labelled `needs-clarification`. If you cannot edit it, write a comment, add that label and remove `agent-ready`.
 3. Wait. Continue only with work that does not depend on the answer.
 
 If there is no issue, or nobody can answer, write the open assumption in your final report and do only the part that does not
@@ -64,7 +66,8 @@ depend on it. Stop in the same way when a rule in this file and the task ask for
 
 ## How work leaves
 
-- Branch from `develop`, named `<type>/<description>`. Open the PR into `develop`, never into `main`. The title is a Conventional Commit.
+- Branch from `develop`, named `feature/`, `fix/`, `docs/`, `refactor/`, `test/`, `perf/`, `ci/`, `build/` or `chore/` plus a description.
+- Open the PR into `develop`, never into `main`. The title is a Conventional Commit, such as `feat(partition): ...`.
 - Show evidence: the test that fails without the change, and the commands you ran with their results. Say what you did not run.
 - A person merges. Never merge, never push to `develop` or `main`, never skip a check.
 

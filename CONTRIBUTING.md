@@ -150,7 +150,7 @@ the formal claims. The load-bearing invariants are in
 
 - **T1–T7** — theoretical invariants from Interaction Combinator theory
 - **D1–D6** — distribution invariants for correct partitioned reduction
-- **I1–I5** — implementation invariants for data-structure correctness
+- **I1–I7** — implementation invariants for data-structure correctness
 - **G1** — the fundamental property: `reduce_all(net) ≅ run_grid(net, n)`
 
 Any change that can affect these must keep the tests that verify them green, and

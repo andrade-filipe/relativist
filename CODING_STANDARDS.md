@@ -31,13 +31,14 @@ adding tests; the test count goes up, never silently down.
   may `unwrap()` freely.
 - **No `unsafe` without a `// SAFETY:` comment** that justifies why it is sound.
 - **No `println!` / `eprintln!` in library/production paths.** Use `tracing` macros
-  (`tracing::info!`, `debug!`, …). CLI user-facing output is the only exception, and stays in the
-  `relativist-cli` presentation layer.
+  (`tracing::info!`, `debug!`, …). CLI user-facing output is the only exception. It belongs in
+  the `relativist-cli` presentation layer; today `relativist-core/src/commands.rs` prints too.
 - **Errors:** `thiserror`-derived enums, not `anyhow`, in library crates. One error type per
   module boundary; convert at boundaries with `#[from]`.
 - **Visibility:** prefer `pub(crate)`; make something `pub` only when it is genuinely public API.
 - **IDs are newtypes:** `struct AgentId(u32)`, never bare integers, so the type system catches
-  mix-ups.
+  mix-ups. (Open decision: the code uses aliases today, `type AgentId = u32`. Do not convert them, and do
+  not stop on this, without an issue.)
 - **Derives on public data types:** `#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]`
   where it makes sense.
 - **Comment the IC concepts.** Interaction Combinator semantics (principal vs. auxiliary ports,
@@ -81,7 +82,7 @@ TCP, the design is wrong — push the dependency upward instead.
 ## Specs as reference (not gospel)
 
 The 28 formal specs in [`docs/specs/`](docs/specs/) document the design and the invariants (SPEC-01:
-T1–T7, D1–D6, I1–I5, G1). Under RPI they are **reference**, not a process gate: read them to
+T1–T7, D1–D6, I1–I7, G1). Under RPI they are **reference**, not a process gate: read them to
 understand *why* the system is shaped the way it is, cite them when a change touches an invariant,
 but you no longer have to author a new spec before every change. New theory still flows
 Theory → design note → code.
