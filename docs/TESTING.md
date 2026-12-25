@@ -29,7 +29,7 @@ cargo nextest run --lib --features streaming-no-recycle
 cargo nextest run -p relativist-core --lib --features tls security::
 cargo test --doc --workspace
 cargo build --release
-semgrep scan --config .semgrep --error .      # project rules: pure core, dependency direction, SPEC-22
+semgrep scan --config .semgrep --error .      # project rules: pure core, dependency direction, unsafe, anyhow, prints, SPEC-22
 ```
 
 (`cargo test --lib` is equivalent to the nextest line when nextest is not installed.)

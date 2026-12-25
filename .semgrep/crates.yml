@@ -1,0 +1,43 @@
+# Rules of the two published crates (CODING_STANDARDS.md). They match text, comments included, and they block.
+rules:
+  # Clippy has a lint for this, but CI runs on Linux and every unsafe block of the
+  # crates is Windows-only today, so the lint would see none of them.
+  - id: unsafe-needs-safety-comment
+    languages: [regex]
+    severity: ERROR
+    message: Say why this unsafe code is sound, in a // SAFETY comment right above it.
+    paths:
+      include:
+        - relativist-core/src/
+        - relativist-cli/src/
+    patterns:
+      - pattern-regex: \bunsafe\s*\{|\bunsafe\s+impl\b
+      - pattern-not-regex: //\s*SAFETY:[^\n]*\n(?:[ \t]*//[^\n]*\n)*[^\n]*?\bunsafe(?:\s*\{|\s+impl\b)
+
+  - id: no-anyhow
+    languages: [regex]
+    severity: ERROR
+    message: Errors are thiserror enums. anyhow and eyre hide which error it was.
+    paths:
+      include:
+        - Cargo.toml
+    pattern-either:
+      - pattern-regex: (?m)^\s*(?:anyhow|eyre|color-eyre)\s*[.=]
+      - pattern-regex: (?m)^\s*\[[^\]\n]*dependencies\.(?:anyhow|eyre|color-eyre)\]
+      - pattern-regex: \bpackage\s*=\s*"(?:anyhow|eyre|color-eyre)"
+
+  - id: no-print-in-the-library
+    languages: [regex]
+    severity: ERROR
+    message: Use tracing. Only the files that write a command's result to the terminal may print.
+    paths:
+      include:
+        - relativist-core/src/
+      exclude:
+        # The output of the commands, and the two reports they print.
+        - relativist-core/src/commands.rs
+        - relativist-core/src/io/mod.rs
+        - relativist-core/src/bench/validate.rs
+        # One line, in a test that says why it was skipped.
+        - relativist-core/src/bench/memory_probe.rs
+    pattern-regex: \b(?:e?print(?:ln)?|dbg)!
