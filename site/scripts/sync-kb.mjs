@@ -11,12 +11,116 @@ const BRANCH = 'develop';
 // Only these folders hold nodes; _templates, _schema and _migration are never published.
 export const TYPES = ['concept', 'contract', 'decision', 'guide', 'invariant'];
 
-// One pass, left to right: code is matched first so that nothing inside it is rewritten.
-const TOKEN =
-  /(^[ \t]*(`{3,}|~{3,})[\s\S]*?(?:^[ \t]*\2[`~]*[ \t]*$|(?![\s\S])))|((?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\4(?!`))|\[\[([^\]\n]*)\]\]|(!?)\[((?:`[^`\n]*`|[^\]`])*)\]\(\s*([^)\s]+)((?:\s+"[^"\n]*")?)\s*\)|^([ \t]{0,3}\[[^\]\n]+\]:[ \t]*)(\S+)/gm;
+// The wikilink rules below are a port of xtask/src/kb/links.rs (`cargo xtask kb check`):
+// the site must resolve exactly what that check accepts. One difference: here an escaped
+// backtick opens no code span.
 
-const escapeLabel = (text) => text.replace(/[\\[\]]/g, '\\$&');
+// Returns [character, run length] when `line` opens a fence.
+function fenceOpen(line) {
+  const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)/);
+  // A backtick fence's info string cannot contain a backtick (that is a code span).
+  if (!match || (match[1][0] === '`' && match[2].includes('`'))) return null;
+  return [match[1][0], match[1].length];
+}
+
+function fenceClose(line, [char, length]) {
+  const match = line.trimEnd().match(/^ {0,3}(`+|~+)$/);
+  return Boolean(match) && match[1][0] === char && match[1].length >= length;
+}
+
+// Replaces inline code spans (backticks included) with spaces; the length does not change.
+function maskCode(text) {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '`') {
+      const step = text[i] === '\\' ? 2 : 1;
+      out += text.slice(i, i + step);
+      i += step;
+      continue;
+    }
+    const runs = /`+/g;
+    runs.lastIndex = i;
+    const open = runs.exec(text)[0];
+    // Closing run: exactly the same length.
+    let close = runs.exec(text);
+    while (close && close[0].length !== open.length) close = runs.exec(text);
+    const end = close ? runs.lastIndex : i + open.length;
+    out += close ? ' '.repeat(end - i) : open;
+    i = end;
+  }
+  return out;
+}
+
+// Calls `prose` on each line outside fences and `fenced` on the others.
+function mapLines(body, prose, fenced = (line) => line) {
+  let fence = null;
+  return body.split('\n').map((line) => {
+    if (fence) {
+      if (fenceClose(line, fence)) fence = null;
+      return fenced(line);
+    }
+    fence = fenceOpen(line);
+    return fence ? fenced(line) : prose(line);
+  });
+}
+
+// The wikilinks of a line whose code is already masked, as ranges with their parts.
+function wikiLinks(line, masked) {
+  const found = [];
+  let from = 0;
+  for (;;) {
+    const start = masked.indexOf('[[', from);
+    if (start < 0) break;
+    const close = masked.indexOf(']]', start + 2);
+    if (close < 0) break;
+    const inner = masked.slice(start + 2, close);
+    if (/[[\]]/.test(inner)) {
+      from = start + 1;
+      continue;
+    }
+    from = close + 2;
+    const target = inner.split('|')[0].split('#')[0].trim().replace(/\\+$/, '').trim();
+    if (!target) continue;
+    const raw = line.slice(start + 2, close);
+    const bar = inner.indexOf('|');
+    const head = bar < 0 ? raw : raw.slice(0, bar);
+    const anchor = head.includes('#') ? head.slice(head.indexOf('#') + 1).replace(/\\+$/, '').trim() : '';
+    found.push({ start, end: from, target, anchor, label: bar < 0 ? '' : raw.slice(bar + 1).trim() });
+  }
+  return found;
+}
+
+// Independent of the line-by-line pass: reads code spans per Markdown block and table cell,
+// and returns the first `[[...]]` still outside code, so that no link is skipped in silence.
+function leftover(body) {
+  const blocks = [[]];
+  const cut = () => blocks.push([]);
+  mapLines(
+    body,
+    (line) => {
+      if (/^\s*\|/.test(line)) {
+        for (const cell of line.split(/(?<!\\)\|/)) blocks.push([cell]);
+        cut();
+        return;
+      }
+      if (!line.trim() || /^\s*([-*+]|\d+[.)]) |^ {0,3}#/.test(line)) cut();
+      blocks.at(-1).push(line);
+      if (/^ {0,3}#/.test(line)) cut();
+    },
+    cut,
+  );
+  for (const block of blocks) {
+    const match = maskCode(block.join('\n')).match(/\[\[[\s\S]*?\]\]/);
+    if (match) return match[0];
+  }
+  return null;
+}
+
+const escapeLabel = (text) => text.replace(/[\\[\]|]/g, '\\$&');
 const nodeUrl = (id) => `${BASE}${id}/`;
+// The heading id Starlight gives a heading with this text.
+const slug = (text) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').replace(/ /g, '-');
 
 function readNodes(kbDir) {
   const nodes = new Map();
@@ -31,29 +135,54 @@ function readNodes(kbDir) {
       if (!match) throw new Error(`${id}: no frontmatter`);
       const data = parse(match[1]);
       if (typeof data?.title !== 'string' || !data.title.trim()) throw new Error(`${id}: no title`);
-      nodes.set(id, { id, file, title: data.title, summary: data.summary, body: match[2] });
+      nodes.set(id, {
+        id,
+        file,
+        title: data.title,
+        summary: data.summary,
+        aliases: data.aliases ?? [],
+        body: match[2],
+      });
     }
   }
   return nodes;
 }
 
-// Nodes have no summary field today, so the first sentence of the body stands in.
+// A wikilink names a node by its id or by one of its aliases.
+function findNode(target, nodes) {
+  return nodes.get(target) ?? [...nodes.values()].find((node) => node.aliases.includes(target));
+}
+
+// Nodes have no summary field today, so the first sentence of the body stands in; for a
+// decision, the first sentence of its outcome.
 function describe(node, nodes) {
   if (typeof node.summary === 'string' && node.summary.trim()) return node.summary.trim();
+  let body = node.body.trim().split('\n');
+  if (node.id.startsWith('decision/')) {
+    const outcome = body.findIndex((line) => line.startsWith('**Outcome.**'));
+    if (outcome >= 0) body = body.slice(outcome);
+  }
   const lines = [];
-  for (const line of node.body.trim().split('\n')) {
+  for (const line of body) {
     if (/^(```|~~~|\||#)/.test(line)) break;
     if (lines.length && (!line.trim() || /^\s*([-*]|\d+\.) /.test(line))) break;
     lines.push(line.trim().replace(/^([-*]|\d+\.) /, ''));
   }
   const text = lines
     .join(' ')
-    .replace(/\[\[([^\]]*)\]\]/g, (_, id) => nodes.get(id)?.title ?? id)
+    .replace(/\[\[([^[\]]*)\]\]/g, (all, inner) => {
+      const [link] = wikiLinks(all, all);
+      return link ? link.label || (findNode(link.target, nodes)?.title ?? link.target) : inner;
+    })
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\*\*[^*]+\.\*\*\s*/, '')
+    // "Option 3." alone only points at the list of options.
+    .replace(/^Option \d+\.\s+/, '')
     .replace(/\*\*|`/g, '')
     .replace(/(?<![\w*])\*(?!\s)([^*]+)\*(?![\w*])/g, '$1');
   const sentence = text.match(/^.*?[.!?](?=\s+[A-Z(]|$)/)?.[0] ?? text;
+  // A lead-in to a list or a table says nothing on its own.
+  if (!sentence || sentence.endsWith(':')) return node.title;
   if (sentence.length <= 200) return sentence;
   return `${sentence.slice(0, 200).replace(/\s+\S*$/, '')}...`;
 }
@@ -77,20 +206,36 @@ function rewriteHref(href, node, { kbDir, repoDir, nodes }, isImage) {
 
 function rewriteBody(node, context) {
   let links = 0;
-  const body = node.body.replace(TOKEN, (...m) => {
-    const [all, fence, , code, , wiki, bang, label, href, title, refPrefix, refHref] = m;
-    if (fence !== undefined || code !== undefined) return all;
-    if (wiki !== undefined) {
-      const target = context.nodes.get(wiki);
-      if (!target) throw new Error(`${node.id}: link to a node that does not exist: [[${wiki}]]`);
-      links += 1;
-      return `[${escapeLabel(target.title)}](${nodeUrl(wiki)})`;
+  const lines = mapLines(node.body, (line) => {
+    let masked = maskCode(line);
+    const edits = [];
+    for (const { start, end, target, anchor, label } of wikiLinks(line, masked)) {
+      const found = findNode(target, context.nodes);
+      if (!found) throw new Error(`${node.id}: link to a node that does not exist: [[${target}]]`);
+      const url = nodeUrl(found.id) + (anchor ? `#${slug(anchor)}` : '');
+      edits.push([start, end, `[${label || escapeLabel(found.title)}](${url})`]);
+      masked = masked.slice(0, start) + ' '.repeat(end - start) + masked.slice(end);
     }
-    const next = rewriteHref(href ?? refHref, node, context, bang === '!');
-    if (next === null) return all;
-    links += 1;
-    return refPrefix !== undefined ? refPrefix + next : `${bang}[${label}](${next}${title})`;
+    // Inline links and images, then a reference definition (a footnote `[^1]:` is not one).
+    const hrefs = [
+      ...masked.matchAll(/\]\(\s*([^)\s]+)(?=(?:\s+"[^"]*")?\s*\))/dg),
+      ...masked.matchAll(/^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)(?=[ \t]*(?:"[^"]*"|'[^']*'|\([^)]*\))?\s*$)/dg),
+    ];
+    for (const match of hrefs) {
+      const [start, end] = match.indices[1];
+      const isImage = /!\[[^[\]]*$/.test(masked.slice(0, match.index));
+      const next = rewriteHref(line.slice(start, end), node, context, isImage);
+      if (next !== null) edits.push([start, end, next]);
+    }
+    links += edits.length;
+    // Right to left, so that the earlier offsets stay valid.
+    return edits
+      .sort((a, b) => b[0] - a[0])
+      .reduce((text, [start, end, next]) => text.slice(0, start) + next + text.slice(end), line);
   });
+  const body = lines.join('\n');
+  const skipped = leftover(body);
+  if (skipped) throw new Error(`${node.id}: a link was left outside code after the conversion: ${skipped}`);
   return { body, links };
 }
 

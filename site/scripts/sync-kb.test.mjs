@@ -140,10 +140,12 @@ test('a footnote is not a link definition; a reference definition still is', (t)
 test('a decision is described by its outcome, and a lead-in ending in ":" by the title', (t) => {
   const { repoDir, outDir } = repo(t, {
     'docs/kb/decision/a.md': node('A', '**Context.** Old story.\n**Options.** Two.\n**Outcome.** Option 2 (see: prior art): small. More.'),
+    'docs/kb/decision/c.md': node('C', '**Outcome.** Option 3. Lookups are O(1). More.'),
     'docs/kb/contract/b.md': node('Bee types', 'What others rely on (the rest is in Rust):\n\n- one'),
   });
   sync({ repoDir, outDir });
   const description = (name) => parse(read(outDir, name).split('---\n')[1]).description;
   assert.equal(description('decision/a.md'), 'Option 2 (see: prior art): small.');
   assert.equal(description('contract/b.md'), 'Bee types');
+  assert.equal(description('decision/c.md'), 'Lookups are O(1).');
 });

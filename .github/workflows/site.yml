@@ -10,6 +10,7 @@ on:
       - "site/**"
       - "docs/kb/**"
       - ".github/workflows/site.yml"
+      # No node links to a source file today; if one does, a rename of that file is only caught by the next KB pull request.
   workflow_dispatch:
 
 permissions:
