@@ -92,21 +92,21 @@ Costs:
 
 ## What is not done yet
 
-As of 2026-12-24 ([current phase](../current-phase.md)):
+As of 2026-12-25 ([current phase](../current-phase.md)):
 
-- **The baseline has not run.** The first eval tasks are still in validation, more are to be written, and the two
-  adapters are missing. No result yet shows that any harness change is better or worse.
-- W3, the first harness changes, has not started. The SDD specs are still in the tree.
+- **The baseline has not run.** The eval tasks are validated and the campaign files are written, but no agent has
+  worked on them yet. No result shows that any harness change is better or worse.
+- W3 has its new checks on `develop`. The changes to what agents read are written and wait for the baseline. The SDD
+  specs are still in the tree.
 - Maintainer steps are pending, among them installing CodeRabbit, creating the machine account and changing the
   branch rules (issue #62).
 - Observability, autonomy, release and rollout (W4 to W7) have not started.
 
 ## Open questions
 
-Decisions 11 to 15 of the W3 plan are open and this ADR does not settle them: who merges into `develop`, whether
-to split W3, the campaign design, whether the process tasks enter the baseline, and whether CI checks land before
-it. They are listed under "What only the maintainer decides" in
-`docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md`, which is not on `develop` at the time of writing.
+Decisions 11, 13 and 14 of the W3 plan are open and this ADR does not settle them: who merges into `develop`, the
+campaign design, and whether the process tasks enter the baseline. They are listed under "What only the maintainer
+decides" in the [W3 plan](../superpowers/plans/2026-12-24-w3-first-harness-changes.md).
 
 ## More Information
 
