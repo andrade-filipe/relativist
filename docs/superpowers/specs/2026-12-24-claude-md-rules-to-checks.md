@@ -90,14 +90,16 @@ The table above follows today's `CLAUDE.md`. This one follows the `AGENTS.md` of
 | Lower layers never import higher ones | semgrep `direction-reduction`, `direction-protocol`, after #91 | blocks for those two folders; no check for the other imports |
 | The core has no async and no I/O | semgrep `core-is-pure`, after #91 | blocks |
 | If a document and the code disagree, say so | nothing | no check |
-| Start only on an issue labelled `agent-ready` | `intake.yml` checks the form of an issue and takes the label away; it runs once the file is on `main` | reports; no check that a PR has such an issue |
+| Start only on an issue labelled `agent-ready` | `intake.yml` checks the form of an issue and takes the label away; it runs only once the file is on `main` (#80) | no check until then; after it, reports. No check that a PR has such an issue |
+| Issues labelled `human-only` are not for agents | nothing | no check |
 | Core, wire format and security need an OK on the plan | nothing; the maintainer approves every PR | no check before the code, a person before the merge |
 | Effort above 3: prove the riskiest assumption first | a review line for CodeRabbit in #93, once that app is installed | reports |
-| Stop on an unconfirmed assumption that changes a contract | `intake.yml`, for assumptions written in the issue | reports; no check for one that nobody wrote down |
+| Stop on an unconfirmed assumption that changes a contract | `intake.yml`, for assumptions written in the issue, once it is on `main` (#80) | no check until then; after it, reports. No check for one that nobody wrote down |
+| Stop when a rule and the task ask for different things | nothing | no check |
 | Branch names, PR into `develop`, Conventional Commit title | `branch-policy.yml`, required check `validate` | blocks |
-| Show evidence, and say what was not run | nothing; the PR template asks | no check |
+| Show evidence, and say what was not run | nothing; the PR template asks for evidence only after #83 | no check |
 | Never merge, never push to `develop` or `main`, never skip a check | branch protection: 1 approval and 2 required checks | blocks, except for an admin (`enforce_admins` is off) |
-| Test first | `mutants.yml` and `coverage.yml`, on changed lines | reports that a test is weak, not that it came late |
+| Test first | `mutants.yml`, on changed core lines; `coverage.yml`, total coverage against `develop` | reports that a test is weak, not that it came late |
 | A core test sits beside the code | the mutants job runs only the library tests | reports |
 | Research, plan, implement; one logical change per PR | nothing | no check |
 | The number of library tests does not go down | nothing; T1 below | no check |
@@ -106,11 +108,11 @@ The table above follows today's `CLAUDE.md`. This one follows the `AGENTS.md` of
 | `thiserror`, not `anyhow` | semgrep `no-anyhow`, after #99 | blocks |
 | `tracing`, never `println!` | semgrep `no-print-in-the-library`, after #99, with three files left out | blocks elsewhere in the library |
 | Say which interaction rule or invariant the code implements | nothing | no check |
-| Name the invariant in the PR, update its document | nothing; the PR template asks | no check |
+| Name the invariant in the PR, update its document | nothing; the PR template asks to update living docs, not to name the invariant | no check |
 | `pub` only for real public API | nothing | no check |
 | Everything in English | nothing | no check |
-| Frozen: the v1 branch and the `v*` tags | branch lock, `branch-policy.yml`, tag ruleset | blocks |
-| Frozen: `reproduce_article/`, `docs/article_read_only/`, `docs/_archive/` | nothing; F1 below, waiting for #52 | no check |
+| Frozen: the v1 branch and the `v*` tags | branch lock, `branch-policy.yml`, tag ruleset | blocks; an admin can bypass the tag ruleset |
+| Frozen: `reproduce_article/`, `docs/article_read_only/`, `docs/_archive/` | nothing; F1 below waits for #52 and for the release path, and of `reproduce_article/` it covers only `results/` | no check |
 
 **What this asks of #93.** Its section "Rules" says nothing checks `SAFETY`, `anyhow` and `println!`. That is true until #99 merges, and
 wrong after it: whichever of the two merges last moves those three to the sentence about what CI checks.
