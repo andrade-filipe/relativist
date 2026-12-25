@@ -84,7 +84,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | 1 | private repo | — | see Task 1 | done | not measured | not measured | merged |
 | 2 | private repo | first 20 merged; decision 14 sets the count | see Task 2 | all public tasks | not measured | not measured for this set | merged: 15 tasks, 30 in all without the 5 process tasks |
 | 3 | private repo | 1 | see Task 3 | done | not measured | not measured | merged |
-| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | pilot and baseline merged, not approved; gate file of P1 on a branch; those of P2 and P3 left |
+| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | pilot, baseline and the gate file of P1 merged, none approved; those of P2 and P3 left |
 | 5 | none (machine setup) | maintainer | `zcat /proc/config.gz \| grep CONFIG_NFT_FIB_INET` | all | not measured | 0 | — |
 | 6 | none | 1, 3, 4, 5, first 20 merged; his OK | see Task 6 | no local cargo next to it | not measured | 0 | — |
 | 7 | `docs/current-phase.md` | 2, 6; his OK | see Task 7 | no local cargo next to it | not measured | 1.8 | — |
