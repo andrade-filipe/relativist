@@ -76,9 +76,10 @@ Future work tracked in `docs/reference/next-steps.md`.
 ### Added
 
 - **CI:** a `gate-tls` column runs the tests of the `tls` feature (#84).
-- **CI:** semgrep rules check that the core does no I/O and that dependencies
-  go one way (#91), that `unsafe` has a `SAFETY` comment, and that the library
-  uses neither `anyhow` nor `print!` (#99).
+- **CI:** semgrep rules check that the core does no I/O and that `reduction/`
+  and `protocol/` do not import the layers above them (#91), that `unsafe` has
+  a `SAFETY` comment, that nothing uses `anyhow`, and that the library prints
+  only in the files that write command output and reports (#99).
 - **CI:** an error in the knowledge-base graph fails the check (#92).
 - **CI:** the knowledge base is built as a site; nothing is published (#100).
 - **CI, informative only:** coverage delta on pull requests (#71); mutation
