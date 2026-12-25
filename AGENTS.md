@@ -74,13 +74,14 @@ depend on it. Stop in the same way when a rule in this file and the task ask for
 
 ## Rules
 
-CI checks formatting, lints, branch and title names, the graph of `docs/kb/`, and the rules in `.semgrep/`: a pure core, the direction
-of imports, a `// SAFETY:` comment on every `unsafe`, no `anyhow` (use `thiserror`), and no print in the library outside the files that
-write command output (log with `tracing`). Nothing checks these, so you must:
+CI checks formatting, lints, branch and title names, the graph of `docs/kb/`, and the rules in `.semgrep/`, among them: a pure core, no
+import of a higher layer in `reduction/` or `protocol/`, a `// SAFETY:` comment on every `unsafe` under `src/`, no `anyhow` (use
+`thiserror`), and no print in the library outside the files that write command output (log with `tracing`).
+Nothing checks these, so you must:
 
 - Test first: write the failing test, make it pass, clean up. Behaviour of the core goes in a unit test beside the code.
 - Research, then plan, then implement. Small steps, one logical change per PR. The number of library tests does not go down.
-- No `unwrap()` in production code.
+- No `unwrap()` in production code. No import of a higher layer in `net/`, `partition/` or `merge/`. A `// SAFETY:` comment in tests too.
 - Say in a comment which interaction rule or invariant a piece of code implements. Most programmers do not know them.
 - Name the invariant your change touches, in the PR. Update the document that describes what you changed.
 - Make something `pub` only if it is real public API. Everything in this repository is in English.
