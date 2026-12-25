@@ -28,6 +28,9 @@ cargo nextest run --workspace --lib           # core engine + G1 (CI uploads the
 cargo nextest run --lib --features streaming-no-recycle
 cargo nextest run -p relativist-core --lib --features tls security::
 cargo test --doc --workspace
+cargo test -p xtask                           # the repository tooling
+cargo xtask kb check --strict                 # docs/kb: links, frontmatter, and the tests that nodes name
+cargo deny --all-features check licenses bans sources
 cargo build --release
 semgrep scan --config .semgrep --error .      # project rules: pure core, dependency direction, unsafe, anyhow, prints, SPEC-22
 ```
