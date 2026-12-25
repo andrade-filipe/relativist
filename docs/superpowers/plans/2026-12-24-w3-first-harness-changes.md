@@ -131,7 +131,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | 4 | Three packages, or one campaign per slice | three: cheaper, but *worse* does not say which part did it |
 | 5 | What an *inconclusive* verdict allows; fix it **before** the first gate | merge if no secondary metric shows a regression |
 | 6 | Budget of agent sessions for M4 and M5 | approve one PR (SPEC-04), read its cost, then the rest |
-| 7 | When a new check blocks (Tasks 10, 13) | at once if it finds nothing today (`.semgrep/` always blocks); `kb check` after a few green weeks (P9) |
+| 7 | When a new check blocks (Tasks 10, 13) | **answered on 2026-12-25: at once**, `kb check` included |
 | 8 | Publishing the site, and from which branch (Task 12) | from `develop`, after he sees the local build |
 | 9 | Where decisions live | project and process in `docs/adr/`; engine design in `docs/kb/decision/` |
 | 10 | H1: archive folder or delete | delete: git history and the tag `sdd-archive-2026-12` keep the files |
@@ -139,10 +139,10 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | 12 | One wave, or W3a and W3b with parts postponed; see below | **answered on 2026-12-24: W3a and W3b** |
 | 13 | The campaign design: about 1,206 runs, or fewer; see below | the approved one: 5 trials, one gate per package |
 | 14 | The 5 process tasks in the baseline; see below | out until he approves them; meanwhile 5 more tasks of another kind take their place |
-| 15 | CI checks before the baseline (Tasks 10, 13); see below | yes |
+| 15 | CI checks before the baseline (Tasks 10, 13); see below | **answered on 2026-12-25: yes** |
 
-**Decisions 11 to 15 in full.** An independent review of this plan (2026-12-24) raised them. He answered 12 on 2026-12-24;
-11, 13, 14 and 15 are open. The tasks below are written for the approved design, and change only after his answer. "What waits" lists the tasks to ask about before
+**Decisions 11 to 15 in full.** An independent review of this plan (2026-12-24) raised them. He answered 12 on 2026-12-24
+and 15 on 2026-12-25; 11, 13 and 14 are open. The tasks below are written for the approved design, and change only after his answer. "What waits" lists the tasks to ask about before
 starting them; when one is next in line and there is still no answer, the default applies.
 
 | # | Question | Options | Recommendation, and why | Default if he does not answer | What waits |
@@ -151,7 +151,7 @@ starting them; when one is next in line and there is still no answer, the defaul
 | 12 | Split W3 in two and postpone part of it? | **A.** One wave. **B.** W3a = 1–8, 10–14, 19, 20 and their gates. W3b = 9, 15, 16, 21, 24 and the gate of P3, with SPEC-04 first and a decision on the rest after it. Postponed: M7 (18, 23), most of M6 (17), weekly drift and monthly rotation (part of 4) | **Answered: B.** The first verdict and the live site come sooner, and Task 16 alone is 22 PRs. M7 can wait because the aliases in the nodes keep most old ids resolvable; 24 would then no longer wait for 23, and 21 would wait only for the part of 17 that is kept. The price: "specs retired from the tree" leaves the W3 exit check of design §8 and moves to W3b, so the design changes | — | nothing: answered |
 | 13 | Which campaign design, and which question does it answer? | **A.** As approved: 6 + 300 + 3 × 300 = **1,206 runs**. **B.** The same shape with 3 trials: 6 + 180 + 3 × 180 = **726**. **C.** Three interleaved arms in one campaign (baseline, P1, P1+P2), then P3 against its base, plus one control trial per task in each campaign: 6 + 270 + 180 + 60 = **516** | **C**, with the question fixed beforehand: "not worse by more than X points", X chosen by him, and tokens per run compared too, since P1 and P3 claim to save context. It is 43% of the runs of A, and the first arm *is* the baseline, so nothing merges before it has a number. The price is below | A | 4 (baseline and gate files), 7, 22. Not 1, 2, 3, 5 and 6 |
 | 14 | May the 5 process tasks (E5) enter the baseline? | **A.** He approves them in the private evals repo; the first 20 and 10 new ones make 30. **B.** They stay out; 25 remain, so Task 2 grows from 10 to 15 new tasks | **A.** They measure how an agent works, which no other kind does, and reading them costs no run. The W2 plan already says no campaign uses them before his approval | B | the final count in 2, and the task lists of 4, 7 and 22. The pilot uses approved kinds only. **Under B the baseline and P1 go on, but the gate of P2 (22) cannot run, so 21, 23, 24 and 25 wait too** |
-| 15 | May CI steps, semgrep rules and lints land before the baseline? | **A.** Yes: they are gates of the repository. **B.** No: they wait like the harness | **A.** The baseline is pinned to a recorded variant, and a campaign run does not run this repo's CI | A | nothing |
+| 15 | May CI steps, semgrep rules and lints land before the baseline? | **A.** Yes: they are gates of the repository. **B.** No: they wait like the harness | **Answered: A.** The baseline is pinned to a recorded variant, and a campaign run does not run this repo's CI | — | nothing: answered |
 
 **The price of 13 C.** Fewer trials mean more noise per task, and design E9 (5 trials) changes. P1 and P2 must both be ready before the
 first campaign, so 13, 19 and 20 move ahead of 7. 13 C also needs decision 14 = A, because P2 is in its first campaign. If P1 turns

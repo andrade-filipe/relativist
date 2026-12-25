@@ -76,18 +76,26 @@ Future work tracked in `docs/reference/next-steps.md`.
 ### Added
 
 - **CI:** a `gate-tls` column runs the tests of the `tls` feature (#84).
+- **CI:** semgrep rules check that the core does no I/O and that `reduction/`
+  and `protocol/` do not import the layers above them (#91), that `unsafe` has
+  a `SAFETY` comment, that nothing uses `anyhow`, and that the library prints
+  only in the files that write command output and reports (#99).
+- **CI:** an error in the knowledge-base graph fails the check (#92).
+- **CI:** the knowledge base is built as a site; nothing is published (#100).
 - **CI, informative only:** coverage delta on pull requests (#71); mutation
   testing on the diff of a pull request and weekly on the core (#74).
 - **Tests:** the counters of `reduce_n` per category (annihilation,
   commutation, erasure, void) are pinned on a mixed net (#76).
 - **Benches:** Criterion benches over four net generators (#69).
 - **Tooling:** `cargo xtask kb build` and `cargo xtask kb check` for the
-  knowledge base (#73).
+  knowledge base (#73), and `cargo xtask kb catalog`, which builds the tables
+  of the documentation index from the frontmatter (#101).
 
 ### Documentation
 
 - ADR 0001: adopt or build the knowledge-base graph (#40).
 - ADR 0002: release model with release-plz, design only (#51).
+- Plan of the third wave, the first changes to the agent harness (#81).
 - Knowledge base: pilot migration of the net and reduction specs (#45); the
   SDD corpus is marked as retired and being migrated (#68).
 - Changelog backfilled for v0.11.0 and v0.20.0–v0.23.0 (#70).
