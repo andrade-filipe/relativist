@@ -235,3 +235,120 @@ fn usage_errors_and_unreadable_targets_exit_2() {
     let file = ok.join("docs").join("top.md").display().to_string();
     assert_eq!(code(&catalog(&ok, &["--check", "--root", &file])), 2);
 }
+
+const EMPTY_BLOCK: &str = "<!-- kb:catalog:start -->\n<!-- kb:catalog:end -->\n";
+
+/// A scratch repository: `docs/README.md` with `target`, and the given docs.
+fn tree(test: &str, target: &str, docs: &[(&str, &str)]) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("xtask-catalog-test-{}-{test}", std::process::id()));
+    let _ = fs::remove_dir_all(&d);
+    fs::create_dir_all(d.join("docs")).unwrap();
+    fs::write(readme(&d), target).unwrap();
+    for (name, content) in docs {
+        fs::write(d.join("docs").join(name), content).unwrap();
+    }
+    d
+}
+
+/// A doc with a YAML single-quoted title, so backslashes are literal.
+fn titled(title: &str) -> String {
+    format!("---\ntitle: '{title}'\nsummary: S.\n---\n")
+}
+
+#[test]
+fn docs_read_but_none_listed_writes_nothing_and_exits_1() {
+    let before = "<!-- kb:catalog:start -->\nAn old table.\n<!-- kb:catalog:end -->\n";
+    let repo = tree(
+        "none-listed",
+        before,
+        &[("no-summary.md", "---\ntitle: T\n---\n")],
+    );
+    for extra in [vec![], vec!["--check"]] {
+        let o = catalog(&repo, &extra);
+        assert_eq!(code(&o), 1, "{extra:?}: {o:?}");
+        assert_eq!(last_line(&o), "kb: partial docs=0 examined=1 errors=1");
+        assert_eq!(read(&readme(&repo)), before, "{extra:?}");
+    }
+}
+
+#[test]
+fn file_names_and_titles_cannot_break_the_link_or_the_row() {
+    let doc = titled("[x] | y");
+    let repo = tree("odd-name", EMPTY_BLOCK, &[("a b (1).md", doc.as_str())]);
+    let o = catalog(&repo, &[]);
+    assert_eq!(code(&o), 0, "{o:?}");
+    let written = read(&readme(&repo));
+    assert!(
+        written.contains(r"| [\[x\] \| y](a%20b%20%281%29.md) | S. |  |"),
+        "{written}"
+    );
+}
+
+#[test]
+fn titles_are_escaped_only_where_markdown_needs_it() {
+    let trailing = titled(r"Paths end in \");
+    let escaped = titled(r"Already \] escaped");
+    let code_span = titled("The `[kb]` tag [x]");
+    let repo = tree(
+        "titles",
+        EMPTY_BLOCK,
+        &[
+            ("trailing.md", trailing.as_str()),
+            ("escaped.md", escaped.as_str()),
+            ("span.md", code_span.as_str()),
+        ],
+    );
+    let o = catalog(&repo, &[]);
+    assert_eq!(code(&o), 0, "{o:?}");
+    let written = read(&readme(&repo));
+    for link in [
+        r"[Paths end in \\](trailing.md)",
+        r"[Already \] escaped](escaped.md)",
+        r"[The `[kb]` tag \[x\]](span.md)",
+    ] {
+        assert!(written.contains(link), "missing {link}: {written}");
+    }
+}
+
+#[test]
+fn keywords_that_are_not_a_list_are_a_finding() {
+    let repo = tree(
+        "keywords",
+        EMPTY_BLOCK,
+        &[
+            ("good.md", "---\ntitle: G\nsummary: S.\n---\n"),
+            (
+                "map.md",
+                "---\ntitle: M\nsummary: S.\nkeywords: {a: 1}\n---\n",
+            ),
+            (
+                "scalar.md",
+                "---\ntitle: C\nsummary: S.\nkeywords: \"a, b\"\n---\n",
+            ),
+        ],
+    );
+    let o = catalog(&repo, &[]);
+    assert_eq!(code(&o), 0, "{o:?}");
+    let out = stdout(&o);
+    for file in ["map.md", "scalar.md"] {
+        let finding = format!("error: docs/{file}:4: [frontmatter] ");
+        assert!(out.contains(&finding), "{out}");
+    }
+    assert_eq!(last_line(&o), "kb: partial docs=1 examined=3 errors=2");
+}
+
+#[test]
+fn a_target_with_a_byte_order_mark_keeps_it() {
+    let before = format!("\u{feff}{EMPTY_BLOCK}");
+    let doc = titled("T");
+    let repo = tree("bom", &before, &[("a.md", doc.as_str())]);
+    let o = catalog(&repo, &[]);
+    assert_eq!(code(&o), 0, "{o:?}");
+    let written = read(&readme(&repo));
+    assert!(
+        written.starts_with("\u{feff}<!-- kb:catalog:start -->\n"),
+        "{written}"
+    );
+    assert!(written.contains("[T](a.md)"), "{written}");
+    assert_eq!(code(&catalog(&repo, &["--check"])), 0);
+}
