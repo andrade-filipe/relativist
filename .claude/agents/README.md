@@ -75,8 +75,9 @@ for fast LLM retrieval, and stale docs poison the next Research phase. Two tools
 - [`../skills/`](../skills/) — two skills: `doc-curator` (above) and
   [`beck-tdd-pattern-family`](../skills/beck-tdd-pattern-family/SKILL.md) for TDD.
 - [`../settings.json`](../settings.json) — keeps Claude Code out of the frozen benchmark data:
-  `locked/`, `extended/` and `post_fix/` in `reproduce_article/results/` (1,819 files). New runs
-  write to other folders and stay readable. If a task needs a frozen file, stop and ask the
+  `locked/`, `extended/` and `post_fix/` in `reproduce_article/results/` (1,819 files). A
+  reproduction writes to `results/reproduction/`, which stays readable; the scripts that freeze a
+  campaign write into the blocked folders. If a task needs a file there, stop and ask the
   maintainer, who can lift the rule in that working copy. To check that a link into those folders
   is not broken, use `test -e`.
 
