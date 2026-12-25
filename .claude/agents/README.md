@@ -72,9 +72,11 @@ for fast LLM retrieval, and stale docs poison the next Research phase. Two tools
 
 ## Companion harness
 
-- [`../skills/`](../skills/) — reusable skills (doc-curator, license auditing, git guardrails,
-  pre-commit, documentation, threat modeling) usable from any phase.
-- [`../open-source-readiness/`](../open-source-readiness/) — the audit pack used to bring this
-  repo to open-source launch quality.
-- [`../rpi-pipeline/`](../rpi-pipeline/) — the upstream RPI pack these repo-native agents are
-  adapted from.
+- [`../skills/`](../skills/) — two skills: `doc-curator` (above) and
+  [`beck-tdd-pattern-family`](../skills/beck-tdd-pattern-family/SKILL.md) for TDD.
+- [`../settings.json`](../settings.json) — keeps Claude Code out of `reproduce_article/results/`
+  (1,873 frozen benchmark files). If a task needs one of them, stop and ask the maintainer, who
+  can lift the rule in that working copy.
+
+The three RPI agents were adapted from an RPI pack that used to live here. It is in the git
+history, with the other packs and skills that no agent file named.
