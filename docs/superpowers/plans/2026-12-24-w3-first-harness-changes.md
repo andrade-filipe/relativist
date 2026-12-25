@@ -82,19 +82,19 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | Task | Files it creates or edits | Waits for | Proof | Next to | Local min | GitHub min | State |
 |---|---|---|---|---|---|---|---|
 | 1 | private repo | — | see Task 1 | done | not measured | not measured | merged |
-| 2 | private repo | first 20 merged; decision 14 sets the count | see Task 2 | all public tasks | not measured | not measured for this set | 10 in a draft, 5 on a branch; validating |
+| 2 | private repo | first 20 merged; decision 14 sets the count | see Task 2 | all public tasks | not measured | not measured for this set | merged: 15 tasks, 30 in all without the 5 process tasks |
 | 3 | private repo | 1 | see Task 3 | done | not measured | not measured | merged |
-| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | pilot and baseline written, not approved; the gate files are left |
+| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | pilot and baseline merged, not approved; gate file of P1 on a branch; those of P2 and P3 left |
 | 5 | none (machine setup) | maintainer | `zcat /proc/config.gz \| grep CONFIG_NFT_FIB_INET` | all | not measured | 0 | — |
 | 6 | none | 1, 3, 4, 5, first 20 merged; his OK | see Task 6 | no local cargo next to it | not measured | 0 | — |
 | 7 | `docs/current-phase.md` | 2, 6; his OK | see Task 7 | no local cargo next to it | not measured | 1.8 | — |
 | 8 | `docs/kb/_migration/pilot-report.md`; nodes in `docs/kb/` if one is restored | maintainer | see Task 8 | all but 16, 17 | 0 | 1.8 | — |
 | 10 | `.github/workflows/ci.yml`, `docs/TESTING.md`, `xtask/README.md` | — | job `Knowledge base (xtask kb)`: see Task 10 | all but 9, 13, 21, 24 | not measured | 1.8 | PR #92, draft, checks green |
-| 11 | new: `site/`, `.github/workflows/site.yml`; `.github/dependabot.yml`, `.gitignore` | — | `cd site && npm ci && npm run build && test -f dist/llms.txt` | all but 12 | not measured | not measured (new workflow) | PR #100, draft, site job green |
+| 11 | new: `site/`, `.github/workflows/site.yml`; `.github/dependabot.yml`, `.gitignore` | — | `cd site && npm ci && npm run build && test -f dist/llms.txt` | all but 12 | not measured | not measured (new workflow) | PR #100, draft, checks green |
 | 12 | `.github/workflows/site.yml` (new in 11) | 11; maintainer: Pages settings; decision 8 | `curl` of `llms.txt` prints 200: see Task 12 | all but 11 | 0 | not measured (deploy job) | — |
 | 13 | new: `.semgrep/core.yml`, `.semgrep/crates.yml`; `docs/TESTING.md`, `relativist-core/src/bench/memory_probe.rs`; F1: `.github/workflows/branch-policy.yml`, `docs/MAINTAINER-GITHUB-SETUP.md` | F1: release path confirmed, PR #52 merged or moved | `semgrep scan --config .semgrep --error --metrics=off --max-target-bytes 0 .` | all but 10, 19, 21, 23, 24 | not measured | 1.8 | order 1: PR #91, green; 3 and 4: PR #99, draft, after #91; 2 (F1) left |
 | 14 | new: `docs/adr/0003-professional-standard.md` | his OK | `grep -m1 '^status:' docs/adr/0003-professional-standard.md` | all | 0 | 1.8 | PR #82, draft, checks green |
-| 19 | `.claude/skills/`, `.claude/rpi-pipeline/`, `.claude/open-source-readiness/`, `.claude/agents/README.md`, `docs/MAINTAINER-GITHUB-SETUP.md`, new `.claude/settings.json` | 1; merge: 22 | `ls .claude/skills`; `lychee`: see Task 19 | all but 13, 21, 24 | 0 | 1.8 | — |
+| 19 | `.claude/skills/`, `.claude/rpi-pipeline/`, `.claude/open-source-readiness/`, `.claude/agents/README.md`, `docs/MAINTAINER-GITHUB-SETUP.md`, new `.claude/settings.json`; `.claudeignore` (deleted) | 1; merge: 22 | `ls .claude/skills`; `lychee`: see Task 19 | all but 13, 21, 24 | 0 | 1.8 | PR #102, draft, checks green |
 | 20 | new `AGENTS.md`; `CLAUDE.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`, `.coderabbit.yaml`, `.claude/agents/researcher.md`, `.github/PULL_REQUEST_TEMPLATE.md` | 13, 19; merge: 22 | `wc -l < AGENTS.md`; see Task 20 | all but 21, 24 | 0 | 1.8 | PR #93, draft, checks green; shares the PR template with #83 |
 | 22 | none (verdict on the package PR); W3b runs it again for P3 | 7 and the package | see Task 22 | no local cargo next to it | not measured | 0 | — |
 | 25 | `docs/current-phase.md` (once more at the end of W3b) | all of its wave | exit checks of design §8 | all but 7, 21, 24 | 0 | 1.8 | — |
@@ -103,7 +103,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 
 | Task | Files it creates or edits | Waits for | Proof | Next to | Local min | GitHub min | State |
 |---|---|---|---|---|---|---|---|
-| 9 | `xtask/src/main.rs`, `xtask/src/kb/mod.rs`, new `xtask/src/kb/catalog.rs`, `xtask/tests/kb.rs`, `xtask/tests/fixtures/`, `xtask/README.md` | — | `cargo test -p xtask` | all but 10 | not measured | 1.8 | — |
+| 9 | `xtask/src/main.rs`, `xtask/src/kb/` (`mod.rs`, `links.rs`, new `catalog.rs`), new `xtask/tests/catalog.rs`, `xtask/tests/fixtures/`, `xtask/README.md` | — | `cargo test -p xtask` | all but 10 | not measured | 1.8 | PR #101, draft, after #92, checks green |
 | 15 | private repo | 8 | see Task 15 | all public tasks | 0 | not measured | — |
 | 16 | new nodes in `docs/kb/`; `docs/kb/_migration/ledger.csv`, `docs/kb/_migration/SCHEMA.md` | 8, 15; PR #95 for SPEC-01, 05, 20 | `cargo xtask kb check --strict`; see Task 16 | all but 8, 17 | not measured | 1.8 per PR | — |
 | 17 (kept part) | new records in `docs/adr/` or `docs/kb/decision/`; comments in `relativist-core/src/`: `error.rs`, `partition/helpers.rs`, `partition/streaming.rs`, `protocol/coordinator.rs` | 8; he marks the list | `lychee --offline <list>`; see Task 17 | all but 8, 16, 23; PR #95 | not measured | 1.8 per PR | — |
@@ -119,7 +119,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 
 **Same file, one after the other:** `TESTING.md` 10, 13; `xtask/README.md` 9, 10; `MAINTAINER-GITHUB-SETUP.md` 13, 19;
 `branch-policy.yml` 13, 24; `CLAUDE.md`, `AGENTS.md`, `researcher.md` 20, 21; root docs 20, 24; `docs/kb/` 8, 16, 17; `current-phase.md` 7, 21, 25.
-**Can start today with no answer:** 9 (rebase on #92), 19 (on a branch), 4 (the gate files, with default A of decision 13).
+**Can go on with no answer:** the review of what is in a draft. Every other task waits for a merge, a measurement or the maintainer.
 
 ## What only the maintainer decides
 
