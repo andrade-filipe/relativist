@@ -6,6 +6,8 @@ Repository tooling, run as `cargo xtask <command>` (alias in `.cargo/config.toml
 ```text
 cargo xtask kb build [--root docs/kb] [--repo-root <git toplevel>] [--out target/kb/kb.json]
 cargo xtask kb check [--root docs/kb] [--repo-root <git toplevel>] [--format text|json] [--strict]
+cargo xtask kb catalog [--root docs] [--repo-root <git toplevel>] [--file docs/README.md]
+                       [--format text|json] [--check]
 ```
 
 `kb check` prints findings `{level, rule, file, line, message}` and ends with
@@ -14,6 +16,40 @@ cargo xtask kb check [--root docs/kb] [--repo-root <git toplevel>] [--format tex
 a finding, so `--strict` can exit 0 on it: read the status too. CI runs `--strict` and refuses a graph with no node.
 Rules and node format: `docs/kb/_migration/SCHEMA.md`, `docs/kb/_schema/node.schema.json`,
 `docs/adr/0001-kb-graph-adopt-or-build.md`.
+
+## kb catalog
+
+Builds the documentation catalog from the frontmatter of the docs: one table per folder (top level first,
+then by folder name), rows sorted by path, columns Doc (the `title`, linked relative to the target file),
+Summary and Keywords. Only the text between these two lines of the target file is replaced; each must
+appear exactly once, on a line of its own, in this order:
+
+```text
+<!-- kb:catalog:start -->
+<!-- kb:catalog:end -->
+```
+
+**Scope:** every `.md` under `--root`, except the target file, `_archive/`, `specs/` and `superpowers/`
+directly under the root, and any directory that starts with `_`. Symlinks and files or folders that start
+with `.` are skipped too. The generated block uses LF line endings.
+
+**Frontmatter:** `title` and `summary` are required non-empty strings; `keywords` (a list) is optional.
+A doc that lacks a required field, has `keywords` that is not a list, or has no frontmatter, is left out
+of the tables and reported as
+`error: <file>:<line>: [missing-title | missing-summary | frontmatter] <message>`.
+
+The last line is `kb: <status> docs=<listed> examined=<read> errors=<e>`.
+
+| status | meaning | exit | exit with `--check` |
+|---|---|---|---|
+| `ok` | every doc is listed; the file is up to date, or was just written | 0 | 0 |
+| `stale` | `--check` only: the file differs (`catalog-stale` names the first differing line) | - | 1 |
+| `partial` | at least one doc is left out; without `--check` the others are still written. Wins over `stale` when both hold | 0 | 1 |
+| `partial`, `docs=0` | docs were read and none can be listed; nothing is written | 1 | 1 |
+| `empty` | no doc under the root; nothing is written | 0 | 1 |
+| `error` | missing, repeated or inverted marker (`catalog-markers`); nothing is written | 1 | 1 |
+
+`--check` never writes. Exit 2 means the tool itself failed (bad usage, unreadable file, write error).
 
 ## kb.json contract
 

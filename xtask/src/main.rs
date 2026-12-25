@@ -3,10 +3,14 @@
 //! ```text
 //! cargo xtask kb build [--root docs/kb] [--repo-root <git toplevel>] [--out target/kb/kb.json]
 //! cargo xtask kb check [--root docs/kb] [--repo-root <git toplevel>] [--format text|json] [--strict]
+//! cargo xtask kb catalog [--root docs] [--repo-root <git toplevel>] [--file docs/README.md]
+//!                        [--format text|json] [--check]
 //! ```
 //!
-//! Exit codes: 0 report mode (findings never fail), 1 `--strict` with at least
-//! one error finding, 2 tool failure (bad usage, unreadable root, write error).
+//! Exit codes: 0 report mode (findings never fail), 1 a gate failed (`--strict`
+//! with an error finding, `catalog --check` not `ok`, broken catalog markers,
+//! no doc that `catalog` can list),
+//! 2 tool failure (bad usage, unreadable root, write error).
 
 mod kb;
 
@@ -18,9 +22,12 @@ use std::process::ExitCode;
 const USAGE: &str = "usage:
   cargo xtask kb build [--root <dir>] [--repo-root <dir>] [--out <file>]
   cargo xtask kb check [--root <dir>] [--repo-root <dir>] [--format text|json] [--strict]
+  cargo xtask kb catalog [--root <dir>] [--repo-root <dir>] [--file <file>] [--format text|json]
+                         [--check]
 
-defaults: --repo-root = the enclosing git work tree, --root = <repo-root>/docs/kb,
-          --out = <repo-root>/target/kb/kb.json, --format text";
+defaults: --repo-root = the enclosing git work tree, --root = <repo-root>/docs/kb (catalog:
+          <repo-root>/docs), --out = <repo-root>/target/kb/kb.json,
+          --file = <repo-root>/docs/README.md, --format text";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Format {
@@ -34,6 +41,8 @@ struct Args {
     out: Option<PathBuf>,
     format: Format,
     strict: bool,
+    file: Option<PathBuf>,
+    check: bool,
 }
 
 fn parse_flags(verb: &str, args: &[String]) -> Result<Args, String> {
@@ -43,6 +52,8 @@ fn parse_flags(verb: &str, args: &[String]) -> Result<Args, String> {
         out: None,
         format: Format::Text,
         strict: false,
+        file: None,
+        check: false,
     };
     let mut it = args.iter();
     while let Some(arg) = it.next() {
@@ -60,7 +71,7 @@ fn parse_flags(verb: &str, args: &[String]) -> Result<Args, String> {
             (_, "--root") => a.root = Some(PathBuf::from(value("--root")?)),
             (_, "--repo-root") => a.repo_root = Some(PathBuf::from(value("--repo-root")?)),
             ("build", "--out") => a.out = Some(PathBuf::from(value("--out")?)),
-            ("check", "--format") => {
+            ("check" | "catalog", "--format") => {
                 a.format = match value("--format")?.as_str() {
                     "text" => Format::Text,
                     "json" => Format::Json,
@@ -70,6 +81,8 @@ fn parse_flags(verb: &str, args: &[String]) -> Result<Args, String> {
                 }
             }
             ("check", "--strict") if inline.is_none() => a.strict = true,
+            ("catalog", "--file") => a.file = Some(PathBuf::from(value("--file")?)),
+            ("catalog", "--check") if inline.is_none() => a.check = true,
             _ => return Err(format!("unknown argument `{arg}` for `kb {verb}`")),
         }
     }
@@ -101,11 +114,32 @@ fn write_file(path: &Path, content: &str) -> Result<(), String> {
     fs::write(path, content).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
+fn run_catalog(args: &Args, repo_root: &Path) -> Result<u8, String> {
+    let docs = repo_root.join("docs");
+    let root = match &args.root {
+        Some(p) => absolute(p)?,
+        None => docs.clone(),
+    };
+    let file = match &args.file {
+        Some(p) => absolute(p)?,
+        None => docs.join("README.md"),
+    };
+    let report = kb::catalog::run(&root, &file, repo_root, args.check)?;
+    if let Some(content) = &report.write {
+        write_file(&file, content)?;
+    }
+    match args.format {
+        Format::Text => print!("{}", kb::catalog::render_text(&report)),
+        Format::Json => print!("{}", kb::catalog::render_json(&report)?),
+    }
+    Ok(report.exit_code(args.check))
+}
+
 fn run(argv: &[String]) -> Result<u8, String> {
     let [group, verb, rest @ ..] = argv else {
         return Err(format!("missing command\n{USAGE}"));
     };
-    if group != "kb" || !matches!(verb.as_str(), "build" | "check") {
+    if group != "kb" || !matches!(verb.as_str(), "build" | "check" | "catalog") {
         return Err(format!("unknown command `{}`\n{USAGE}", argv.join(" ")));
     }
     let args = parse_flags(verb, rest).map_err(|e| format!("{e}\n{USAGE}"))?;
@@ -113,6 +147,9 @@ fn run(argv: &[String]) -> Result<u8, String> {
         Some(p) => absolute(p)?,
         None => find_repo_root()?,
     };
+    if verb == "catalog" {
+        return run_catalog(&args, &repo_root);
+    }
     let root = match &args.root {
         Some(p) => absolute(p)?,
         None => repo_root.join("docs").join("kb"),

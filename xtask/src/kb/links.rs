@@ -40,7 +40,7 @@ fn fence_close(line: &str, open: (char, usize)) -> bool {
 }
 
 /// Replaces inline code spans (backticks included) with spaces.
-fn mask_code_spans(line: &str) -> String {
+pub(super) fn mask_code_spans(line: &str) -> String {
     let b = line.as_bytes();
     let mut out = String::with_capacity(line.len());
     let mut i = 0;
