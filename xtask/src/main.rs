@@ -113,6 +113,27 @@ fn write_file(path: &Path, content: &str) -> Result<(), String> {
     fs::write(path, content).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
+fn run_catalog(args: &Args, repo_root: &Path) -> Result<u8, String> {
+    let docs = repo_root.join("docs");
+    let root = match &args.root {
+        Some(p) => absolute(p)?,
+        None => docs.clone(),
+    };
+    let file = match &args.file {
+        Some(p) => absolute(p)?,
+        None => docs.join("README.md"),
+    };
+    let report = kb::catalog::run(&root, &file, repo_root, args.check)?;
+    if let Some(content) = &report.write {
+        write_file(&file, content)?;
+    }
+    match args.format {
+        Format::Text => print!("{}", kb::catalog::render_text(&report)),
+        Format::Json => print!("{}", kb::catalog::render_json(&report)?),
+    }
+    Ok(report.exit_code(args.check))
+}
+
 fn run(argv: &[String]) -> Result<u8, String> {
     let [group, verb, rest @ ..] = argv else {
         return Err(format!("missing command\n{USAGE}"));
@@ -126,10 +147,7 @@ fn run(argv: &[String]) -> Result<u8, String> {
         None => find_repo_root()?,
     };
     if verb == "catalog" {
-        return Err(format!(
-            "`kb catalog` is not implemented (file: {:?}, check: {})",
-            args.file, args.check
-        ));
+        return run_catalog(&args, &repo_root);
     }
     let root = match &args.root {
         Some(p) => absolute(p)?,
