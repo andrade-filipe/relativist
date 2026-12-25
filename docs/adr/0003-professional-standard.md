@@ -96,8 +96,8 @@ As of 2026-12-25 ([current phase](../current-phase.md)):
 
 - **The baseline has not run.** The eval tasks are validated and the campaign files are written, but no agent has
   worked on them yet. No result shows that any harness change is better or worse.
-- W3 has its new checks on `develop`. The changes to what agents read are written and wait for the baseline. The SDD
-  specs are still in the tree.
+- W3 has its new checks on `develop`. Two changes to what agents read are written and wait for the baseline and their
+  eval gate; the third is not written. The SDD specs are still in the tree.
 - Maintainer steps are pending, among them installing CodeRabbit, creating the machine account and changing the
   branch rules (issue #62).
 - Observability, autonomy, release and rollout (W4 to W7) have not started.
