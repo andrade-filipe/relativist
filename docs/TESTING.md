@@ -32,7 +32,7 @@ cargo test -p xtask                           # the repository tooling
 cargo xtask kb check --strict                 # docs/kb: links, frontmatter, and the tests that nodes name
 cargo deny --all-features check licenses bans sources
 cargo build --release
-semgrep scan --config .semgrep --error .      # SPEC-22 R23 / R31 structure rules
+semgrep scan --config .semgrep --error .      # project rules: pure core, dependency direction, unsafe, anyhow, prints, SPEC-22
 ```
 
 (`cargo test --lib` is equivalent to the nextest line when nextest is not installed.)
