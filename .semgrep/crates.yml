@@ -1,18 +1,20 @@
-# Rules of the two published crates (CODING_STANDARDS.md). They match text, comments included, and they block.
+# Rules of relativist-core and relativist-cli (CODING_STANDARDS.md); no-anyhow covers every Cargo.toml.
+# They match text, comments included, and they block.
 rules:
-  # Clippy has a lint for this, but CI runs on Linux and every unsafe block of the
-  # crates is Windows-only today, so the lint would see none of them.
+  # Clippy has a lint for this, but CI runs on Linux and every unsafe block under
+  # src/ is Windows-only today, so the lint would see none of them.
   - id: unsafe-needs-safety-comment
     languages: [regex]
     severity: ERROR
-    message: Say why this unsafe code is sound, in a // SAFETY comment right above it.
+    message: "Say why this unsafe code is sound, in a comment that starts with `// SAFETY:`, right above it."
     paths:
       include:
         - relativist-core/src/
         - relativist-cli/src/
     patterns:
-      - pattern-regex: \bunsafe\s*\{|\bunsafe\s+impl\b
-      - pattern-not-regex: //\s*SAFETY:[^\n]*\n(?:[ \t]*//[^\n]*\n)*[^\n]*?\bunsafe(?:\s*\{|\s+impl\b)
+      - pattern-regex: \bunsafe\s*\{|\bunsafe\s+(?:impl\b|fn\s+\w)
+      # Attributes may stand in between, and rustfmt may leave `let x =` on a line of its own.
+      - pattern-not-regex: //[/!]?\s*(?:SAFETY:|# Safety)[^\n]*\n(?:[ \t]*(?://|#\[)[^\n]*\n)*(?:[^\n;{}]*=[ \t]*\n)?[^\n]*?\bunsafe(?:\s*\{|\s+(?:impl\b|fn\s+\w))
 
   - id: no-anyhow
     languages: [regex]
@@ -33,11 +35,21 @@ rules:
     paths:
       include:
         - relativist-core/src/
+      # The output of the commands, and the two reports they print. The standard wants
+      # them in relativist-cli; they are here today, so this list may only shrink.
       exclude:
-        # The output of the commands, and the two reports they print.
         - relativist-core/src/commands.rs
         - relativist-core/src/io/mod.rs
         - relativist-core/src/bench/validate.rs
-        # One line, in a test that says why it was skipped.
-        - relativist-core/src/bench/memory_probe.rs
-    pattern-regex: \b(?:e?print(?:ln)?|dbg)!
+    # A test may say why it was skipped.
+    pattern-regex: \be?print(?:ln)?!(?!\(\s*"SKIP )
+
+  - id: no-dbg
+    languages: [regex]
+    severity: ERROR
+    message: dbg! is for a debugging session, not for a commit.
+    paths:
+      include:
+        - relativist-core/src/
+        - relativist-cli/src/
+    pattern-regex: \bdbg!
