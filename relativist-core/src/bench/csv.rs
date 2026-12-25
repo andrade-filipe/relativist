@@ -238,7 +238,9 @@ pub fn write_csv_summary<W: Write>(writer: &mut W, stats: &[AggregatedStats]) ->
 ///
 /// The five columns map 1:1 to `peak_memory_during_construction` (SPEC-09
 /// R18a, line 482, commit `82b2d27`) per (benchmark, size, representation)
-/// tuple, plus the derived `ratio_to_dense` for sparse/dense comparison.
+/// tuple, plus the derived `ratio_to_dense`. That ratio stays near 1 and does
+/// not show how much memory the sparse form saves: its peak already includes a
+/// dense arena (SPEC-09 §4.9.2, #85).
 ///
 /// Both numeric fields are `Option<_>` so that:
 /// - `peak_memory_during_construction = None` → emitted as the empty string

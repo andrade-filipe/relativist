@@ -142,7 +142,7 @@ impl AuthToken {
 
 ### 3.4 TLS Support
 
-**R20.** TLS support MUST be feature-gated under the `tls` Cargo feature. When the `tls` feature is not enabled, all TLS code MUST be compiled out entirely. The binary without `tls` MUST have no dependency on `rustls`, `tokio-rustls`, or `rustls-pemfile`. **(MUST)**
+**R20.** TLS support MUST be feature-gated under the `tls` Cargo feature. When the `tls` feature is not enabled, all TLS code MUST be compiled out entirely. The binary without `tls` MUST have no dependency on `rustls` or `tokio-rustls`. **(MUST)**
 
 Source: PESQ-017 L2, SPEC-13 R37.
 
