@@ -42,10 +42,10 @@ impl Benchmark for DualTree {
     ///
     /// `dual_tree` is the only benchmark in the v2 suite that supports the
     /// SPEC-22 R12 sparse-net path (per the D-011 plan §D-1 scope). Building
-    /// directly into a `SparseNet` lets the harness sample VmHWM after the
-    /// recursive build but before any dense-arena allocation, so the
-    /// construction-phase memory peak (SPEC-09 R18a) reflects the sparse
-    /// representation only.
+    /// directly into a `SparseNet` allocates no dense arena here. The harness
+    /// calls `to_dense` before it reads VmHWM, though, so its
+    /// construction-phase memory peak (SPEC-09 R18a) includes the arena
+    /// (§4.9.2, #85).
     ///
     /// SPEC-09 R37c construction-isomorphism: the returned `SparseNet`, after
     /// `to_dense(None)`, is graph-isomorphic to `make_net(size)` for every
