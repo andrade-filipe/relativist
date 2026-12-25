@@ -1,0 +1,55 @@
+# Rules of relativist-core and relativist-cli (CODING_STANDARDS.md); no-anyhow covers every Cargo.toml.
+# They match text, comments included, and they block.
+rules:
+  # Clippy has a lint for this, but CI runs on Linux and every unsafe block under
+  # src/ is Windows-only today, so the lint would see none of them.
+  - id: unsafe-needs-safety-comment
+    languages: [regex]
+    severity: ERROR
+    message: "Say why this unsafe code is sound, in a comment that starts with `// SAFETY:`, right above it."
+    paths:
+      include:
+        - relativist-core/src/
+        - relativist-cli/src/
+    patterns:
+      - pattern-regex: \bunsafe\s*\{|\bunsafe\s+(?:impl\b|fn\s+\w)
+      # Attributes may stand in between, and rustfmt may leave `let x =` on a line of its own.
+      - pattern-not-regex: //[/!]?\s*(?:SAFETY:|# Safety)[^\n]*\n(?:[ \t]*(?://|#\[)[^\n]*\n)*(?:[^\n;{}]*=[ \t]*\n)?[^\n]*?\bunsafe(?:\s*\{|\s+(?:impl\b|fn\s+\w))
+
+  - id: no-anyhow
+    languages: [regex]
+    severity: ERROR
+    message: Errors are thiserror enums. anyhow and eyre hide which error it was.
+    paths:
+      include:
+        - Cargo.toml
+    pattern-either:
+      - pattern-regex: (?m)^\s*(?:anyhow|eyre|color-eyre)\s*[.=]
+      - pattern-regex: (?m)^\s*\[[^\]\n]*dependencies\.(?:anyhow|eyre|color-eyre)\]
+      - pattern-regex: \bpackage\s*=\s*"(?:anyhow|eyre|color-eyre)"
+
+  - id: no-print-in-the-library
+    languages: [regex]
+    severity: ERROR
+    message: Use tracing. Only the files that write a command's result to the terminal may print.
+    paths:
+      include:
+        - relativist-core/src/
+      # The output of the commands, and the two reports they print. The standard wants
+      # them in relativist-cli; they are here today, so this list may only shrink.
+      exclude:
+        - relativist-core/src/commands.rs
+        - relativist-core/src/io/mod.rs
+        - relativist-core/src/bench/validate.rs
+    # A test may say why it was skipped.
+    pattern-regex: \be?print(?:ln)?!(?!\(\s*"SKIP )
+
+  - id: no-dbg
+    languages: [regex]
+    severity: ERROR
+    message: dbg! is for a debugging session, not for a commit.
+    paths:
+      include:
+        - relativist-core/src/
+        - relativist-cli/src/
+    pattern-regex: \bdbg!
