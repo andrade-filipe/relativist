@@ -31,3 +31,16 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+
+  # Documentation site (site/).
+  - package-ecosystem: npm
+    directory: "/site"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      prefix-development: build
+    target-branch: develop
+    groups:
+      site:
+        update-types: [patch, minor]
