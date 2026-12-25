@@ -8,7 +8,8 @@
 //! ```
 //!
 //! Exit codes: 0 report mode (findings never fail), 1 a gate failed (`--strict`
-//! with an error finding, `catalog --check` not `ok`, broken catalog markers),
+//! with an error finding, `catalog --check` not `ok`, broken catalog markers,
+//! no doc that `catalog` can list),
 //! 2 tool failure (bad usage, unreadable root, write error).
 
 mod kb;

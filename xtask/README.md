@@ -30,10 +30,12 @@ appear exactly once, on a line of its own, in this order:
 ```
 
 **Scope:** every `.md` under `--root`, except the target file, `_archive/`, `specs/` and `superpowers/`
-directly under the root, and any directory that starts with `_`.
+directly under the root, and any directory that starts with `_`. Symlinks and files or folders that start
+with `.` are skipped too. The generated block uses LF line endings.
 
 **Frontmatter:** `title` and `summary` are required non-empty strings; `keywords` (a list) is optional.
-A doc that lacks a required field, or has no frontmatter, is left out of the tables and reported as
+A doc that lacks a required field, has `keywords` that is not a list, or has no frontmatter, is left out
+of the tables and reported as
 `error: <file>:<line>: [missing-title | missing-summary | frontmatter] <message>`.
 
 The last line is `kb: <status> docs=<listed> examined=<read> errors=<e>`.
@@ -42,7 +44,8 @@ The last line is `kb: <status> docs=<listed> examined=<read> errors=<e>`.
 |---|---|---|---|
 | `ok` | every doc is listed; the file is up to date, or was just written | 0 | 0 |
 | `stale` | `--check` only: the file differs (`catalog-stale` names the first differing line) | - | 1 |
-| `partial` | at least one doc is left out; without `--check` the others are still written | 0 | 1 |
+| `partial` | at least one doc is left out; without `--check` the others are still written. Wins over `stale` when both hold | 0 | 1 |
+| `partial`, `docs=0` | docs were read and none can be listed; nothing is written | 1 | 1 |
 | `empty` | no doc under the root; nothing is written | 0 | 1 |
 | `error` | missing, repeated or inverted marker (`catalog-markers`); nothing is written | 1 | 1 |
 

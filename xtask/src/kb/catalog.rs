@@ -5,6 +5,7 @@
 //! content and never writes: the caller does.
 
 use super::frontmatter::{self, LineIndex, SplitError};
+use super::links::mask_code_spans;
 use super::{
     display_prefix, finding_line, join_display, md_files, parse_yaml, pretty, Finding, Status,
 };
@@ -34,9 +35,13 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// 1 for broken markers, and for `--check` on anything but `ok`.
+    /// 1 for broken markers, for docs read with none listed, and for `--check`
+    /// on anything but `ok`.
     pub fn exit_code(&self, check: bool) -> u8 {
-        u8::from(self.status == Status::Error || (check && self.status != Status::Ok))
+        let none_listed = self.examined > 0 && self.docs == 0;
+        u8::from(
+            self.status == Status::Error || none_listed || (check && self.status != Status::Ok),
+        )
     }
 
     /// `kb: <status> docs=<listed> examined=<read> errors=<e>`
@@ -97,6 +102,18 @@ pub fn run(root: &Path, file: &Path, repo_root: &Path, check: bool) -> Result<Ca
                 "no documentation file under `{}`; nothing written",
                 display_prefix(root, repo_root)
             )),
+            write: None,
+        });
+    }
+
+    // Writing now would replace the tables with nothing.
+    if found.docs == 0 {
+        return Ok(Catalog {
+            status: Status::Partial,
+            docs: 0,
+            examined: found.examined,
+            findings,
+            note: Some("no doc can be listed; nothing written".to_string()),
             write: None,
         });
     }
@@ -199,7 +216,7 @@ fn collect(
         found.examined += 1;
         if let Some(cells) = entry(&shown, &bytes, findings) {
             let [title, summary, keywords] = cells.map(|c| escape_pipes(&c));
-            let title = title.replace('[', "\\[").replace(']', "\\]");
+            let title = escape_link_text(&title);
             let link = link_target(&relative(&base, &path));
             found
                 .groups
@@ -300,7 +317,7 @@ fn keywords(value: &Value) -> Option<String> {
             .map(word)
             .collect::<Option<Vec<_>>>()
             .map(|w| w.join(", ")),
-        Some(v) => word(v),
+        Some(_) => None,
     }
 }
 
@@ -318,6 +335,28 @@ fn escape_pipes(s: &str) -> String {
         }
         escaped = c == '\\' && !escaped;
         out.push(c);
+    }
+    out
+}
+
+/// Escapes the brackets that would end the link text: those outside code spans
+/// that are not escaped already. A lone trailing backslash is doubled, so it
+/// does not escape the closing bracket.
+fn escape_link_text(s: &str) -> String {
+    // Same byte length as `s`, with code spans blanked.
+    let masked = mask_code_spans(s);
+    let mut out = String::with_capacity(s.len());
+    let mut escaped = false;
+    for (i, c) in s.char_indices() {
+        let in_code = masked.as_bytes().get(i) == Some(&b' ');
+        if (c == '[' || c == ']') && !escaped && !in_code {
+            out.push('\\');
+        }
+        escaped = c == '\\' && !escaped && !in_code;
+        out.push(c);
+    }
+    if escaped {
+        out.push('\\');
     }
     out
 }
