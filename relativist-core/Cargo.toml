@@ -68,7 +68,7 @@ num-bigint = "0.4"
 static_assertions = "1"
 
 # Security: token base64 encoding (SPEC-10 R10)
-base64 = "0.22"
+base64 = "0.23"
 
 # Security: constant-time comparison (SPEC-10 R15)
 subtle = "2"
