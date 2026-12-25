@@ -74,9 +74,11 @@ for fast LLM retrieval, and stale docs poison the next Research phase. Two tools
 
 - [`../skills/`](../skills/) — two skills: `doc-curator` (above) and
   [`beck-tdd-pattern-family`](../skills/beck-tdd-pattern-family/SKILL.md) for TDD.
-- [`../settings.json`](../settings.json) — keeps Claude Code out of `reproduce_article/results/`
-  (1,873 frozen benchmark files). If a task needs one of them, stop and ask the maintainer, who
-  can lift the rule in that working copy.
+- [`../settings.json`](../settings.json) — keeps Claude Code out of the frozen benchmark data:
+  `locked/`, `extended/` and `post_fix/` in `reproduce_article/results/` (1,819 files). New runs
+  write to other folders and stay readable. If a task needs a frozen file, stop and ask the
+  maintainer, who can lift the rule in that working copy. To check that a link into those folders
+  is not broken, use `test -e`.
 
 The three RPI agents were adapted from an RPI pack that used to live here. It is in the git
 history, with the other packs and skills that no agent file named.
