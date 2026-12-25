@@ -6,7 +6,7 @@ modules: []
 specs: []
 audience: [contributor, llm, maintainer]
 status: reference
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Current phase
@@ -14,15 +14,15 @@ updated: 2026-12-24
 Relativist is the pilot for a professional way of building software with AI agents. The work goes in waves, W0 to W7;
 the [design](superpowers/specs/2026-12-17-padrao-profissional-design.md) says why, and §8 lists every wave.
 
-**On 2026-12-24 we are at the end of W2.** Everything below is on `develop`, and reaches `main` in one pull
+**On 2026-12-25 we are at the end of W2, and the part of W3 that agents do not read is going in.** Everything below is on `develop`, and reaches `main` in one pull
 request that only the maintainer merges. The last release is v0.23.0 (2026-06-26).
 
 | Wave | In | Missing |
 |---|---|---|
 | **W0 — Repair** ([plan](superpowers/plans/2026-12-17-w0-repair-and-unblock.md)) | default log filter (#36), TCP connect timeout (#39), vulnerable dependencies (#42), Extended Tests revived (#46) | nothing on `develop`; the scheduled Extended Tests stay red until `main` gets the fix |
 | **W1 — Upstream and paved road** ([plan](superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md)) | cargo-deny and pinned Actions (#48), issue forms (#49), intake gate (#50), shared CI with nextest and semgrep (#53), [release model](adr/0002-release-model.md) designed (#51), changelog backfill (#70), the public [`.github`](https://github.com/andrade-filipe/.github) repo and the [roadmap Project](https://github.com/users/andrade-filipe/projects/6) | the maintainer steps in #62; the backlog migration (#52); the lines about the issue, the AI cost and the author's own reading in the pull request template (Q11) |
-| **W2 — Evals foundation** ([plan](superpowers/plans/2026-12-19-w2-evals-foundation.md)) | Criterion benches (#69), coverage delta (#71), mutation testing on the diff (#74), `cargo xtask kb` (#73) with [ADR 0001](adr/0001-kb-graph-adopt-or-build.md) (#40), the first 26 [knowledge-base nodes](kb/README.md) (#45); in the private eval repo, the campaign format and the statistics | the first 20 eval tasks, written and in validation; 10 more; the two adapters; the baseline run |
-| **W3 — First harness changes**, in two parts (W3a, then W3b) | nothing | not started: no harness change goes in before the baseline has a number |
+| **W2 — Evals foundation** ([plan](superpowers/plans/2026-12-19-w2-evals-foundation.md)) | Criterion benches (#69), coverage delta (#71), mutation testing on the diff (#74), `cargo xtask kb` (#73) with [ADR 0001](adr/0001-kb-graph-adopt-or-build.md) (#40), the first 26 [knowledge-base nodes](kb/README.md) (#45); in the private eval repo, the campaign format, the statistics, 35 validated tasks and the campaign files | the pilot and the baseline run |
+| **W3 — First harness changes** ([plan](superpowers/plans/2026-12-24-w3-first-harness-changes.md)), in two parts (W3a, then W3b) | semgrep rules for the core and the crates (#91, #99), a knowledge-base check that blocks (#92), the catalog command (#101), the site built in CI but not published (#100) | what changes the text that agents read (#93, #102): it is written, and waits for the baseline to have a number |
 
 W4 to W7 (observability, autonomy, release, rollout) have not started.
 
