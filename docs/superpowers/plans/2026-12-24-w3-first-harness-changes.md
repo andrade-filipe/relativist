@@ -83,7 +83,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | 1 | private repo | — | see Task 1 | done | not measured | not measured | merged |
 | 2 | private repo | first 20 merged; decision 14 sets the count | see Task 2 | all public tasks | not measured | not measured for this set | 10 in a draft, 5 on a branch; validating |
 | 3 | private repo | 1 | see Task 3 | done | not measured | not measured | merged |
-| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | — |
+| 4 | private repo (weekly and monthly files: postponed) | 1, 3; decision 13 | `uv run shared/campaign.py dry-run <file>` | all public tasks | not measured | not measured | pilot and baseline written, not approved; the gate files are left |
 | 5 | none (machine setup) | maintainer | `zcat /proc/config.gz \| grep CONFIG_NFT_FIB_INET` | all | not measured | 0 | — |
 | 6 | none | 1, 3, 4, 5, first 20 merged; his OK | see Task 6 | no local cargo next to it | not measured | 0 | — |
 | 7 | `docs/current-phase.md` | 2, 6; his OK | see Task 7 | no local cargo next to it | not measured | 1.8 | — |
@@ -91,7 +91,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 | 10 | `.github/workflows/ci.yml`, `docs/TESTING.md`, `xtask/README.md` | — | job `Knowledge base (xtask kb)`: see Task 10 | all but 9, 13, 21, 24 | not measured | 1.8 | PR #92, draft, checks green |
 | 11 | new: `site/`, `.github/workflows/site.yml`; `.github/dependabot.yml` | — | `cd site && npm ci && npm run build && test -f dist/llms.txt` | all but 12 | not measured | not measured (new workflow) | being written |
 | 12 | `.github/workflows/site.yml` (new in 11) | 11; maintainer: Pages settings; decision 8 | `curl` of `llms.txt` prints 200: see Task 12 | all but 11 | 0 | not measured (deploy job) | — |
-| 13 | new: `.semgrep/core.yml`, `.semgrep/crates.yml`; `docs/TESTING.md`, `relativist-core/src/bench/memory_probe.rs`; F1: `.github/workflows/branch-policy.yml`, `docs/MAINTAINER-GITHUB-SETUP.md` | F1: release path confirmed, PR #52 merged or moved | `semgrep scan --config .semgrep --error --metrics=off --max-target-bytes 0 .` | all but 10, 19, 21, 23, 24 | not measured | 1.8 | order 1: PR #91, green; 3 and 4: branch ready, not pushed, after #91; 2 (F1) left |
+| 13 | new: `.semgrep/core.yml`, `.semgrep/crates.yml`; `docs/TESTING.md`, `relativist-core/src/bench/memory_probe.rs`; F1: `.github/workflows/branch-policy.yml`, `docs/MAINTAINER-GITHUB-SETUP.md` | F1: release path confirmed, PR #52 merged or moved | `semgrep scan --config .semgrep --error --metrics=off --max-target-bytes 0 .` | all but 10, 19, 21, 23, 24 | not measured | 1.8 | order 1: PR #91, green; 3 and 4: PR #99, draft, after #91; 2 (F1) left |
 | 14 | new: `docs/adr/0003-professional-standard.md` | his OK | `grep -m1 '^status:' docs/adr/0003-professional-standard.md` | all | 0 | 1.8 | PR #82, draft, checks green |
 | 19 | `.claude/skills/`, `.claude/rpi-pipeline/`, `.claude/open-source-readiness/`, `.claude/agents/README.md`, `docs/MAINTAINER-GITHUB-SETUP.md`, new `.claude/settings.json` | 1; merge: 22 | `ls .claude/skills`; `lychee`: see Task 19 | all but 13, 21, 24 | 0 | 1.8 | — |
 | 20 | new `AGENTS.md`; `CLAUDE.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `GOVERNANCE.md`, `SECURITY.md`, `.coderabbit.yaml`, `.claude/agents/researcher.md`, `.github/PULL_REQUEST_TEMPLATE.md` | 13, 19; merge: 22 | `wc -l < AGENTS.md`; see Task 20 | all but 21, 24 | 0 | 1.8 | PR #93, draft, checks green; shares the PR template with #83 |
@@ -118,7 +118,7 @@ Other open PRs: #81 (this plan), #80 (release), #83 (PR template), #52 (backlog 
 
 **Same file, one after the other:** `TESTING.md` 10, 13; `xtask/README.md` 9, 10; `MAINTAINER-GITHUB-SETUP.md` 13, 19;
 `branch-policy.yml` 13, 24; `CLAUDE.md`, `AGENTS.md`, `researcher.md` 20, 21; root docs 20, 24; `docs/kb/` 8, 16, 17; `current-phase.md` 7, 25.
-**Can start today with no answer:** 9 (rebase on #92), 19 (on a branch), 4 (pilot file first; the other two take default A of decision 13).
+**Can start today with no answer:** 9 (rebase on #92), 19 (on a branch), 4 (the gate files, with default A of decision 13).
 
 ## What only the maintainer decides
 
