@@ -228,6 +228,8 @@ fn read_windows_pmc() -> Result<(u64, u64), BenchError> {
     };
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
 
+    // SAFETY: `PROCESS_MEMORY_COUNTERS` is a C struct of integers only, and
+    // zero is a valid value for every one of them.
     let mut pmc: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
     pmc.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
 
