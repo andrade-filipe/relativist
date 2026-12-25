@@ -70,3 +70,80 @@ test('relative links leave the knowledge base for GitHub, and must exist', (t) =
   writeFileSync(join(repoDir, 'docs/kb/concept/b.md'), node('B', '[gone](../../gone.md)'));
   assert.throws(() => sync({ repoDir, outDir }), /file that does not exist/);
 });
+
+const aliased = (title, alias, body) => `---\ntitle: ${title}\naliases: [${alias}]\n---\n\n${body}\n`;
+
+test('every wikilink form of `cargo xtask kb check` is resolved, and a label is kept', (t) => {
+  const { repoDir, outDir } = repo(t, {
+    'docs/kb/concept/a.md': node(
+      'A',
+      [
+        '[[concept/b|the label]] [[concept/b#Some section]] [[SPEC-02/R1]] [[SPEC-02/R1|old id]]',
+        '',
+        '| x | y |',
+        '|---|---|',
+        '| [[concept/b\\|cell]] | [[concept/b]] |',
+      ].join('\n'),
+    ),
+    'docs/kb/concept/b.md': aliased('Bee', 'SPEC-02/R1', 'Body.'),
+  });
+  assert.equal(sync({ repoDir, outDir }).links, 6);
+  const a = read(outDir, 'concept/a.md');
+  assert.ok(
+    a.includes(
+      '[the label](/relativist/concept/b/) [Bee](/relativist/concept/b/#some-section) ' +
+        '[Bee](/relativist/concept/b/) [old id](/relativist/concept/b/)',
+    ),
+  );
+  assert.ok(a.includes('| [cell](/relativist/concept/b/) | [Bee](/relativist/concept/b/) |'));
+});
+
+const hidden = {
+  'a line that starts with inline ```x``` is not a fence': '```x``` is inline.\n\n[[concept/missing]]',
+  'a stray backtick does not pair across list items': '- a ` tick\n- [[concept/missing]]\n- another ` tick',
+  'a stray backtick does not pair across table rows':
+    '| a |\n|---|\n| ` |\n| [[concept/missing]] |\n| ` |',
+  'an escaped backtick opens nothing': '\\` [[concept/missing]] \\`',
+  'a shorter run does not close a fence': '````\n```\n````\n[[concept/missing]]\n```',
+};
+for (const [name, body] of Object.entries(hidden)) {
+  test(`${name}: a missing node still fails`, (t) => {
+    const { repoDir, outDir } = repo(t, { 'docs/kb/concept/a.md': node('A', body) });
+    assert.throws(() => sync({ repoDir, outDir }), /concept\/a: .*does not exist: \[\[concept\/missing\]\]/);
+  });
+}
+
+const left = {
+  'a code span that only the line-by-line scanner sees': 'a `code\nspan` [[concept/missing]] `y`',
+  'a stray backtick that pairs across table cells': '| ` | [[concept/missing]] ` |',
+  'brackets the scanner does not read as a link': '[[concept/missing [x]]]',
+};
+for (const [name, body] of Object.entries(left)) {
+  test(`no [[...]] is left outside code: ${name}`, (t) => {
+    const { repoDir, outDir } = repo(t, { 'docs/kb/concept/a.md': node('A', body) });
+    assert.throws(() => sync({ repoDir, outDir }), /concept\/a: .*left outside code/);
+    assert.ok(!existsSync(outDir));
+  });
+}
+
+test('a footnote is not a link definition; a reference definition still is', (t) => {
+  const { repoDir, outDir } = repo(t, {
+    'docs/kb/concept/a.md': node('A', 'Text[^1] [r][ref].\n\n[^1]: See the 1997 paper.\n[ref]: ../../../lib.rs'),
+    'lib.rs': '',
+  });
+  assert.equal(sync({ repoDir, outDir }).links, 1);
+  const a = read(outDir, 'concept/a.md');
+  assert.ok(a.includes('[^1]: See the 1997 paper.'));
+  assert.ok(a.includes('[ref]: https://github.com/andrade-filipe/relativist/blob/develop/lib.rs'));
+});
+
+test('a decision is described by its outcome, and a lead-in ending in ":" by the title', (t) => {
+  const { repoDir, outDir } = repo(t, {
+    'docs/kb/decision/a.md': node('A', '**Context.** Old story.\n**Options.** Two.\n**Outcome.** Option 2 (see: prior art): small. More.'),
+    'docs/kb/contract/b.md': node('Bee types', 'What others rely on (the rest is in Rust):\n\n- one'),
+  });
+  sync({ repoDir, outDir });
+  const description = (name) => parse(read(outDir, name).split('---\n')[1]).description;
+  assert.equal(description('decision/a.md'), 'Option 2 (see: prior art): small.');
+  assert.equal(description('contract/b.md'), 'Bee types');
+});
