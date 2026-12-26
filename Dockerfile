@@ -35,15 +35,13 @@ RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src xtas
 # - changing relativist-cli/ only invalidates this second layer; the
 #   relativist-core/ dep-cache layer (from the stub build) stays CACHED.
 #
-# IMPORTANT: the stub-binary, fingerprints and `deps/relativist*` are wiped at
-# the end of the cache layer above. Without that, BuildKit COPY preserves
-# (deterministic) mtimes that can be older than the stub fingerprint, so cargo
-# silently keeps the stub binary instead of rebuilding from real source.
+# The wipe above is not enough on its own: COPY keeps source mtimes that can be older than the
+# stub build, and then cargo may take the stub for the real program.
 COPY relativist-core/ relativist-core/
 COPY relativist-cli/ relativist-cli/
 
-# `touch` makes the sources newer than the stub build, wherever this cargo version keeps its
-# fingerprints. The last line fails the build if the stub is still there: it prints nothing.
+# `touch` makes the sources newer than the stub build, so cargo compiles them. The last
+# line fails the build if the stub is still there: it prints nothing.
 RUN touch relativist-core/src/lib.rs relativist-cli/src/main.rs && \
     cargo build --release -p relativist-cli --locked && \
     target/release/relativist --version | grep '^relativist '
