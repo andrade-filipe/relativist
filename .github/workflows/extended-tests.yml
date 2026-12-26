@@ -64,7 +64,7 @@ jobs:
 
       # Several ignored tests run the release program. Without it they skip and still report "ok".
       - name: Release build for the ignored tests
-        run: cargo build --release --bin relativist
+        run: cargo build --release --locked --bin relativist
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.
