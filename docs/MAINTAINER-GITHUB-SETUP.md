@@ -176,8 +176,8 @@ is recommended here.)
 
 Server-side rules are the enforcement. For a nicer local experience you can ship a
 `pre-push` hook / the pre-commit framework that warns on bad branch names before the
-push even reaches GitHub — see the `pocock-setup-pre-commit` skill. Note these are
-**advisory** (a contributor can skip them); never rely on them as the gate.
+push even reaches GitHub. Note these are **advisory** (a contributor can skip them); never
+rely on them as the gate.
 
 ## 5. Confirm CI runs
 
