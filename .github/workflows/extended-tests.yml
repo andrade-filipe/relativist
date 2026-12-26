@@ -74,6 +74,7 @@ jobs:
 
       - name: Exit code and log of the Docker coordinator
         if: always()
+        continue-on-error: true
         run: |
           docker ps -a --format '{{.Names}}: {{.Status}}'
           docker logs --tail 40 relativist-coordinator-1 || true
