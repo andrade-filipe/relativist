@@ -2,8 +2,7 @@
 //!
 //! Drives `scripts/stress_curve.sh --smoke --no-docker --output-dir <tmp>`
 //! from `Command::new("bash")` and verifies the output structure
-//! (MANIFEST.md, raw/in_process.csv, aggregated.csv, figures/*.pdf,
-//! checksums.sha256). `cfg(unix)` only — Windows hosts can run the
+//! (MANIFEST.md, raw/in_process.csv, aggregated.csv, checksums.sha256). `cfg(unix)` only — Windows hosts can run the
 //! script through WSL manually.
 
 #![cfg(unix)]
