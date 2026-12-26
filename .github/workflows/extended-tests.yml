@@ -27,6 +27,23 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  docker-image:
+    name: Docker image runs the program
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --progress=plain -t relativist:test .
+      # An empty program also exits 0, so the text of the answer is what counts.
+      - name: Ask the program for its version
+        run: |
+          docker run --rm --entrypoint ls relativist:test -l /usr/local/bin/relativist
+          docker run --rm relativist:test --version | tee version.txt
+          grep -q '^relativist ' version.txt
+
   full-suite:
     name: Full integration suite
     runs-on: ubuntu-latest

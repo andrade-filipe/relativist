@@ -42,7 +42,11 @@ RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src xtas
 COPY relativist-core/ relativist-core/
 COPY relativist-cli/ relativist-cli/
 
-RUN cargo build --release -p relativist-cli --locked
+# `touch` makes the sources newer than the stub build, wherever this cargo version keeps its
+# fingerprints. The last line fails the build if the stub is still there: it prints nothing.
+RUN touch relativist-core/src/lib.rs relativist-cli/src/main.rs && \
+    cargo build --release -p relativist-cli --locked && \
+    target/release/relativist --version | grep '^relativist '
 
 # Stage 2: Runtime — must match the builder's Debian base (GLIBC alignment).
 # Builder is pinned to `rust:slim-bookworm`, so this stays bookworm-slim.
