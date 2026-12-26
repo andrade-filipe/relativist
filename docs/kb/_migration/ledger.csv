@@ -1,0 +1,76 @@
+spec,item,summary,fate,target,reason
+SPEC-02,R1,"Symbol is an enum of exactly Con, Dup, Era",test,relativist-core/src/net/types.rs::test_symbol_exhaustive_match,
+SPEC-02,R2,AgentId is u32; ids unique among live agents; reuse via free list if slot cleared and not a protected tombstone,merged,concept/agent-id-allocation,Folded with R10 and the amendments into one allocation story; uniqueness itself is invariant/agent-id-uniqueness.
+SPEC-02,R3,PortId is u8 in 0..=2 (0 principal),test,relativist-core/src/net/types.rs::test_port_id_valid_range,
+SPEC-02,R4,"PortRef is AgentPort(id,port) or FreePort(u32); one variant serves Lafont and border free ports",node,contract/net-types,
+SPEC-02,R5,Agent has at least symbol and id,dropped,relativist-core/src/net/types.rs,The struct definition states it exactly.
+SPEC-02,R6,"Net holds arena, port array, redex queue, next_id, optional root",merged,concept/net-model,Field list lives in the type; node keeps only the model and what the fields mean together.
+SPEC-02,R6a,"root is None or Some(AgentPort(id,0)) with id live; FreePort roots invalid",merged,invariant/root-port-consistency,"Same property as I7 and R18a. Code (debug.rs assert_root_consistent) rejects FreePort roots, so the permissive SPEC-01 I7(c) is superseded (see pilot report)."
+SPEC-02,R7,agents stored in Vec<Option<Agent>> indexed by AgentId,merged,concept/net-model,Restated by the field type and the model description.
+SPEC-02,R8,"port array of size agents.len()*3, slot id*3+p, bidirectional",merged,concept/net-model,Layout lives in the concept; bidirectionality is invariant/port-linearity.
+SPEC-02,R9,redex queue is a VecDeque updated incrementally when connect joins two principal ports,merged,concept/redex-queue,Folded with the stale-entry and is_reduced discussion.
+SPEC-02,R10,next_id exceeds every id ever assigned; batch of k with r recycled increments next_id by k-r; mutate only via the four operations,merged,concept/agent-id-allocation,One allocation story with R2 and R11; the four-operations rule is repeated in concept/net-model.
+SPEC-02,R11,create_agent returns free-list pop (unless protected) else next_id; arena grows only on fresh path; O(1) amortized,merged,contract/net-operations,One contract for the four mutators.
+SPEC-02,R12,"remove_agent clears slot, disconnects ports, purges freeport_redirects, pushes id unless protected tombstone",merged,contract/net-operations,One contract for the four mutators.
+SPEC-02,R13,connect writes both directions and enqueues a redex when both ends are principal,merged,contract/net-operations,One contract for the four mutators.
+SPEC-02,R14,disconnect clears both ends; FreePort side is a no-op and external maps go stale by design,merged,contract/net-operations,One contract for the four mutators; border detail also in concept/freeport-and-border.
+SPEC-02,R15,get_target returns the peer PortRef in O(1),dropped,relativist-core/src/net/core.rs,The signature and a vector index say it; test_get_target_* cover the edges.
+SPEC-02,R15a,get_agent returns None for out-of-range or empty slot; canonical accessor,test,relativist-core/src/net/core.rs::test_get_agent_out_of_range,
+SPEC-02,R15b,get_agent_mut returns None for out-of-range or empty slot,test,relativist-core/src/net/core.rs::test_get_agent_mut_out_of_range,
+SPEC-02,R16,is_reduced is true iff the redex queue is empty,merged,concept/redex-queue,Behaviour is trivial; the useful content is the caveat that an empty queue is not proof of normal form.
+SPEC-02,R16a,"count_live_agents counts Some slots, O(arena)",test,relativist-core/src/net/core.rs::test_count_live_agents_after_removal,
+SPEC-02,R16b,live_agents iterates live agents skipping None,test,relativist-core/src/net/core.rs::test_live_agents_iterator,
+SPEC-02,R17,"engine tolerates stale redexes: verify both agents exist and principals connected, else discard",merged,invariant/redex-queue-validity,Same property as I4 and SPEC-03 R19.
+SPEC-02,R18,port array stays bidirectional (implements T1 and I1),merged,invariant/port-linearity,Same property as T1 and I1.
+SPEC-02,R18a,root agent principal port may stay DISCONNECTED; debug checks skip exactly that port,merged,invariant/root-port-consistency,"Resolved against code: exception is the principal port only (assert_adjacency_consistent), narrower than SPEC-01 T1 text that allowed any root port."
+SPEC-02,R18b,cross-port self-loops valid; same-port self-connection rejected by debug assertion,merged,invariant/port-linearity,The T1 exception list.
+SPEC-02,R19,every AgentPort reference points to a live agent with port <= arity (I2),merged,invariant/reference-validity,Same property as I2.
+SPEC-02,R20,"debug assertions for T1 and I2 after create_agent, remove_agent, connect and rules",merged,invariant/port-linearity,"Code only asserts after reduce_step and after merge, not per operation; node states what the code does and records the difference."
+SPEC-02,R21,release builds MAY disable assertions,dropped,relativist-core/src/net/debug.rs,Optional; the debug_assertions cfg already encodes it.
+SPEC-02,R22,"Net is the concrete form of the formal pair (A, W)",merged,concept/net-model,Framing sentence of the concept.
+SPEC-02,R23,representation distinguishes internal wires from border wires (FreePort end),merged,concept/freeport-and-border,Same topic as the FreePort/border discussion.
+SPEC-02,R24,Net serializable with serde + bincode,merged,contract/net-serialization,"One contract with R25, R26, R26a."
+SPEC-02,R25,serialized form is self-contained,merged,contract/net-serialization,"One contract with R24, R26, R26a."
+SPEC-02,R26,deserialize(serialize(net)) == net,merged,contract/net-serialization,"One contract with R24, R25, R26a."
+SPEC-02,R26a,"Net derives PartialEq and Eq; structural equality, isomorphism via nets_isomorphic",merged,contract/net-serialization,The derive is in the type; the structural-versus-isomorphic distinction is the content.
+SPEC-02,R27,format SHOULD use fixed size per element,dropped,decision/serde-bincode-serialization,Obsolete: bincode v2 varint with compact PortRef encoding is variable-size; recorded in the decision.
+SPEC-03,R1,"exactly 6 rules covering all pairs of {Con,Dup,Era}",merged,contract/rule-dispatch,Exhaustiveness of the dispatch table is the same statement.
+SPEC-03,R2,each rule produces Lafont's exact topology (Fig. 2),merged,invariant/rule-correctness,Same property as T5; topology table in contract/interaction-rules.
+SPEC-03,R3,each rule preserves T1 port linearity,merged,invariant/rule-correctness,R3-R7 are one 'rules preserve the invariants' statement.
+SPEC-03,R4,each rule preserves I1 bidirectional array,merged,invariant/rule-correctness,R3-R7 are one 'rules preserve the invariants' statement.
+SPEC-03,R5,each rule preserves I2 reference validity,merged,invariant/rule-correctness,R3-R7 are one 'rules preserve the invariants' statement.
+SPEC-03,R6,each rule preserves I3' and must not assume monotonic ids within one rule fire,merged,invariant/agent-id-uniqueness,The no-monotonicity warning is also in invariant/rule-correctness and concept/agent-id-allocation.
+SPEC-03,R7,each rule preserves T5 rule correctness,merged,invariant/rule-correctness,R3-R7 are one 'rules preserve the invariants' statement.
+SPEC-03,R8,dispatch maps each symbol pair to one rule in O(1),merged,contract/rule-dispatch,Same contract as R1 and R9.
+SPEC-03,R9,symmetric pairs are normalized before the rule function runs,merged,contract/rule-dispatch,Same contract as R1 and R8.
+SPEC-03,R10,link delegates to Net::connect (with guard for removed agents),merged,contract/interaction-rules,Link is described together with the guard (R25).
+SPEC-03,R11,new redexes are detected on the fly when connect joins two principal ports,merged,concept/redex-queue,Same statement as SPEC-02 R9.
+SPEC-03,R12,"reduce_step dequeues, validates, discards stale, dispatches, applies, returns the rule",merged,contract/reduction-loop,"One loop contract with R13-R15, R17."
+SPEC-03,R13,reduce_all runs to empty queue and reports interactions,merged,contract/reduction-loop,One loop contract.
+SPEC-03,R14,"reduce_n performs at most budget interactions, stops at normal form",merged,contract/reduction-loop,Loop contract; invariant/reduction-termination (I5) adds the safety-valve role.
+SPEC-03,R15,debug builds run assert_all_invariants after every rule,merged,contract/reduction-loop,One line in the loop contract; checks themselves are in the invariant nodes.
+SPEC-03,R16,release builds MAY disable assertions,dropped,relativist-core/src/reduction/engine.rs,Optional; the debug_assertions cfg already encodes it.
+SPEC-03,R17,interaction counters by 4 categories and by 6 rules in interactions_by_rule[6],merged,contract/reduction-loop,Stats shape; the canonical order is stated in contract/rule-dispatch.
+SPEC-03,R18,incremental redex detection; no per-step global scan,merged,decision/incremental-redex-queue-fifo,The decision is the rationale for the constraint.
+SPEC-03,R19,queue tolerates stale entries: verify existence and principal connection at dequeue,merged,invariant/redex-queue-validity,Same property as I4 and SPEC-02 R17.
+SPEC-03,R20,each rule is O(1) amortized,merged,contract/reduction-loop,One cost-model line; no test measures it.
+SPEC-03,R21,reduce_step is O(1) amortized excluding stale discards,dropped,contract/reduction-loop,Follows from R18 and R20; restated in the cost-model line.
+SPEC-03,R22,reduce_all is O(S) where S is unique by T7,dropped,contract/reduction-loop,"Follows from R18, R20 and T7; restated in the cost-model line."
+SPEC-03,R23,engine imposes no ordering on redex selection (strong confluence),merged,invariant/strong-confluence,Same premise as T4.
+SPEC-03,R24,reduction mutates the Net in place,merged,decision/in-place-mutation,The decision is the rationale.
+SPEC-03,R25,"self-referencing aux ports in annihilation: link to removed agents is a no-op, no ghost entries",merged,contract/interaction-rules,Guard is part of link; code additionally special-cases self-loops (see pilot report).
+SPEC-03,R26,rules treat FreePort targets like AgentPort; one-sided write; I1 relaxed until index rebuilt,merged,concept/freeport-and-border,Same topic as the border discussion.
+SPEC-01,T1,every live port connected to exactly one other port; root exception; self-loop rules,node,invariant/port-linearity,
+SPEC-01,T2,active pair iff two principal ports are connected,merged,invariant/active-pairs,T2 and T3 are two halves of the same locality property.
+SPEC-01,T3,distinct active pairs share no agent,merged,invariant/active-pairs,T2 and T3 are two halves of the same locality property.
+SPEC-01,T4,strong confluence (diamond property),node,invariant/strong-confluence,
+SPEC-01,T5,six rules match Lafont's topology,node,invariant/rule-correctness,
+SPEC-01,T6,normal form unique for terminating nets,merged,invariant/strong-confluence,Direct corollary of T4.
+SPEC-01,T7,interaction count invariant for terminating nets,merged,invariant/strong-confluence,Direct corollary of T4.
+SPEC-01,I1,port array is bidirectional,merged,invariant/port-linearity,I1 is the port-array form of T1.
+SPEC-01,I2,every AgentPort reference names a live agent and valid port,node,invariant/reference-validity,
+SPEC-01,I3',agent ids unique; next_id above every id ever assigned; free-list ids belong to no agent,node,invariant/agent-id-uniqueness,
+SPEC-01,I4,"queued pair is valid when dequeued, stale entries tolerated",node,invariant/redex-queue-validity,
+SPEC-01,I5,reduce_all terminates on terminating nets; reduce_n respects budget,node,invariant/reduction-termination,
+SPEC-01,I6,ERA auxiliary slots stay DISCONNECTED and unreferenced,node,invariant/era-slot-cleanliness,
+SPEC-01,I7,"root is valid, and its port is DISCONNECTED; FreePort root allowed by I7(c)",node,invariant/root-port-consistency,"I7(c) (FreePort root allowed) and T1's any-port root exception are contradicted by SPEC-02 R6a/R18a and the code; the node follows the code (root is AgentPort(id,0) only)."

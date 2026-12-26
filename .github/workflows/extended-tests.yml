@@ -20,24 +20,47 @@ on:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  docker-image:
+    name: Docker image runs the program
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --progress=plain -t relativist:test .
+      # An empty program also exits 0, so the text of the answer is what counts.
+      - name: Ask the program for its version
+        run: |
+          docker run --rm --entrypoint ls relativist:test -l /usr/local/bin/relativist
+          docker run --rm relativist:test --version | tee version.txt
+          grep -q '^relativist ' version.txt
+
   full-suite:
     name: Full integration suite
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Full test suite (default features)
-        run: cargo test
+        run: cargo test --no-fail-fast
 
       - name: Full test suite (streaming-no-recycle feature)
-        run: cargo test --features streaming-no-recycle
+        run: cargo test --no-fail-fast --features streaming-no-recycle
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.

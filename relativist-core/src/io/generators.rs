@@ -165,11 +165,10 @@ pub fn dual_tree(depth: u32) -> Net {
 /// Dual tree of depth D, built directly as a [`SparseNet`] (D-011 Phase D-1,
 /// TASK-0606).
 ///
-/// Functionally equivalent to [`dual_tree`] but emits a `SparseNet` so the
-/// construction-phase memory peak can be measured before any dense-arena
-/// allocation. After capturing `peak_memory_during_construction` (SPEC-09
-/// R18a), the bench harness converts to a dense `Net` via `SparseNet::to_dense`
-/// and proceeds with the standard pipeline.
+/// Functionally equivalent to [`dual_tree`] but emits a `SparseNet` and
+/// allocates no dense arena. The bench harness converts it with
+/// `SparseNet::to_dense` before it reads `peak_memory_during_construction`
+/// (SPEC-09 R18a), so that peak includes the arena (§4.9.2, #85).
 ///
 /// The construction order is identical to `dual_tree`: depth-first build of
 /// the left tree, then the right tree, then the principal-principal connect

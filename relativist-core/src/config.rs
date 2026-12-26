@@ -344,7 +344,7 @@ pub struct WorkerArgs {
     pub log_format: Option<LogFormat>,
 
     /// Authentication token (base64-encoded) for coordinator auth (SPEC-10 R13).
-    #[arg(long)]
+    #[arg(long, env = "RELATIVIST_TOKEN", hide_env_values = true)]
     pub token: Option<String>,
 
     /// Run in daemon mode: reconnect to coordinator after each job (SPEC-16 R1).
@@ -1206,6 +1206,21 @@ mod tests {
             }
             _ => panic!("expected Worker"),
         }
+    }
+
+    /// SPEC-10 R13. It reads the definition of the flag, because setting a
+    /// variable here would change it for the tests that run in parallel.
+    #[test]
+    fn worker_token_comes_from_the_environment_without_showing_it() {
+        use clap::CommandFactory;
+        let cli = Cli::command();
+        let worker = cli.find_subcommand("worker").unwrap();
+        let token = worker
+            .get_arguments()
+            .find(|arg| arg.get_id() == "token")
+            .unwrap();
+        assert_eq!(token.get_env(), Some("RELATIVIST_TOKEN".as_ref()));
+        assert!(token.is_hide_env_values_set());
     }
 
     #[test]

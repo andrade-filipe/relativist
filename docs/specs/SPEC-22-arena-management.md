@@ -112,7 +112,7 @@ The boundary-case convention `worker_agents.is_empty() ⇒ effective_arena_size 
 
 R22a's claim is now traceable: (i) the fragmentation mechanism is explicit (one-way `next_id` drift under CON-DUP-dominated phases with free-list disabled), (ii) the `worker_agents` indirection from `split_with_config` is named (the previous round's `next_id` reaches the next round's `max_live_id` only when the partitioner re-assigns those high-numbered live agents to a worker, which is the streaming-finalize / repartition pattern, NOT a single round's local reduction — consistent with R22's "build-time only" scope above), and (iii) the SC-009 evidence-base coverage is asserted with a forwarding reference for audit.
 
-**Bench-harness measurement protocol:** see SPEC-09 §3.3.X (R18c–R18g) and §4.9 for the `BenchmarkResult` provenance fields (`representation`, `chunk_size`, `recycle_policy`) that record the path taken on each datapoint, and for the SparseNet micro-bench acceptance gate (D-011 Phase D, `dual_tree` only: median R18a under Sparse must be < 80% of Dense at the same `input_size`).
+**Bench-harness measurement protocol:** see SPEC-09 §3.3.X (R18c–R18g) and §4.9 for the `BenchmarkResult` provenance fields (`representation`, `chunk_size`, `recycle_policy`) that record the path taken on each datapoint. The SparseNet micro-bench gate that asked for less than 80% of the dense memory on `dual_tree` is withdrawn (#85); SPEC-09 §4.9.2 has the reason and the measured break-even.
 
 ### 3.2 Sparse Net Representation (ROADMAP 2.32)
 

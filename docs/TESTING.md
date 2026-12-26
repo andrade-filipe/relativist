@@ -17,15 +17,27 @@ break**, and keeps everything else available but **optional**. Three tiers.
 
 ## 1. Essential — the required CI gate (`ci.yml`)
 
-Fast (~2-3 min). Blocks merges. Run on every push/PR:
+Fast (~2-3 min). Blocks merges. Run on every push/PR. `ci.yml` is a thin caller
+of the shared `rust-ci.yml` (`andrade-filipe/.github`, pinned by SHA); the
+equivalent local commands are:
 
 ```bash
-cargo fmt --check
+cargo fmt --all --check
 cargo clippy --all-targets --all-features -- -D warnings
-cargo test --lib                              # core engine + G1
-cargo test --lib --features streaming-no-recycle
+cargo nextest run --workspace --lib           # core engine + G1 (CI uploads the JUnit report)
+cargo nextest run --lib --features streaming-no-recycle
+cargo nextest run -p relativist-core --lib --features tls security::
+cargo test --doc --workspace
+cargo test -p xtask                           # the repository tooling
+cargo xtask kb check --strict                 # docs/kb: links, frontmatter, and the tests that nodes name
+cargo deny --all-features check licenses bans sources
 cargo build --release
+semgrep scan --config .semgrep --error .      # project rules: pure core, dependency direction, unsafe, anyhow, prints, SPEC-22
 ```
+
+(`cargo test --lib` is equivalent to the nextest line when nextest is not installed.)
+The required check `Check, Lint, Test, Build` is an aggregator job that fails
+unless every job of the caller succeeded.
 
 `cargo test --lib` runs the **library unit tests** (~1700). These cover the
 reduction engine (the six rules), partition/merge, the SPEC-01 invariants, and —
@@ -40,8 +52,8 @@ It deliberately **does not** run the `tests/` integration binaries.
 The `tests/` integration binaries (54 of them): example codecs (Horner, Church),
 the benchmark harness, CLI smokes, wire/elastic/streaming end-to-end. Useful, but
 **not the core correctness contract** — an example codec or a benchmark is not
-something every change must keep green. These are slow (the Horner round-trip
-alone is ~4 min).
+something every change must keep green. These are slow: the workflow takes
+about 10 minutes.
 
 They run **non-blocking**:
 

@@ -68,7 +68,7 @@ Both `inspect` calls must show identical agent counts and `Normal Form: yes`. Th
 
 ```bash
 # Terminal 1: Coordinator
-./target/release/relativist coordinator --workers 2 --port 9000 -i test.bin -o out.bin
+./target/release/relativist coordinator --workers 2 --bind 127.0.0.1:9000 -i test.bin -o out.bin
 
 # Terminals 2 and 3: Workers
 ./target/release/relativist worker --coordinator localhost:9000
@@ -98,6 +98,7 @@ The full, keyword-searchable catalog is **[docs/README.md](docs/README.md)** —
 
 | Goal                                   | Start at                                                               |
 |----------------------------------------|------------------------------------------------------------------------|
+| See where the project stands now       | [docs/current-phase.md](docs/current-phase.md)                         |
 | Understand the model                   | [docs/theory/interaction-combinators.md](docs/theory/interaction-combinators.md) |
 | Understand the system                  | [docs/architecture/overview.md](docs/architecture/overview.md)         |
 | Learn Relativist step by step          | [docs/guides/](docs/guides/README.md) — install → v2 features          |
