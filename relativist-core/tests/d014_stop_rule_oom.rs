@@ -1,12 +1,11 @@
-//! IT-0707-04 (d) — `stop_rule_oom_real_or_synthetic_sigkill` (TASK-0707).
+//! IT-0707-04 (d): the stop rule recognises a child that the kernel killed for memory.
 //!
-//! Spawns a child that allocates until OOM if `python3` is available
-//! (Mode A), or falls back to a synthetic `ChildExit::Killed { signal: 9 }`
-//! (Mode B). Either way the StopRule contract is exercised end-to-end:
-//! `check` returns `Some(Oom)` for SIGKILL or 137.
+//! The OOM killer ends a process with SIGKILL. These tests end a real child with that same signal,
+//! and read its exit status the two ways a caller can see it: as a signal, or as the code 137 that
+//! a shell reports. They do not exhaust the memory of the machine, which would let the kernel pick
+//! another process to kill.
 //!
-//! `cfg(unix)` only — Windows OOM detection is exercised by the unit tests
-//! in `bench::stop_rule` and the script-side normalization in TASK-0704.
+//! `cfg(unix)` only: the exit code Windows uses is covered by the unit tests in `bench::stop_rule`.
 
 #![cfg(unix)]
 
@@ -15,69 +14,45 @@ mod common;
 use common::d014_helpers::rep;
 use relativist_core::bench::stop_rule::{ChildExit, StopReason, StopRule};
 use std::os::unix::process::ExitStatusExt;
-use std::process::Command;
+use std::process::{Command, ExitStatus};
 use std::time::Duration;
 
-#[test]
-fn stop_rule_oom_real_or_synthetic_sigkill() {
+fn run_sh(script: &str) -> ExitStatus {
+    Command::new("sh")
+        .args(["-c", script])
+        .status()
+        .expect("sh must start")
+}
+
+/// Wall time and memory stay below their limits, so only the exit of the child can stop the run.
+fn check(child_exit: ChildExit) -> Option<StopReason> {
     let rule = StopRule {
         wall_budget: Duration::from_secs(300),
         memory_fraction_max: 0.80,
     };
+    rule.check(&rep(1_000, 60, 8 * 1024 * 1024 * 1024, 0.50, child_exit))
+}
 
-    // Mode A: try real OOM via a python3 child if available.
-    let python_ok = Command::new("python3")
-        .arg("--version")
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
+#[test]
+fn a_child_ended_by_sigkill_stops_the_run() {
+    let status = run_sh("kill -KILL $$");
+    let signal = status.signal().expect("the child must end by a signal");
 
-    let child_exit = if python_ok {
-        // Allocate ~100 GiB-equivalent; OS OOM-killer terminates with
-        // SIGKILL on healthy kernels.
-        let status_result = Command::new("sh")
-            .arg("-c")
-            .arg("python3 -c 'a=[0]*10**11' 2>/dev/null")
-            .status();
-        match status_result {
-            Ok(status) => match status.signal() {
-                Some(9) => ChildExit::Killed { signal: 9 },
-                Some(s) => {
-                    eprintln!(
-                        "WARN IT-0707-04: real OOM produced signal {} (not 9); using synthetic",
-                        s
-                    );
-                    ChildExit::Killed { signal: 9 }
-                }
-                None => match status.code() {
-                    Some(137) => ChildExit::NonZero { code: 137 },
-                    Some(c) => {
-                        eprintln!(
-                            "WARN IT-0707-04: real OOM produced exit code {} (expected 137 or signal 9); using synthetic",
-                            c
-                        );
-                        ChildExit::Killed { signal: 9 }
-                    }
-                    None => ChildExit::Killed { signal: 9 },
-                },
-            },
-            Err(e) => {
-                eprintln!(
-                    "WARN IT-0707-04: failed to spawn python3 child ({}); using synthetic",
-                    e
-                );
-                ChildExit::Killed { signal: 9 }
-            }
-        }
-    } else {
-        eprintln!("INFO IT-0707-04: python3 not available; using synthetic SIGKILL");
-        ChildExit::Killed { signal: 9 }
-    };
+    assert_eq!(check(ChildExit::Killed { signal }), Some(StopReason::Oom));
+}
 
-    let r = rep(1_000, 60, 8 * 1024 * 1024 * 1024, 0.50, child_exit);
-    assert_eq!(
-        rule.check(&r),
-        Some(StopReason::Oom),
-        "child OOM (SIGKILL or 137) must trip StopReason::Oom"
-    );
+#[test]
+fn a_sigkill_reported_by_a_shell_stops_the_run() {
+    let status = run_sh("sh -c 'kill -KILL $$'; exit $?");
+    let code = status.code().expect("the shell must exit with a code");
+
+    assert_eq!(check(ChildExit::NonZero { code }), Some(StopReason::Oom));
+}
+
+#[test]
+fn a_child_ended_by_another_signal_does_not_stop_the_run() {
+    let status = run_sh("kill -TERM $$");
+    let signal = status.signal().expect("the child must end by a signal");
+
+    assert_eq!(check(ChildExit::Killed { signal }), None);
 }
