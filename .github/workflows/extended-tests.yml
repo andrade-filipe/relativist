@@ -43,13 +43,9 @@ jobs:
       - name: Full test suite (streaming-no-recycle feature)
         run: cargo test --no-fail-fast --features streaming-no-recycle
 
-      # Several ignored tests run the release program and draw figures. Without these they skip and
-      # still report "ok".
+      # Several ignored tests run the release program. Without it they skip and still report "ok".
       - name: Release build for the ignored tests
         run: cargo build --release --bin relativist
-
-      - name: Python libraries for the ignored tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-matplotlib python3-pandas
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.

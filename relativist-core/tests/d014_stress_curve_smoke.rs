@@ -13,7 +13,7 @@ use std::process::Command;
 use tempfile::tempdir;
 
 #[test]
-#[ignore = "D-014 stress-curve smoke: runs the bash/python stress-curve script; runner-speed + env dependent. Run manually: cargo test -- --ignored"]
+#[ignore = "D-014 stress-curve smoke: runs the bash stress-curve script; runner-speed + env dependent. Run manually: cargo test -- --ignored"]
 fn script_smoke_runs_and_produces_artifacts() {
     // 1. Locate the script.
     let script = workspace_root().join("reproduce_article/scripts/stress_curve.sh");
@@ -94,22 +94,6 @@ fn script_smoke_runs_and_produces_artifacts() {
 
     let aggregated = outdir_path.join("aggregated.csv");
     assert!(aggregated.exists(), "aggregated.csv must exist");
-
-    let figures_dir = outdir_path.join("figures");
-    assert!(figures_dir.is_dir(), "figures/ must be a directory");
-    let pdfs: Vec<_> = std::fs::read_dir(&figures_dir)
-        .expect("read figures/")
-        .filter_map(|e| e.ok())
-        .filter(|e| {
-            e.path()
-                .extension()
-                .is_some_and(|x| x.eq_ignore_ascii_case("pdf"))
-        })
-        .collect();
-    assert!(
-        !pdfs.is_empty(),
-        "figures/ must contain at least 1 PDF (smoke placeholder is acceptable when matplotlib is unavailable)"
-    );
 
     let checksums = outdir_path.join("checksums.sha256");
     let checksums_meta = std::fs::metadata(&checksums).expect("checksums.sha256 must exist");
