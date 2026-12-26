@@ -9,6 +9,29 @@ will be rejected automatically.
 
 What does this change and why? (One or two sentences.)
 
+<!--
+Add the issue number to the line below. Replace the whole line with "Refs #N" if this is only part of the work, or with
+"No issue:" and why. GitHub ignores the keyword on a PR into `develop`. To close the issue once the change reaches
+`main`, the merge commit must say "Closes #N" too.
+-->
+Closes #
+
+## Evidence
+
+<!--
+Behavior change: the test that fails without this change, its failing output, and its passing output.
+Anything else: the command you ran and what it printed, or "written, not tested" if you ran nothing.
+-->
+
+## AI use
+
+<!-- Delete what does not apply. Using no AI is fine, and so is not knowing the cost. -->
+
+- Tool and model:
+- Cost and run link, if there is one (never paste a key or a private link):
+- Reviewed by (someone, or an agent, that did not write it):
+- [ ] A person read and understands every line of this PR, including the ones an agent wrote. An agent leaves this box empty.
+
 ## Target branch
 
 - [ ] This PR targets **`develop`** (feature/fix work), **or** it is a `release/*` / `hotfix/*` PR into `main`.
