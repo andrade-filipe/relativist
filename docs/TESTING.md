@@ -62,10 +62,11 @@ They run **non-blocking**:
 
 Do **not** mark `extended-tests` as a required status check.
 
-## 3. Environment-fragile — manual only (`#[ignore]`)
+## 3. Environment-fragile — never a gate (`#[ignore]`)
 
 A few tests depend on runner speed, RAM, bash, the release program or Docker.
-They are `#[ignore]`d so they never gate anything. Run them deliberately:
+They are `#[ignore]`d so they never gate anything. The weekly run above also runs
+them, for information only. To run them yourself:
 
 ```bash
 cargo build --release --bin relativist   # without it, some of them skip and still say "ok"
