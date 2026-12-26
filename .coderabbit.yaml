@@ -34,6 +34,8 @@ reviews:
         In production code, flag `unwrap()`/`expect()` on input that can fail, `println!` used as a log (use `tracing`;
         the output of a CLI command is fine, also in relativist-core/src/commands.rs), `unsafe` without a `// SAFETY:` comment, and errors swallowed without a log.
         A bug fix or a new behaviour needs a test that fails without the change. Say so if it is missing.
+        If the linked issue has Effort above 3 and this is its first pull request, it must prove the riskiest assumption
+        end to end. Say so if it brings only the easy part.
     - path: "relativist-core/src/{net,reduction,partition,merge}/**"
       instructions: |
         This is the pure core: no async, no tokio, no I/O, and no clock or unseeded randomness that changes the result

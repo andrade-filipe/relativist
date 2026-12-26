@@ -5,7 +5,7 @@
 Relativist is a research artifact from an academic thesis (TCC). It is **not
 hardened for hostile or open-internet deployment** and ships with that caveat:
 plain TCP by default, no per-session strong auth, no reconnect tolerance (see
-`docs/ROADMAP.md` §2.21 / SPEC-24, which scope WAN hardening as future work). If
+`docs/roadmap.md` §2.21 / SPEC-24, which scope WAN hardening as future work). If
 you run a coordinator/worker grid, run it on a trusted network (LAN, VPN, or
 `localhost`), not on the public internet.
 
