@@ -62,14 +62,15 @@ They run **non-blocking**:
 
 Do **not** mark `extended-tests` as a required status check.
 
-## 3. Environment-fragile — manual only (`#[ignore]`)
+## 3. Environment-fragile — never a gate (`#[ignore]`)
 
-A few D-014 stress-curve smokes depend on runner speed, RAM, or python/bash +
-matplotlib (wall-budget trips, RSS measurement, plotting). They are `#[ignore]`d
-so they never gate anything. Run them deliberately:
+A few tests depend on runner speed, RAM, bash, the release program or Docker.
+They are `#[ignore]`d so they never gate anything. The weekly run above also runs
+them, for information only. To run them yourself:
 
 ```bash
-cargo test -- --ignored
+cargo build --release --bin relativist   # without it, some of them skip and still say "ok"
+cargo test --no-fail-fast -- --ignored --show-output
 ```
 
 ## Choosing a tier when you add a test

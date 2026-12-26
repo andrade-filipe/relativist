@@ -5,7 +5,7 @@
 //! identical (modulo wall-time noise) to a clean reference run.
 //!
 //! `cfg(unix)` only because the orchestrator is bash-driven. On systems
-//! that lack `bash`, `python3 + matplotlib`, the script itself, or the
+//! that lack `bash`, the script itself, or the
 //! release binary, the test self-skips with a printed reason rather
 //! than failing — the contract under test is the script's `--resume`
 //! invariant, not the host environment.
@@ -19,7 +19,7 @@ use std::time::Duration;
 use tempfile::tempdir;
 
 #[test]
-#[ignore = "D-014 stress-curve smoke: real resume run (sleep + bash/python/matplotlib); runner-speed + env dependent. Run manually: cargo test -- --ignored"]
+#[ignore = "D-014 stress-curve smoke: real resume run (sleep + bash); runner-speed + env dependent. Run manually: cargo test -- --ignored"]
 fn resume_produces_identical_dataset() {
     if !skips_pass() {
         return;
@@ -185,17 +185,6 @@ fn skips_pass() -> bool {
         eprintln!(
             "SKIP IT-0707-05: target/release/relativist not built; run `cargo build --release` first"
         );
-        return false;
-    }
-    // python3 + matplotlib (the smoke needs them for the plot phase).
-    let py_ok = Command::new("python3")
-        .arg("-c")
-        .arg("import matplotlib, pandas, numpy")
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !py_ok {
-        eprintln!("SKIP IT-0707-05: python3 + matplotlib + pandas + numpy not available");
         return false;
     }
     true

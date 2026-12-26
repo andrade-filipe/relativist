@@ -340,11 +340,21 @@ fn multi_container_horner_e2e_docker() {
         String::from_utf8_lossy(&output.stderr),
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let json_line = stdout
+    assert!(
+        stdout.contains("G1 OK"),
+        "the script must compare the result with the in-process one; stdout:\n{stdout}"
+    );
+    // `decode` prints the JSON over several lines, and the script goes on after it.
+    let start = stdout
         .lines()
-        .find(|l| l.trim_start().starts_with('{'))
-        .expect("stdout must contain a JSON line from `decode`");
-    let json: Value = serde_json::from_str(json_line).expect("decoded JSON must parse");
+        .position(|l| l.starts_with('{'))
+        .expect("stdout must contain the JSON from `decode`");
+    let tail: Vec<&str> = stdout.lines().skip(start).collect();
+    let json = serde_json::Deserializer::from_str(&tail.join("\n"))
+        .into_iter::<Value>()
+        .next()
+        .expect("stdout must contain the JSON from `decode`")
+        .expect("decoded JSON must parse");
     assert!(
         json.get("value").is_some(),
         "decoded JSON must have 'value' field"
