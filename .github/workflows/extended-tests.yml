@@ -47,4 +47,4 @@ jobs:
       # Best-effort: informational only, never fails the job.
       - name: Environment-dependent smokes (--ignored, best-effort)
         continue-on-error: true
-        run: cargo test -- --ignored
+        run: cargo test --no-fail-fast -- --ignored
