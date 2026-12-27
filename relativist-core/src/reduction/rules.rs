@@ -8,12 +8,11 @@ use crate::net::{AgentId, Net, PortRef, Symbol};
 /// Safe link: wraps `Net::connect` with a guard for removed agents (R25).
 ///
 /// If either endpoint is an `AgentPort` whose agent has been removed
-/// (`agents[id]` is `None`), the link is a no-op. This handles the
-/// self-referencing auxiliary port edge case in annihilation rules.
+/// (`agents[id]` is `None`), the link is a no-op.
 ///
-/// For non-annihilation rules (commutation, erasure), the guard is
-/// never triggered because auxiliary ports of the active pair always
-/// point to agents outside the pair (or to `FreePort` sentinels).
+/// The guard is only a last defense. A wire between two ports of the active
+/// pair is still a wire of the net, so each rule must find its other end
+/// before it calls this function.
 ///
 /// **FreePort behavior (R26):** `FreePort` is not considered "removed".
 /// When one endpoint is `FreePort(bid)`, `connect` writes `FreePort` to
@@ -63,10 +62,10 @@ pub fn interact_void(net: &mut Net, a: AgentId, b: AgentId) {
 ///
 /// Precondition: both agent IDs MUST refer to live agents of the same
 ///   symbol (Con or Dup). Guaranteed by `reduce_step`'s validity check (R12).
-/// Postcondition: both removed; auxiliary ports reconnected (or no-op'd
-///   if self-referencing, per R25).
+/// Postcondition: both removed; the neighbors outside the pair linked two by
+///   two, also through wires that join auxiliary ports of the pair (R25).
 ///
-/// Agent balance: -2. Link calls: 2.
+/// Agent balance: -2. Link calls: 0 to 2.
 /// Complexity: O(1).
 pub fn interact_anni(net: &mut Net, a_id: AgentId, b_id: AgentId) {
     let sym = net.agents[a_id as usize].unwrap().symbol;
@@ -77,42 +76,58 @@ pub fn interact_anni(net: &mut Net, a_id: AgentId, b_id: AgentId) {
     let b1 = net.get_target(PortRef::AgentPort(b_id, 1));
     let b2 = net.get_target(PortRef::AgentPort(b_id, 2));
 
-    // Detect self-loops BEFORE removing agents.
-    // A self-loop means p1 <-> p2 on the same agent (e.g., Church(0)'s
-    // `lambda x. x` where lam_x.p1 connects to lam_x.p2).
-    // When one agent has a self-loop, it acts as identity: the other
-    // agent's external ports should be connected directly to each other.
-    let a_self_loop = a1 == PortRef::AgentPort(a_id, 2) && a2 == PortRef::AgentPort(a_id, 1);
-    let b_self_loop = b1 == PortRef::AgentPort(b_id, 2) && b2 == PortRef::AgentPort(b_id, 1);
+    // The port that each one joins, as an index of `targets`.
+    let targets = [a1, a2, b1, b2];
+    let joined = match sym {
+        Symbol::Con => [3, 2, 1, 0], // CROSS: a.1 <-> b.2, a.2 <-> b.1
+        Symbol::Dup => [2, 3, 0, 1], // PARALLEL: a.1 <-> b.1, a.2 <-> b.2
+        _ => unreachable!("interact_anni called with non-arity-2 symbol"),
+    };
+    let index_in_pair = |target: PortRef| match target {
+        PortRef::AgentPort(id, port) if id == a_id => Some(port as usize - 1),
+        PortRef::AgentPort(id, port) if id == b_id => Some(port as usize + 1),
+        _ => None,
+    };
 
     net.remove_agent(a_id);
     net.remove_agent(b_id);
 
-    if a_self_loop && b_self_loop {
-        // Both agents have self-loops — nothing external to connect
-        return;
-    } else if b_self_loop {
-        // b is identity — connect a's external ports together
-        link(net, a1, a2);
-        return;
-    } else if a_self_loop {
-        // a is identity — connect b's external ports together
-        link(net, b1, b2);
-        return;
+    // From each neighbor outside the pair, follow the wires inside it to the
+    // neighbor at the other end. Wires that only meet each other vanish (R25).
+    let mut linked = [false; 4];
+    for start in 0..4 {
+        if linked[start] || index_in_pair(targets[start]).is_some() {
+            continue;
+        }
+        let mut end = joined[start];
+        // Four ports, so at most three more steps. Without the limit, a wire
+        // that only one of its ends knows could keep the walk going forever.
+        for _ in 0..3 {
+            if let Some(inner) = index_in_pair(targets[end]) {
+                end = joined[inner];
+            }
+        }
+        debug_assert!(index_in_pair(targets[end]).is_none(), "one-way wire");
+        linked[end] = true;
+        link(net, targets[start], targets[end]);
     }
+}
 
-    match sym {
-        Symbol::Con => {
-            // CROSS: a.1 <-> b.2, a.2 <-> b.1
-            link(net, a1, b2);
-            link(net, a2, b1);
+/// The part that erasure and commutation share: a new agent takes the place of
+/// each auxiliary port of the pair, with its principal port on the old wire.
+///
+/// Each item has the old port, the new agent and the old target of the port.
+/// A wire between two of the old ports joins their two new agents (R25).
+/// The new agents may have the ids of the old ones, so an old port must never
+/// be used as a port of the net here.
+fn link_heirs<const N: usize>(net: &mut Net, heirs: [(PortRef, AgentId, PortRef); N]) {
+    for (i, &(_, heir, target)) in heirs.iter().enumerate() {
+        let heir = PortRef::AgentPort(heir, 0);
+        match heirs.iter().position(|&(old, _, _)| old == target) {
+            None => link(net, heir, target),
+            Some(other) if i < other => net.connect(heir, PortRef::AgentPort(heirs[other].1, 0)),
+            Some(_) => {} // linked from the other end
         }
-        Symbol::Dup => {
-            // PARALLEL: a.1 <-> b.1, a.2 <-> b.2
-            link(net, a1, b1);
-            link(net, a2, b2);
-        }
-        _ => unreachable!("interact_anni called with non-arity-2 symbol"),
     }
 }
 
@@ -124,43 +139,30 @@ pub fn interact_anni(net: &mut Net, a_id: AgentId, b_id: AgentId) {
 /// a redex with its neighbor (detected by `link`), propagating erasure
 /// until meeting other ERA agents (terminating with ERA-ERA void) or free ports.
 ///
-/// Self-loop handling: if the arity-2 agent has a self-loop (p1 <-> p2,
-/// e.g., Church(0)'s `lambda x. x`), there are no external neighbors to
-/// propagate erasure to. Both agents are simply removed without creating
-/// new ERAs. Without this check, the new ERAs would be linked to ports
-/// of the already-removed self-looping agent, resulting in no-ops that
-/// leave DISCONNECTED principal ports (T1 violation).
+/// If the arity-2 agent has a self-loop (p1 <-> p2, e.g., Church(0)'s
+/// `lambda x. x`), the two new ERA are linked to each other (R25).
 ///
 /// Precondition: `node_id` MUST be Con or Dup, `era_id` MUST be Era.
 ///   Guaranteed by `normalize_pair` (R9) and `reduce_step` (R12).
-/// Postcondition: both removed; 2 new ERA connected to old aux neighbors
-///   (or 0 new ERA if self-loop detected).
+/// Postcondition: both removed; 2 new ERA connected to old aux neighbors.
 ///
-/// Agent balance: 0 (removes 2, creates 0 or 2). Link calls: 0 or 2.
+/// Agent balance: 0 (removes 2, creates 2). Link calls: 1 or 2.
 /// Complexity: O(1).
 pub fn interact_eras(net: &mut Net, node_id: AgentId, era_id: AgentId) {
     // Read auxiliary port targets of the arity-2 agent
-    let a1 = net.get_target(PortRef::AgentPort(node_id, 1));
-    let a2 = net.get_target(PortRef::AgentPort(node_id, 2));
-
-    // Detect self-loop: p1 <-> p2 on the arity-2 agent (e.g., Church(0) identity).
-    // If self-looping, there are no external ports — just remove both agents.
-    let self_loop = a1 == PortRef::AgentPort(node_id, 2) && a2 == PortRef::AgentPort(node_id, 1);
+    let [old1, old2] = [1, 2].map(|port| PortRef::AgentPort(node_id, port));
+    let a1 = net.get_target(old1);
+    let a2 = net.get_target(old2);
 
     net.remove_agent(node_id);
     net.remove_agent(era_id);
-
-    if self_loop {
-        return;
-    }
 
     // Create 2 new ERA, one for each auxiliary port
     let e1 = net.create_agent(Symbol::Era);
     let e2 = net.create_agent(Symbol::Era);
 
     // Connect new ERA principal ports to old neighbors
-    link(net, PortRef::AgentPort(e1, 0), a1);
-    link(net, PortRef::AgentPort(e2, 0), a2);
+    link_heirs(net, [(old1, e1, a1), (old2, e2, a2)]);
 }
 
 /// Commutation: CON and DUP commute, creating 4 new agents (SPEC-03 Section 4.1.4).
@@ -177,47 +179,20 @@ pub fn interact_eras(net: &mut Net, node_id: AgentId, era_id: AgentId) {
 ///   Guaranteed by `normalize_pair` (R9) and `reduce_step` (R12).
 /// Postcondition: both removed; 4 new agents created and fully wired.
 ///
-/// Agent balance: +2 (removes 2, creates 4). Link calls: 8 (4 external + 4 internal).
+/// Agent balance: +2 (removes 2, creates 4). Link calls: 6 to 8 (2 to 4
+/// external + 4 internal).
 /// Complexity: O(1).
 pub fn interact_comm(net: &mut Net, con_id: AgentId, dup_id: AgentId) {
     // Read all auxiliary port targets BEFORE removing agents
-    let a1 = net.get_target(PortRef::AgentPort(con_id, 1));
-    let a2 = net.get_target(PortRef::AgentPort(con_id, 2));
-    let b1 = net.get_target(PortRef::AgentPort(dup_id, 1));
-    let b2 = net.get_target(PortRef::AgentPort(dup_id, 2));
-
-    // Self-loop detection (mirrors interact_anni / interact_eras).
-    // A self-loop on the CON side means it encodes the identity `λx. x`:
-    // duplicating identity yields two copies of identity. A self-loop on
-    // the DUP side means it short-circuits its two outputs into one wire,
-    // so commuting it through the CON yields two short-circuited DUPs.
-    let con_self_loop = a1 == PortRef::AgentPort(con_id, 2) && a2 == PortRef::AgentPort(con_id, 1);
-    let dup_self_loop = b1 == PortRef::AgentPort(dup_id, 2) && b2 == PortRef::AgentPort(dup_id, 1);
+    let [con1, con2] = [1, 2].map(|port| PortRef::AgentPort(con_id, port));
+    let [dup1, dup2] = [1, 2].map(|port| PortRef::AgentPort(dup_id, port));
+    let a1 = net.get_target(con1);
+    let a2 = net.get_target(con2);
+    let b1 = net.get_target(dup1);
+    let b2 = net.get_target(dup2);
 
     net.remove_agent(con_id);
     net.remove_agent(dup_id);
-
-    if con_self_loop && dup_self_loop {
-        return;
-    } else if con_self_loop {
-        // CON was identity — reproduce it on each DUP-output wire.
-        let r = net.create_agent(Symbol::Con);
-        let s = net.create_agent(Symbol::Con);
-        net.connect(PortRef::AgentPort(r, 1), PortRef::AgentPort(r, 2));
-        net.connect(PortRef::AgentPort(s, 1), PortRef::AgentPort(s, 2));
-        link(net, PortRef::AgentPort(r, 0), b1);
-        link(net, PortRef::AgentPort(s, 0), b2);
-        return;
-    } else if dup_self_loop {
-        // DUP was a short-circuit — reproduce it on each CON-output wire.
-        let p = net.create_agent(Symbol::Dup);
-        let q = net.create_agent(Symbol::Dup);
-        net.connect(PortRef::AgentPort(p, 1), PortRef::AgentPort(p, 2));
-        net.connect(PortRef::AgentPort(q, 1), PortRef::AgentPort(q, 2));
-        link(net, PortRef::AgentPort(p, 0), a1);
-        link(net, PortRef::AgentPort(q, 0), a2);
-        return;
-    }
 
     // Create 4 new agents: 2 DUP + 2 CON
     let p = net.create_agent(Symbol::Dup); // DUP: inherits side of con.1
@@ -228,10 +203,10 @@ pub fn interact_comm(net: &mut Net, con_id: AgentId, dup_id: AgentId) {
     // External wires: principal ports of new agents <-> old neighbors
     // Note: old neighbors (a1, a2, b1, b2) may be FreePort(bid) in
     // partitioned sub-nets. The link helper handles this correctly (R26).
-    link(net, PortRef::AgentPort(p, 0), a1);
-    link(net, PortRef::AgentPort(q, 0), a2);
-    link(net, PortRef::AgentPort(r, 0), b1);
-    link(net, PortRef::AgentPort(s, 0), b2);
+    link_heirs(
+        net,
+        [(con1, p, a1), (con2, q, a2), (dup1, r, b1), (dup2, s, b2)],
+    );
 
     // Internal wires: auxiliary ports of new agents to each other (crossed)
     // These are always AgentPort-to-AgentPort (never FreePort), so we can
@@ -1589,5 +1564,203 @@ mod tests {
             net.get_target(PortRef::AgentPort(y, 0)),
             PortRef::FreePort(0)
         );
+    }
+
+    // ================================================================
+    // Wires between the two agents of the pair (R25)
+    // ================================================================
+
+    /// An active pair with a wire from auxiliary port `i` of the first agent
+    /// to port `j` of the second. An ERA is on each of the two ports left.
+    fn pair_with_inner_wire(
+        symbols: (Symbol, Symbol),
+        i: u8,
+        j: u8,
+    ) -> (Net, [AgentId; 2], [PortRef; 2]) {
+        let mut net = Net::new();
+        let a = net.create_agent(symbols.0);
+        let b = net.create_agent(symbols.1);
+        let x = PortRef::AgentPort(net.create_agent(Symbol::Era), 0);
+        let y = PortRef::AgentPort(net.create_agent(Symbol::Era), 0);
+        net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+        net.connect(PortRef::AgentPort(a, i), PortRef::AgentPort(b, j));
+        net.connect(PortRef::AgentPort(a, 3 - i), x);
+        net.connect(PortRef::AgentPort(b, 3 - j), y);
+        (net, [a, b], [x, y])
+    }
+
+    /// Every port has a wire, and the other end agrees if it is an agent.
+    fn assert_no_loose_port(net: &Net) {
+        for agent in net.live_agents() {
+            let ports = if agent.symbol == Symbol::Era { 1 } else { 3 };
+            for port in 0..ports {
+                let here = PortRef::AgentPort(agent.id, port);
+                let there = net.get_target(here);
+                assert_ne!(there, DISCONNECTED, "{here:?} is loose");
+                if let PortRef::AgentPort(..) = there {
+                    assert_eq!(net.get_target(there), here, "{here:?} goes to {there:?}");
+                }
+            }
+        }
+    }
+
+    /// The wire inside the pair is part of the wire between the two ERAs.
+    #[test]
+    fn annihilation_follows_a_wire_inside_the_pair() {
+        for (symbol, i, j) in [
+            (Symbol::Con, 1, 1),
+            (Symbol::Con, 2, 2),
+            (Symbol::Dup, 1, 2),
+            (Symbol::Dup, 2, 1),
+        ] {
+            let (mut net, [a, b], [x, y]) = pair_with_inner_wire((symbol, symbol), i, j);
+            net.redex_queue.clear();
+            interact_anni(&mut net, a, b);
+            assert_eq!(net.get_target(x), y, "{symbol:?} {i}-{j}");
+            assert_eq!(net.get_target(y), x, "{symbol:?} {i}-{j}");
+            assert_eq!(net.redex_queue.len(), 1, "{symbol:?} {i}-{j}");
+
+            let (mut net, _, _) = pair_with_inner_wire((symbol, symbol), i, j);
+            let stats = crate::reduction::reduce_all(&mut net);
+            assert_eq!(net.count_live_agents(), 0, "{symbol:?} {i}-{j}");
+            assert_eq!(stats.total_interactions, 2, "{symbol:?} {i}-{j}");
+        }
+    }
+
+    /// With both wires inside the pair, nothing is left, whatever they join.
+    /// No version got this wrong: the test is a guard.
+    #[test]
+    fn annihilation_of_a_closed_pair_leaves_nothing() {
+        for symbol in [Symbol::Con, Symbol::Dup] {
+            for j in [1, 2] {
+                let mut net = Net::new();
+                let a = net.create_agent(symbol);
+                let b = net.create_agent(symbol);
+                net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+                net.connect(PortRef::AgentPort(a, 1), PortRef::AgentPort(b, j));
+                net.connect(PortRef::AgentPort(a, 2), PortRef::AgentPort(b, 3 - j));
+                net.redex_queue.clear();
+                interact_anni(&mut net, a, b);
+                assert_eq!(net.count_live_agents(), 0, "{symbol:?} {j}");
+                assert!(net.redex_queue.is_empty(), "{symbol:?} {j}");
+            }
+        }
+    }
+
+    /// The two agents that inherit the ends of the wire form an active pair.
+    #[test]
+    fn commutation_keeps_a_wire_inside_the_pair() {
+        for (i, j) in [(1, 1), (1, 2), (2, 1), (2, 2)] {
+            let (mut net, [con, dup], [x, y]) =
+                pair_with_inner_wire((Symbol::Con, Symbol::Dup), i, j);
+            net.redex_queue.clear();
+            interact_comm(&mut net, con, dup);
+
+            assert_eq!(net.count_live_agents(), 6, "{i}-{j}");
+            assert_no_loose_port(&net);
+            let symbol_at = |port: PortRef| match net.get_target(port) {
+                PortRef::AgentPort(id, 0) => net.get_agent(id).unwrap().symbol,
+                other => panic!("{i}-{j}: {port:?} goes to {other:?}"),
+            };
+            assert_eq!(symbol_at(x), Symbol::Dup, "{i}-{j}");
+            assert_eq!(symbol_at(y), Symbol::Con, "{i}-{j}");
+            // DUP-ERA, CON-ERA, and the pair that the wire joins.
+            assert_eq!(net.redex_queue.len(), 3, "{i}-{j}");
+        }
+    }
+
+    /// A CON with its auxiliary ports joined is copied: each neighbor of the
+    /// DUP ends with a CON of the same kind.
+    #[test]
+    fn commutation_with_a_loop_on_the_con_copies_it() {
+        let mut net = Net::new();
+        let con = con_with_self_loop(&mut net);
+        let dup = net.create_agent(Symbol::Dup);
+        net.connect(PortRef::AgentPort(con, 0), PortRef::AgentPort(dup, 0));
+        net.connect(PortRef::AgentPort(dup, 1), PortRef::FreePort(0));
+        net.connect(PortRef::AgentPort(dup, 2), PortRef::FreePort(1));
+
+        let stats = crate::reduction::reduce_all(&mut net);
+
+        assert_no_loose_port(&net);
+        assert_eq!(net.count_live_agents(), 2);
+        for agent in net.live_agents() {
+            assert_eq!(agent.symbol, Symbol::Con);
+            assert_eq!(
+                net.get_target(PortRef::AgentPort(agent.id, 1)),
+                PortRef::AgentPort(agent.id, 2)
+            );
+        }
+        assert_eq!(stats.total_interactions, 2);
+    }
+
+    /// The rule joins the two new CON, and their annihilation crosses the
+    /// wires of the two new DUP. It does not close each DUP on itself.
+    #[test]
+    fn commutation_with_a_loop_on_the_dup_crosses_the_new_dups() {
+        let mut net = Net::new();
+        let con = net.create_agent(Symbol::Con);
+        let dup = dup_with_self_loop(&mut net);
+        net.connect(PortRef::AgentPort(con, 0), PortRef::AgentPort(dup, 0));
+        net.connect(PortRef::AgentPort(con, 1), PortRef::FreePort(0));
+        net.connect(PortRef::AgentPort(con, 2), PortRef::FreePort(1));
+
+        let stats = crate::reduction::reduce_all(&mut net);
+
+        assert_no_loose_port(&net);
+        let ids: Vec<_> = net.live_agents().map(|agent| agent.id).collect();
+        assert_eq!(ids.len(), 2);
+        assert!(net.live_agents().all(|agent| agent.symbol == Symbol::Dup));
+        for (this, other) in [(ids[0], ids[1]), (ids[1], ids[0])] {
+            assert_eq!(
+                net.get_target(PortRef::AgentPort(this, 1)),
+                PortRef::AgentPort(other, 2)
+            );
+        }
+        assert_eq!(stats.total_interactions, 2);
+    }
+
+    #[test]
+    fn a_pair_closed_by_two_loops_leaves_nothing() {
+        let mut net = Net::new();
+        let con = con_with_self_loop(&mut net);
+        let dup = dup_with_self_loop(&mut net);
+        net.connect(PortRef::AgentPort(con, 0), PortRef::AgentPort(dup, 0));
+        let stats = crate::reduction::reduce_all(&mut net);
+        assert_eq!(net.count_live_agents(), 0);
+        // CON-DUP, then DUP-DUP and CON-CON.
+        assert_eq!(stats.total_interactions, 3);
+    }
+
+    #[test]
+    fn erasure_of_an_agent_with_a_loop_leaves_nothing() {
+        for symbol in [Symbol::Con, Symbol::Dup] {
+            let mut net = Net::new();
+            let node = net.create_agent(symbol);
+            net.connect(PortRef::AgentPort(node, 1), PortRef::AgentPort(node, 2));
+            let era = net.create_agent(Symbol::Era);
+            net.connect(PortRef::AgentPort(node, 0), PortRef::AgentPort(era, 0));
+            let stats = crate::reduction::reduce_all(&mut net);
+            assert_eq!(net.count_live_agents(), 0, "{symbol:?}");
+            // The erasure, then the two new ERA.
+            assert_eq!(stats.total_interactions, 2, "{symbol:?}");
+        }
+    }
+
+    #[test]
+    fn commutation_keeps_both_wires_inside_the_pair() {
+        for j in [1, 2] {
+            let mut net = Net::new();
+            let con = net.create_agent(Symbol::Con);
+            let dup = net.create_agent(Symbol::Dup);
+            net.connect(PortRef::AgentPort(con, 0), PortRef::AgentPort(dup, 0));
+            net.connect(PortRef::AgentPort(con, 1), PortRef::AgentPort(dup, j));
+            net.connect(PortRef::AgentPort(con, 2), PortRef::AgentPort(dup, 3 - j));
+            net.redex_queue.clear();
+            interact_comm(&mut net, con, dup);
+            assert_eq!(net.count_live_agents(), 4, "{j}");
+            assert_no_loose_port(&net);
+            assert_eq!(net.redex_queue.len(), 2, "{j}");
+        }
     }
 }

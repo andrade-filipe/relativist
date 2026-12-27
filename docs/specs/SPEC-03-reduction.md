@@ -1,6 +1,6 @@
 # SPEC-03: Reduction Engine
 
-**Status:** Revised v3.1 — R6 and §4.3 amended per SPEC-22 §3.8 A6 (I3' debug-assertion language)
+**Status:** Revised v3.2 — R25 corrected: a wire between two auxiliary ports of the active pair is not dropped (v3.1: R6 and §4.3 amended per SPEC-22 §3.8 A6, I3' debug-assertion language)
 **Depends on:** SPEC-00 (Glossary), SPEC-01 (Invariants), SPEC-02 (Net Representation)
 **Amends:** SPEC-22 §3.8 A6 (§4.3 debug-assertion allowlist/denylist for I3'-compatible assertions)
 **Gray zones resolved:** ---
@@ -35,7 +35,7 @@ Terms defined in SPEC-00 (Glossary) are used without redefinition. Terms introdu
 
 **R1.** The reduction engine MUST implement exactly 6 interaction rules, covering all possible pairs from `{Con, Dup, Era}`. No pair of symbols may be left without a rule. **(MUST)**
 
-**R2.** Each rule MUST produce the exact topology specified by Lafont (REF-002, Fig. 2, p.82), as detailed in Section 4.1. **(MUST)**
+**R2.** Each rule MUST produce the exact topology specified by Lafont (REF-002, Fig. 2, p.81, and the drawing with numbered ports on p.82), as detailed in Section 4.1. **(MUST)**
 
 **R3.** Each rule MUST preserve invariant T1 (port linearity) from SPEC-01: after applying the rule, every port of every live agent is connected to exactly one other port. **(MUST)**
 
@@ -103,11 +103,15 @@ Terms defined in SPEC-00 (Glossary) are used without redefinition. Terms introdu
 
 - **Justification:** The Haskell prototype creates a new immutable Net at each reduction step (AC-001, Limitation L3), causing O(A + W) allocation per step. In-place mutation reduces per-step cost to O(1), which is essential for performance. This follows the approach of HVM2 (AC-007) and HVM4 (AC-009).
 
-### 3.8 Self-Referencing Auxiliary Ports
+### 3.8 Wires Between Auxiliary Ports of the Active Pair
 
-**R25.** When an annihilation rule (CON-CON or DUP-DUP) has auxiliary ports that point back to the pair being consumed (i.e., `a.1` is connected to `b.2`, or more generally any `target(a.p)` equals `AgentPort(b.id, q)` or `target(b.p)` equals `AgentPort(a.id, q)`), the `link` calls that would reconnect those ports MUST be no-ops. Both agents and all their connections are fully consumed; no ghost entries may remain in the port array. **(MUST)**
+**R25.** A wire may join two auxiliary ports of the active pair: two ports of one agent, or one port of each. Every rule MUST treat it as a wire of the net, and MUST NOT drop it because its ends are being removed. **(MUST)**
 
-- **Justification:** In the "read neighbors, remove, reconnect" pattern, `remove_agent` disconnects all ports and marks the slot as `None`. The saved `PortRef` values (`a1_target`, etc.) still hold `AgentPort` references to the now-removed agents. If `connect` writes to these slots unconditionally, it creates ghost entries that violate I2 (reference validity). The guard ensures that when the entire active pair's auxiliary ports form a closed structure, both agents cleanly vanish with no residual port array entries.
+- **Annihilation:** the rule joins the auxiliary ports two by two (Sections 4.1.1 and 4.1.2). Starting at a neighbor outside the pair, the implementation MUST follow these joins and the inner wires in turn until it reaches the other neighbor outside, and link the two. For example, in CON-CON with a wire `a.1 <-> b.1`, `target(a.2)` is linked to `target(b.2)`. Inner wires and joins that only meet each other form a loop with no end, and vanish.
+- **Commutation and erasure:** each auxiliary port of the pair has an heir, the new agent whose principal port takes its place. A wire between two of these ports MUST link the principal ports of the two heirs, which form a new active pair.
+- No ghost entry may remain in the port array: no port of a removed agent is ever linked. With ID recycling, a new agent may have the ID of a removed one, so an old target MUST be compared with the ports of the pair before it is used.
+
+- **Justification:** T1 and T5: the rules are local rewrites of a graph, and what the auxiliary wires join is not part of their condition. Up to v3.1, this requirement made such links no-ops. That is right only for the closed case; in the others it lost a wire of the net and left ports without a wire, and nets with the same start could end with different results and interaction counts (T7).
 
 ### 3.9 Reduction with FreePort (Boundary) Sentinels
 
@@ -232,7 +236,7 @@ Each rule transforms an Active Pair (two agents connected through their principa
 
 **Reference:** REF-002 p.82 (Fig. 2, second rule), AC-001 `ruleDUP_DUP` lines 267-286.
 
-**Edge case -- self-referencing auxiliary ports (R25):** Both annihilation rules (CON-CON and DUP-DUP) may encounter a scenario where the auxiliary ports of `a` are connected to the auxiliary ports of `b`, forming a closed structure. For example, in a CON-CON pair where `a.1 <-> b.2` and `a.2 <-> b.1`:
+**Wires between auxiliary ports of the pair (R25):** The auxiliary ports of `a` and `b` may form a closed structure. For example, in a CON-CON pair where `a.1 <-> b.2` and `a.2 <-> b.1`:
 
 ```
   a.1 ------- b.2
@@ -240,11 +244,18 @@ Each rule transforms an Active Pair (two agents connected through their principa
   a.2 ------- b.1
 ```
 
-After reading neighbors: `a1_target = AgentPort(b, 2)`, `a2_target = AgentPort(b, 1)`, `b1_target = AgentPort(a, 2)`, `b2_target = AgentPort(a, 1)`. After `remove_agent(a)` and `remove_agent(b)`, all saved PortRef values point to removed agents. The `link` calls MUST be guarded: if either endpoint of a `link` call is an `AgentPort` whose agent has been removed, the `link` is a no-op (the wire has been fully consumed). The correct result is: both agents vanish cleanly with no residual port array entries.
+No neighbor is outside the pair, so there is nothing to link: both agents vanish with no residual port array entries. The same happens to DUP-DUP when `a.1 <-> b.1` and `a.2 <-> b.2`. With only one of these wires (e.g., `a.1 <-> b.2` in CON-CON), that wire vanishes with its join, and the two neighbors left are linked as usual.
 
-The same pattern applies to DUP-DUP when `a.1 <-> b.1` and `a.2 <-> b.2`. A partial self-reference (e.g., only `a.1 <-> b.2`, with `a.2` and `b.1` connected to other agents) is also possible: the self-referencing `link` is a no-op while the other `link` proceeds normally.
+Any other inner wire is part of a longer wire, and the neighbors at its two ends are linked:
 
-See Section 4.5 for the `link` helper implementation that provides this guard.
+| Inner wire | CON-CON (cross) links | DUP-DUP (parallel) links |
+|------------|-----------------------|--------------------------|
+| `a.1 <-> b.1` | `target(a.2)` and `target(b.2)` | vanishes; `target(a.2)` and `target(b.2)` |
+| `a.2 <-> b.2` | `target(a.1)` and `target(b.1)` | vanishes; `target(a.1)` and `target(b.1)` |
+| `a.1 <-> b.2` | vanishes; `target(a.2)` and `target(b.1)` | `target(a.2)` and `target(b.1)` |
+| `a.2 <-> b.1` | vanishes; `target(a.1)` and `target(b.2)` | `target(a.1)` and `target(b.2)` |
+| `a.1 <-> a.2` | `target(b.1)` and `target(b.2)` | `target(b.1)` and `target(b.2)` |
+| `b.1 <-> b.2` | `target(a.1)` and `target(a.2)` | `target(a.1)` and `target(a.2)` |
 
 ---
 
@@ -618,12 +629,9 @@ The 6 logical rules are implemented in 4 functions, following the unification of
 /// Safe link: wraps Net::connect with a guard for removed agents (R25).
 ///
 /// If either endpoint is an AgentPort whose agent has been removed
-/// (agents[id] is None), the link is a no-op. This handles the
-/// self-referencing auxiliary port edge case in annihilation rules.
-///
-/// For non-annihilation rules (commutation, erasure), the guard is
-/// never triggered because auxiliary ports of the active pair always
-/// point to agents outside the pair (or to FreePort sentinels).
+/// (agents[id] is None), the link is a no-op. The guard is only a last
+/// defense: each rule must first find the other end of a wire between two
+/// ports of the active pair (R25).
 fn link(net: &mut Net, a: PortRef, b: PortRef) {
     let is_removed = |net: &Net, p: &PortRef| -> bool {
         if let PortRef::AgentPort(id, _) = p {
@@ -639,6 +647,8 @@ fn link(net: &mut Net, a: PortRef, b: PortRef) {
 }
 ```
 
+The three functions below show the case where no wire joins two auxiliary ports of the pair. The other cases follow R25: see the loop in `interact_anni` and the function `link_heirs`, in `reduction/rules.rs`.
+
 ```rust
 /// Annihilation: two agents of the SAME symbol annihilate each other.
 /// CON-CON: reconnection in CROSS pattern (a.1<->b.2, a.2<->b.1)
@@ -648,8 +658,8 @@ fn link(net: &mut Net, a: PortRef, b: PortRef) {
 ///   (agents[id].is_some()). This precondition is guaranteed by
 ///   reduce_step's validity check (R12). Calling this function
 ///   with removed agents is undefined behavior.
-/// Postcondition: a and b removed; auxiliary ports reconnected
-///   (or no-op'd if self-referencing, per R25).
+/// Postcondition: a and b removed; the neighbors outside the pair
+///   linked two by two (R25).
 pub fn interact_anni(net: &mut Net, a_id: AgentId, b_id: AgentId) {
     let sym = net.agents[a_id as usize].unwrap().symbol;
 
@@ -934,7 +944,7 @@ In Relativist, port reconnection during interaction rules uses a `link` helper f
 1. Establishes a bidirectional connection in the port array.
 2. Detects whether both ports are principal ports (`AgentPort(_, 0)`) and, if so, inserts the pair into the redex queue.
 
-The `link` helper adds a safety check: if either endpoint is an `AgentPort` of a removed agent, the `link` is a no-op. This handles the self-referencing auxiliary port edge case in annihilation rules (R25). For internal wires of commutation (where both endpoints are freshly created agents), `net.connect` is called directly for clarity and efficiency.
+The `link` helper adds a safety check: if either endpoint is an `AgentPort` of a removed agent, the `link` is a no-op. It is a last defense, not the way to handle wires inside the active pair (R25). For internal wires of commutation (where both endpoints are freshly created agents), `net.connect` is called directly for clarity and efficiency.
 
 **FreePort behavior during link (R26):** When one endpoint of a `link` call is a `FreePort(bid)` (as occurs in partitioned sub-nets), `connect` writes `FreePort(bid)` to the `AgentPort` side's port array slot, but `set_port` is a no-op for the `FreePort` side (which has no port array slot). This one-sided write is acceptable: the `free_port_index` is reconstructed by scanning the port array after local reduction (SPEC-05, Section 4.3). Invariant I1 is temporarily violated for `FreePort` connections during reduction but is restored after reconstruction.
 
@@ -1136,7 +1146,7 @@ None. All design decisions necessary to implement the reduction engine are cover
 - The reduction loop is defined (reduce_step, reduce_all, reduce_n).
 - Redex detection is defined (incremental via connect).
 - Pair normalization is defined.
-- Self-referencing auxiliary ports in annihilation are handled by the `link` guard (R25).
+- Wires between auxiliary ports of the active pair are followed to their other end (R25).
 - FreePort boundary sentinels during local reduction are documented (R26).
 - Interaction counter management is clarified (caller-managed via ReductionStats, both 4-category and 6-per-rule).
 - Per-rule interaction tracking (6 Lafont rules) is defined via `SpecificRule` enum and `interactions_by_rule: [u64; 6]` (Section 4.3.1, 4.6.2). Resolves SPEC-05 OQ-4 and SPEC-11 OQ-1.
