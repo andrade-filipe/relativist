@@ -51,6 +51,11 @@ Future work tracked in `docs/reference/next-steps.md`.
   border could take the id of a free port already linked to another, and the
   merge connected the wrong agents. It needed a second round (strict mode), or
   a net that starts with two linked free ports (since 0.20.0-pre).
+- **Merge:** a wire that crossed three borders or more, because the workers
+  had joined them two by two, could be connected to the wrong port. Whether it
+  happened depended on the order of the borders in the map. Up to 0.11.0, two
+  borders were enough. Such a wire also counts as one border redex now, not as
+  one for each border (SPEC-05 R5a).
 
 ---
 

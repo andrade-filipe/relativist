@@ -1538,16 +1538,19 @@ mod tests {
         let mut sequential = net.clone();
         let expected = reduce_all(&mut sequential).total_interactions;
         assert_eq!(sequential.count_live_agents(), 0);
-        let config = GridConfig {
-            num_workers,
-            ..GridConfig::default()
-        };
-        let (result, metrics) = run_grid(net, &config, &ContiguousIdStrategy);
-        assert_eq!(
-            (result.count_live_agents(), metrics.total_interactions),
-            (0, expected),
-            "live agents and interactions"
-        );
+        for strict_bsp in [false, true] {
+            let config = GridConfig {
+                num_workers,
+                strict_bsp,
+                ..GridConfig::default()
+            };
+            let (result, metrics) = run_grid(net.clone(), &config, &ContiguousIdStrategy);
+            assert_eq!(
+                (result.count_live_agents(), metrics.total_interactions),
+                (0, expected),
+                "live agents and interactions, strict {strict_bsp}"
+            );
+        }
     }
 
     // Worker 0 has four pairs of CON (0 to 7). The first three link their borders
@@ -1576,19 +1579,59 @@ mod tests {
     }
 
     // A round can link two free ports of the net to each other: no agent holds
-    // them any more. A new border with one of their ids would be claimed by
-    // worker 2 here, which has no part in the borders of workers 0 and 1.
+    // them any more. A new border with one of their ids would also be claimed by
+    // the worker that has no part in it: worker 2 here, and worker 0 with the
+    // ids turned around. Without the fix, the merge of a release build takes the
+    // first two claims, so only the second net fails; a debug build stops at the
+    // first net, in an assertion of the merge.
     #[test]
     fn new_borders_do_not_take_the_id_of_linked_free_ports() {
-        let mut net = Net::new();
-        for _ in 0..6 {
-            net.create_agent(Symbol::Era);
+        for turned in [false, true] {
+            let port = |id: u32| PortRef::AgentPort(if turned { 5 - id } else { id }, 0);
+            let mut net = Net::new();
+            for _ in 0..6 {
+                net.create_agent(Symbol::Era);
+            }
+            for (a, b) in [(0, 2), (1, 3), (4, 5)] {
+                net.connect(port(a), port(b));
+            }
+            net.connect(PortRef::FreePort(0), PortRef::FreePort(1));
+            assert_grid_leaves_nothing(net, 3);
         }
-        for (a, b) in [(0, 2), (1, 3), (4, 5)] {
-            net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+    }
+
+    // The same, but the first round makes the link: the pair 1-6 has the free
+    // ports 0 and 1 at the two ends of a wire. The second round, in strict mode
+    // only, has new borders.
+    #[test]
+    fn new_borders_do_not_take_the_id_of_free_ports_linked_in_a_round() {
+        use Symbol::{Con, Era};
+        for turned in [false, true] {
+            let mut symbols = [Con, Con, Era, Era, Con, Era, Con, Era, Era, Era];
+            if turned {
+                symbols.reverse();
+            }
+            let port = |id: u32, port| PortRef::AgentPort(if turned { 9 - id } else { id }, port);
+            let mut net = Net::new();
+            for symbol in symbols {
+                net.create_agent(symbol);
+            }
+            for (a, b) in [
+                (port(0, 0), port(4, 0)),
+                (port(1, 0), port(6, 0)),
+                (port(6, 1), PortRef::FreePort(0)),
+                (port(1, 2), PortRef::FreePort(1)),
+                (port(1, 1), port(8, 0)),
+                (port(0, 1), port(5, 0)),
+                (port(0, 2), port(3, 0)),
+                (port(6, 2), port(9, 0)),
+                (port(4, 2), port(2, 0)),
+                (port(4, 1), port(7, 0)),
+            ] {
+                net.connect(a, b);
+            }
+            assert_grid_leaves_nothing(net, 3);
         }
-        net.connect(PortRef::FreePort(0), PortRef::FreePort(1));
-        assert_grid_leaves_nothing(net, 3);
     }
 
     // === TASK-0069: Skeleton tests ===
@@ -2093,6 +2136,164 @@ mod tests {
         assert_eq!(seq.count_live_agents(), 0);
         assert_eq!(grid_result.count_live_agents(), 0);
         assert_eq!(seq_stats.total_interactions, metrics.total_interactions);
+    }
+
+    /// A wire from a CON to an ERA that goes through pairs of agents. `owners`
+    /// names the worker of each part in the order of the wire: the CON, the
+    /// pairs, the ERA. When a pair is reduced, it joins the two borders at its
+    /// sides. More ERA, on free ports, give every worker the same share.
+    fn wire_through_pairs(pair: Symbol, owners: &[usize]) -> (Net, PortRef, PortRef) {
+        let mut net = Net::new();
+        let mut ids = vec![(0, 0); owners.len()];
+        let mut free = 0..;
+        let mut port_to_free = |net: &mut Net, id, port| {
+            let free = PortRef::FreePort(free.next().unwrap());
+            net.connect(PortRef::AgentPort(id, port), free);
+        };
+
+        let end = owners.len() - 1;
+        let size = |part| if part == 0 || part == end { 1 } else { 2 };
+        let workers = owners.iter().max().unwrap() + 1;
+        let share_of = |worker| -> usize {
+            let parts = (0..=end).filter(|&part| owners[part] == worker);
+            parts.map(size).sum()
+        };
+        let share = (0..workers).map(share_of).max().unwrap();
+        for worker in 0..workers {
+            for part in (0..=end).filter(|&part| owners[part] == worker) {
+                let symbol = match part {
+                    0 => Symbol::Con,
+                    _ if part == end => Symbol::Era,
+                    _ => pair,
+                };
+                let first = net.create_agent(symbol);
+                let last = if size(part) == 2 {
+                    net.create_agent(symbol)
+                } else {
+                    first
+                };
+                ids[part] = (first, last);
+            }
+            for _ in share_of(worker)..share {
+                let era = net.create_agent(Symbol::Era);
+                port_to_free(&mut net, era, 0);
+            }
+        }
+
+        let first = PortRef::AgentPort(ids[0].0, 1);
+        let mut wire = first;
+        // The rule joins a.1 to b.2 in a pair of CON, and to b.1 in one of DUP.
+        let (out, other) = if pair == Symbol::Con { (2, 1) } else { (1, 2) };
+        for &(a, b) in &ids[1..end] {
+            net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+            net.connect(wire, PortRef::AgentPort(a, 1));
+            wire = PortRef::AgentPort(b, out);
+            port_to_free(&mut net, a, 2);
+            port_to_free(&mut net, b, other);
+        }
+        let last = PortRef::AgentPort(ids[end].0, 0);
+        net.connect(wire, last);
+        port_to_free(&mut net, ids[0].0, 0);
+        port_to_free(&mut net, ids[0].0, 2);
+        (net, first, last)
+    }
+
+    /// The owners of `pairs` pairs and the two ends, one worker after another.
+    fn by_turns(pairs: usize, workers: usize) -> Vec<usize> {
+        (0..pairs + 2).map(|part| part % workers).collect()
+    }
+
+    /// The merge follows a wire through any number of borders. The order of the
+    /// borders changes from one map to the next, so each net runs many times.
+    #[test]
+    fn a_wire_that_crosses_many_borders_is_restored() {
+        let mut cases = vec![vec![0, 0, 1, 1, 0], vec![0, 1, 2, 1, 0], vec![2, 0, 0, 1]];
+        // An odd number of pairs puts both ends in the same one of two workers.
+        for pairs in [1, 2, 3, 4, 10, 21] {
+            cases.push(by_turns(pairs, 2));
+            cases.push(by_turns(pairs, 3));
+        }
+        for owners in cases {
+            let pairs = owners.len() - 2;
+            let num_workers = *owners.iter().max().unwrap() as u32 + 1;
+            for (symbol, strict_bsp) in [
+                (Symbol::Con, false),
+                (Symbol::Con, true),
+                (Symbol::Dup, false),
+                (Symbol::Dup, true),
+            ] {
+                for _ in 0..20 {
+                    let (net, con, era) = wire_through_pairs(symbol, &owners);
+                    let left = net.count_live_agents() - 2 * pairs;
+                    let config = GridConfig {
+                        num_workers,
+                        strict_bsp,
+                        ..GridConfig::default()
+                    };
+                    let (result, metrics) = run_grid(net, &config, &ContiguousIdStrategy);
+                    let case = format!("{symbol:?} in {owners:?}, strict {strict_bsp}");
+                    assert_eq!(result.get_target(con), era, "{case}");
+                    assert_eq!(result.get_target(era), con, "{case}");
+                    assert_eq!(result.count_live_agents(), left, "{case}");
+                    assert_eq!(metrics.total_interactions, pairs as u64, "{case}");
+                }
+            }
+        }
+    }
+
+    /// The pairs close a ring, so the wire through their borders has no end.
+    #[test]
+    fn a_ring_through_many_borders_vanishes() {
+        for _ in 0..20 {
+            let mut net = Net::new();
+            let port = PortRef::AgentPort;
+            for _ in 0..8 {
+                net.create_agent(Symbol::Con);
+            }
+            // Agents 0 to 3 are in worker 0, and 4 to 7 in worker 1.
+            let ring = [(0, 1), (4, 5), (2, 3), (6, 7)];
+            for (i, &(a, b)) in ring.iter().enumerate() {
+                let next = ring[(i + 1) % ring.len()].0;
+                net.connect(port(a, 0), port(b, 0));
+                net.connect(port(b, 2), port(next, 1));
+                net.connect(port(a, 2), PortRef::FreePort(2 * i as u32));
+                net.connect(port(b, 1), PortRef::FreePort(2 * i as u32 + 1));
+            }
+            assert_grid_leaves_nothing(net, 2);
+        }
+    }
+
+    /// The two ends of a wire through several borders are principal ports: it is
+    /// one border redex, not one for each border that it crosses.
+    #[test]
+    fn a_wire_through_many_borders_counts_as_one_border_redex() {
+        // Through one pair, each of the two borders was counted. Through more
+        // pairs, the wire itself could be lost.
+        for pairs in [1, 4] {
+            let (mut net, con, _) = wire_through_pairs(Symbol::Con, &by_turns(pairs, 2));
+            let others = net.count_live_agents() - 2 * pairs - 2;
+            let before = net.get_target(con);
+            let PortRef::AgentPort(id, _) = con else {
+                unreachable!("the wire starts at an agent");
+            };
+            // Turn the CON: its principal port goes on the wire.
+            let free = net.get_target(PortRef::AgentPort(id, 0));
+            net.connect(PortRef::AgentPort(id, 0), before);
+            net.connect(con, free);
+
+            let (result, metrics) = run_grid(
+                net,
+                &GridConfig {
+                    num_workers: 2,
+                    ..GridConfig::default()
+                },
+                &ContiguousIdStrategy,
+            );
+            assert_eq!(metrics.border_redexes_per_round, vec![1], "{pairs} pairs");
+            // The ERA erases the CON, and the two new ERA stay on free ports.
+            assert_eq!(result.count_live_agents(), others + 2, "{pairs} pairs");
+            assert_eq!(metrics.total_interactions, pairs as u64 + 1);
+        }
     }
 
     // === SPEC-05 R30a: strict BSP mode tests ===

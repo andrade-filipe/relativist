@@ -1,6 +1,6 @@
 # SPEC-05: Partition Merge and Grid Cycle
 
-**Status:** Revised v3.2 — §4.2 merge amended per SPEC-22 §3.8 A8 (free-list reconciliation across partitions)
+**Status:** Revised v3.3 — R5a added: wires that cross several borders (v3.2: §4.2 merge amended per SPEC-22 §3.8 A8, free-list reconciliation across partitions)
 **Depends on:** SPEC-01 (Invariants), SPEC-02 (Net Representation), SPEC-03 (Reduction Engine), SPEC-04 (Partitioning)
 **Amends:** SPEC-22 §3.8 A8 (§4.2 merge — free-list reconciliation)
 **Gray zones resolved:** Z3 (cross-boundary interaction protocol)
@@ -51,7 +51,11 @@ Terms defined in SPEC-00 (Glossary, when written) and in SPEC-01/SPEC-02/SPEC-04
 
 **R4.** For each `border_id` in the border map, the merge MUST consult the `free_port_index` of the partitions to determine the `PortRef` currently connected to `FreePort(border_id)` on each side. Each border_id appears in exactly two distinct partitions (SPEC-04, R8/C3). **(MUST)**
 
-**R5.** The merge MUST restore boundary connections by connecting the two endpoints found via the `free_port_index` for each border_id, replacing FreePort (Boundary) sentinels with a direct wire. The reconnection MUST use `Net::connect` (SPEC-02, R13), which detects new redexes on-the-fly when both endpoints are principal ports. **(MUST)**
+**R5.** The merge MUST restore each wire that was cut by connecting its two ends, found via the `free_port_index` (R5a), replacing FreePort (Boundary) sentinels with a direct wire. The reconnection MUST use `Net::connect` (SPEC-02, R13), which detects new redexes on-the-fly when both endpoints are principal ports. **(MUST)**
+
+**R5a.** A local reduction may join two borders of its partition, so one wire of the net may cross several borders, by turns in different partitions. The merge MUST follow such a wire through any number of borders, always leaving a border by the partition it was not entered from, and connect its two ends once. A wire with no end is a loop and vanishes. The result MUST NOT depend on the order in which the borders are visited. **(MUST)**
+
+*Known limit:* a wire between two free ports of the net (Lafont interface) has no agent to hold it. `Net` keeps it only in `freeport_redirects`, which is not saved to files and not sent to workers, and the merge does not copy it. So the result of the grid may not show which free ports are wired to each other (it depends on the partitions), while the sequential result in memory does. No agent and no interaction is lost.
 
 **R6.** If during the merge one side of a border wire cannot be found (because the agent was removed by an erasure rule during local reduction, and the `free_port_index` no longer contains the entry for that border_id), the border wire MUST be discarded silently. This is NOT an error: strong confluence guarantees the result remains correct (DISC-005 v2, Section 4.1; AC-002, `reconnectBorder _ -> Nothing`). **(MUST)**
 
@@ -71,7 +75,7 @@ Terms defined in SPEC-00 (Glossary, when written) and in SPEC-01/SPEC-02/SPEC-04
 
 **R13.** The number of border redexes detected during merge MUST be recorded in `GridMetrics.border_redexes_per_round` for experimental analysis (SPEC-09). **(MUST)**
 
-**R14.** Detection MUST be efficient: O(B) where B is the number of border wires, since each border is reconnected exactly once. **(MUST)**
+**R14.** Detection MUST be efficient: O(B) where B is the number of borders, since each wire is followed and reconnected once (R5a). **(MUST)**
 
 ### 3.3 Border Redex Resolution
 
@@ -89,12 +93,13 @@ Terms defined in SPEC-00 (Glossary, when written) and in SPEC-01/SPEC-02/SPEC-04
 
 **R20.** Before returning a locally-reduced partition to the coordinator, the worker MUST ensure that the `free_port_index` accurately reflects the current state of FreePort (Boundary) connections. **(MUST)**
 
-**R21.** The baseline approach MUST be lazy reconstruction: a complete scan of the sub-net's port array to build a fresh `HashMap<u32, PortRef>` mapping each `border_id` to its current `AgentPort` endpoint. This is recommended by SPEC-04 Section 4.6 as the simplest and least error-prone approach. **(MUST)**
+**R21.** The baseline approach MUST be lazy reconstruction: a complete scan of the sub-net's port array to build a fresh `HashMap<u32, PortRef>` mapping each `border_id` to its current endpoint. The endpoint is the `AgentPort` that holds the border or, when a local reduction joined the border to another `FreePort`, that `FreePort`, read from `freeport_redirects`. This is recommended by SPEC-04 Section 4.6 as the simplest and least error-prone approach. **(MUST)**
 
-**R22.** The reconstruction MUST handle three scenarios correctly (SPEC-04, Section 4.6 informative scenarios):
+**R22.** The reconstruction MUST handle four scenarios correctly (SPEC-04, Section 4.6 informative scenarios):
 1. **Reconnection:** An agent connected to `FreePort(bid)` participates in a local redex; the rule reconnects `FreePort(bid)` to a new agent. The index must reflect the new endpoint.
 2. **Erasure:** The agent connected to `FreePort(bid)` is destroyed by an erasure rule. The index no longer contains `bid`. During merge, the border is discarded silently (R6).
 3. **CON-DUP with FreePort:** One of the original agents had an auxiliary port connected to `FreePort(bid)`. The 4 new agents inherit connections. The index must point to whichever new agent inherited the FreePort connection.
+4. **Join:** A rule links `FreePort(bid)` to another `FreePort`, a border or not. No agent holds the wire any more. The index must point to the other `FreePort`.
 **(MUST)**
 
 **R23.** The lazy reconstruction SHOULD have complexity O(A_i * PORTS_PER_SLOT) per partition, where A_i is the number of live agents. This is dominated by the cost of local reduction. **(SHOULD)**
@@ -387,32 +392,30 @@ debug_assert!(
 **Step 3: Restore boundary connections.**
 ```
 border_redex_count = 0
+last_borders = {}    // wires already restored from their other end
 
-for (border_id, (_orig_a, _orig_b)) in &borders:
-    // Look up the current endpoint for this border_id in each partition
-    current_a: Option<PortRef> = None
-    current_b: Option<PortRef> = None
+for border_id in borders, except those in last_borders:
+    // The side of the border in each of its two partitions
+    (side_1, side_2) = the entries of border_id in the free_port_index maps
+    if one of them is missing: continue           // R6, R7
 
-    for partition in &partitions:
-        if let Some(port_ref) = partition.free_port_index.get(&border_id):
-            if current_a.is_none():
-                current_a = Some(*port_ref)
-            else:
-                current_b = Some(*port_ref)
+    // A side that is FreePort(other border) is a join made by a local
+    // reduction: the wire goes on through that border (R5a).
+    if side_1 and side_2 are both joins: continue // the middle of a wire
+    start = the side that is not a join
+    (partition, port) = the other side
 
-    match (current_a, current_b):
-        (Some(port_a), Some(port_b)):
-            result.connect(port_a, port_b)
-            // connect() automatically inserts into redex queue if both
-            // are principal ports (SPEC-02, R13)
-            if is_principal_pair(port_a, port_b):
-                border_redex_count += 1
-        (Some(_), None) | (None, Some(_)):
-            // One side removed by erasure. Discard silently (R6).
-            pass
-        (None, None):
-            // Both sides removed. Discard silently (R7).
-            pass
+    while port is FreePort(next) and next is a border:
+        last = next
+        (partition, port) = the side of next in its OTHER partition
+        if it is missing: give up this wire       // R6
+    if any border was crossed in the loop: add last to last_borders
+
+    result.connect(start, port)
+    // connect() automatically inserts into redex queue if both
+    // are principal ports (SPEC-02, R13)
+    if is_principal_pair(start, port):
+        border_redex_count += 1
 
 return (result, border_redex_count)
 ```
@@ -446,7 +449,12 @@ fn rebuild_free_port_index(subnet: &Net) -> HashMap<u32, PortRef> {
                 let target = subnet.get_target(AgentPort(agent.id, p))
                 if let FreePort(border_id) = target:
                     index.insert(border_id, AgentPort(agent.id, p))
+    // Borders that a rule joined to another FreePort: no agent holds them
+    for (border_id, target) in subnet.freeport_redirects:
+        if border_id not in index:
+            index.insert(border_id, target)
     index
+    // Only ids of borders enter the index (SPEC-04, R15a)
 }
 ```
 
@@ -459,6 +467,8 @@ fn rebuild_free_port_index(subnet: &Net) -> HashMap<u32, PortRef> {
 2. **Erasure:** Agent `a` connected to `FreePort(bid)` is destroyed by an erasure rule. The wire `(AgentPort(a, p), FreePort(bid))` disappears. After reconstruction: `index` does not contain `bid`. During merge, the border is discarded (R6).
 
 3. **CON-DUP with FreePort:** One of the original agents had an auxiliary port connected to `FreePort(bid)`. The 4 new agents created by CON-DUP inherit connections. After reconstruction: `index[bid]` points to whichever new agent inherited the FreePort connection.
+
+4. **Join:** A rule links `FreePort(bid)` to `FreePort(other)`, and `connect` records it in `freeport_redirects`. After reconstruction: `index[bid] = FreePort(other)`. If `other` is a border too, the wire goes on through it (R5a).
 
 ### 4.4 Stale Redex Draining
 

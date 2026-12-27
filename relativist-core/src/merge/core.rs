@@ -173,99 +173,79 @@ pub fn merge(plan: PartitionPlan) -> (Net, u32) {
 
     // --- Step 3: Restore boundary connections (R4-R7, R12-R14) ---
     //
-    // FreePort-chain resolution (SC-015 closure):
+    // Each border has a side in two partitions. When a local reduction joins two
+    // borders A and B, the side of A in that partition is FreePort(B), and the
+    // side of B is FreePort(A). The wire then goes on through the other border,
+    // and may cross several of them, from one partition to another, before it
+    // reaches an agent or a free port of the net.
     //
-    // When a local reduction inside a partition links two border FreePorts
-    // together (e.g. CON-CON rule connects FreePort(A) ↔ FreePort(B)),
-    // `rebuild_free_port_index` records this as a FreePort redirect:
-    // `free_port_index[A] = FreePort(B)` and `free_port_index[B] = FreePort(A)`.
-    //
-    // Naively connecting port_X to FreePort(B) leaves the two AgentPorts that
-    // "own" A and B (in other partitions) connected only to dangling FreePorts
-    // instead of to each other. This helper resolves the chain: if one endpoint
-    // is FreePort(bid_Y) and bid_Y is also a tracked border, the AgentPort on
-    // the OTHER side of bid_Y is the true intended connection partner.
-    //
-    // The `max_chain_depth` guard prevents infinite loops in case of degenerate
-    // FreePort cycles (which should not occur in well-formed nets, but we guard
-    // defensively). Depth 8 is sufficient for all realistic partition depths.
-    let resolve_freeport_chain = |initial: PortRef| -> PortRef {
-        let mut current = initial;
-        const MAX_CHAIN_DEPTH: usize = 8;
-        for _ in 0..MAX_CHAIN_DEPTH {
-            if let PortRef::FreePort(bid_y) = current {
-                if borders.contains_key(&bid_y) {
-                    // Find the AgentPort endpoint of bid_y (prefer AgentPort over FreePort).
-                    let mut resolved: Option<PortRef> = None;
-                    for partition in &partitions {
-                        if let Some(&port_ref) = partition.free_port_index.get(&bid_y) {
-                            match port_ref {
-                                PortRef::AgentPort(_, _) => {
-                                    resolved = Some(port_ref);
-                                    break; // AgentPort is the terminal; stop searching
-                                }
-                                PortRef::FreePort(_) => {
-                                    // Another FreePort redirect — continue the chain.
-                                    if resolved.is_none() {
-                                        resolved = Some(port_ref);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    match resolved {
-                        Some(r) if r != current => {
-                            current = r;
-                            // If we found an AgentPort, stop immediately.
-                            if matches!(current, PortRef::AgentPort(_, _)) {
-                                break;
-                            }
-                        }
-                        _ => break, // No further resolution possible.
-                    }
-                } else {
-                    break; // Not a border FreePort — it's a Lafont interface port.
-                }
-            } else {
-                break; // AgentPort — already resolved.
-            }
-        }
-        current
+    // So start at a side that is an end of the wire, cross the border, and go on
+    // until the other end. The partition matters: the same border seen from the
+    // side it was entered by leads back to the start. A wire with no end is a
+    // loop, and vanishes.
+    let is_border =
+        |port: PortRef| matches!(port, PortRef::FreePort(id) if borders.contains_key(&id));
+    let sides_of = |border_id: u32| {
+        partitions
+            .iter()
+            .enumerate()
+            .filter_map(move |(i, p)| Some((i, *p.free_port_index.get(&border_id)?)))
     };
 
     let mut border_redex_count: u32 = 0;
+    let mut last_borders = std::collections::HashSet::new();
 
-    for (border_id, (_orig_a, _orig_b)) in &borders {
-        let mut current_a: Option<PortRef> = None;
-        let mut current_b: Option<PortRef> = None;
+    for &border_id in borders.keys() {
+        if last_borders.contains(&border_id) {
+            continue; // the wire was restored from its other end
+        }
+        debug_assert!(
+            sides_of(border_id).count() <= 2,
+            "merge: border {border_id} has a side in more than two partitions (SPEC-04 C3)"
+        );
+        let mut sides = sides_of(border_id);
+        let (Some(first), Some(second)) = (sides.next(), sides.next()) else {
+            continue; // one or both sides removed by erasure (R6, R7)
+        };
+        let ((_, start), (mut partition, mut port)) = if !is_border(first.1) {
+            (first, second)
+        } else if !is_border(second.1) {
+            (second, first)
+        } else {
+            continue; // the middle of a wire: restored from one of its ends
+        };
 
-        for partition in &partitions {
-            if let Some(port_ref) = partition.free_port_index.get(border_id) {
-                if current_a.is_none() {
-                    current_a = Some(*port_ref);
-                } else {
-                    current_b = Some(*port_ref);
-                }
+        let mut last = border_id;
+        let mut crossed = 1;
+        while let PortRef::FreePort(next) = port {
+            if !is_border(port) {
+                break; // a free port of the net (Lafont interface)
             }
+            // A wire crosses a border only once. Without this, borders that
+            // disagree with each other would keep the walk going forever.
+            crossed += 1;
+            debug_assert!(crossed <= borders.len(), "merge: a wire does not end");
+            if crossed > borders.len() {
+                break;
+            }
+            last = next;
+            let Some(side) = sides_of(next).find(|&(i, _)| i != partition) else {
+                break; // removed by erasure (R6)
+            };
+            (partition, port) = side;
+        }
+        if last != border_id {
+            last_borders.insert(last);
+        }
+        if is_border(port) {
+            continue;
         }
 
-        match (current_a, current_b) {
-            (Some(port_a), Some(port_b)) => {
-                // Resolve any FreePort-chain redirects produced by local reductions
-                // that linked two border FreePorts (SC-015 closure).
-                let resolved_a = resolve_freeport_chain(port_a);
-                let resolved_b = resolve_freeport_chain(port_b);
-                // Restore the boundary wire (R5)
-                // connect() auto-detects redexes (SPEC-02, R13)
-                result.connect(resolved_a, resolved_b);
-                if is_principal_pair(resolved_a, resolved_b) {
-                    border_redex_count += 1;
-                }
-            }
-            // One side removed by erasure (R6)
-            (Some(_), None) | (None, Some(_)) => {}
-            // Both sides removed by erasure (R7)
-            (None, None) => {}
+        // Restore the boundary wire (R5)
+        // connect() auto-detects redexes (SPEC-02, R13)
+        result.connect(start, port);
+        if is_principal_pair(start, port) {
+            border_redex_count += 1;
         }
     }
 
