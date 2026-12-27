@@ -1532,6 +1532,49 @@ mod tests {
     use crate::net::Symbol;
     use crate::partition::ContiguousIdStrategy;
 
+    /// Reduces `net` with and without the grid. Both must do the same number of
+    /// interactions and leave nothing.
+    fn assert_grid_leaves_nothing(net: Net, num_workers: u32) {
+        let mut sequential = net.clone();
+        let expected = reduce_all(&mut sequential).total_interactions;
+        assert_eq!(sequential.count_live_agents(), 0);
+        let config = GridConfig {
+            num_workers,
+            ..GridConfig::default()
+        };
+        let (result, metrics) = run_grid(net, &config, &ContiguousIdStrategy);
+        assert_eq!(
+            (result.count_live_agents(), metrics.total_interactions),
+            (0, expected),
+            "live agents and interactions"
+        );
+    }
+
+    // Worker 0 has four pairs of CON (0 to 7). The first three link their borders
+    // two by two, and the last one is inside the worker. The ids of the 12 borders
+    // start at 0 too, so the agents removed by a pair have the numbers of borders
+    // linked by another pair.
+    #[test]
+    fn borders_with_the_number_of_a_removed_agent_are_kept() {
+        let mut net = Net::new();
+        for _ in 0..8 {
+            net.create_agent(Symbol::Con);
+        }
+        for _ in 8..24 {
+            net.create_agent(Symbol::Era);
+        }
+        for con in (0..8).step_by(2) {
+            net.connect(PortRef::AgentPort(con, 0), PortRef::AgentPort(con + 1, 0));
+        }
+        // The ERA 12 to 23 are in worker 1, and 8 to 11 in worker 0.
+        let eras = (12..24).chain(8..12);
+        let sides = (0..8).flat_map(|con| [(con, 1), (con, 2)]);
+        for ((con, port), era) in sides.zip(eras) {
+            net.connect(PortRef::AgentPort(con, port), PortRef::AgentPort(era, 0));
+        }
+        assert_grid_leaves_nothing(net, 2);
+    }
+
     // === TASK-0069: Skeleton tests ===
 
     // T1: Net already in Normal Form -> converged immediately, 0 rounds

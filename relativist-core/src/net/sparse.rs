@@ -151,7 +151,7 @@ impl SparseNet {
     /// valid ports from `ports`. No tombstones are left (SPEC-22 R16).
     /// If the agent does not exist, this is a no-op (idempotent).
     ///
-    /// Also purges any `freeport_redirects` entry keyed by this ID (SC-001).
+    /// Leaves `freeport_redirects` alone, as `Net::remove_agent` does.
     ///
     /// Complexity: O(ports) = O(1) since at most 3 ports per agent (R15).
     pub fn remove_agent(&mut self, id: AgentId) {
@@ -163,8 +163,6 @@ impl SparseNet {
                     self.ports.remove(&(tid, tp));
                 }
             }
-            // SC-001: purge stale freeport_redirects entry.
-            self.freeport_redirects.remove(&id);
         }
     }
 
