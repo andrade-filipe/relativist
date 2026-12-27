@@ -1575,6 +1575,22 @@ mod tests {
         assert_grid_leaves_nothing(net, 2);
     }
 
+    // A round can link two free ports of the net to each other: no agent holds
+    // them any more. A new border with one of their ids would be claimed by
+    // worker 2 here, which has no part in the borders of workers 0 and 1.
+    #[test]
+    fn new_borders_do_not_take_the_id_of_linked_free_ports() {
+        let mut net = Net::new();
+        for _ in 0..6 {
+            net.create_agent(Symbol::Era);
+        }
+        for (a, b) in [(0, 2), (1, 3), (4, 5)] {
+            net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+        }
+        net.connect(PortRef::FreePort(0), PortRef::FreePort(1));
+        assert_grid_leaves_nothing(net, 3);
+    }
+
     // === TASK-0069: Skeleton tests ===
 
     // T1: Net already in Normal Form -> converged immediately, 0 rounds

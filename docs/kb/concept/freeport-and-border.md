@@ -14,6 +14,7 @@ verified_by:
   - relativist-core/src/reduction/rules.rs::test_interact_eras_with_freeport
   - relativist-core/src/merge/grid.rs::test_g1_freeport_redirect_regression
   - relativist-core/src/merge/grid.rs::borders_with_the_number_of_a_removed_agent_are_kept
+  - relativist-core/src/merge/grid.rs::new_borders_do_not_take_the_id_of_linked_free_ports
 depends_on: [concept/net-model]
 status: current
 ---
@@ -35,7 +36,7 @@ Consequences a change must respect:
 - **`connect` never creates a redex from a `FreePort` end.** Border redexes appear at merge, when sentinels
   resolve to `AgentPort`s.
 - **`FreePort`-to-`FreePort` connections would be lost** (no slot on either side), so `connect` records them
-  in `freeport_redirects`, by `FreePort` id. Removing an agent must not touch the map
-  ([[contract/net-operations]]).
+  in `freeport_redirects`, by `FreePort` id. Removing an agent must not touch the map, and the ids of new
+  borders start after the ones in it, because every partition gets a copy.
 - Internal wires (both ends `AgentPort`) versus border wires is the distinction partitioning conditions
   C1-C3 are stated over.

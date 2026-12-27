@@ -42,6 +42,10 @@ Future work tracked in `docs/reference/next-steps.md`.
   when one of them had the number of the agent, and the merge lost the wire:
   agents stayed behind and interactions were missing, with no error (since
   0.20.0-pre).
+- **Partitioning:** in runs in one process with three workers or more, a new
+  border could take the id of a free port already linked to another, and the
+  merge connected the wrong agents. It needed a second round (strict mode), or
+  a net that starts with two linked free ports (since 0.20.0-pre).
 
 ---
 
