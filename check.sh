@@ -2,7 +2,7 @@
 # The one judge: the same commands on a developer machine and in CI.
 #
 #   ./check.sh               what CI requires for a pull request
-#   ./check.sh full          that, plus the slow suites: at night and before a release
+#   ./check.sh full          that, plus the slow suites, which CI runs once a week
 #   ./check.sh <step>...     only these steps; the pre-commit hook runs `fmt`
 #
 # Exit code: 0 pass, 1 fail, 2 could not judge (a tool is missing or the arguments are wrong).
@@ -14,10 +14,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 2
 PULL_REQUEST=(agents fmt semgrep deny clippy test test-streaming test-tls doctest xtask kb build)
 FULL=("${PULL_REQUEST[@]}" suite suite-streaming)
 
-SEMGREP_VERSION=1.189.0 # the version the shared CI workflow installs
+SEMGREP_VERSION=1.189.0 # CI reads it from here: .github/actions/setup
 LOGS=target/check       # target/ is ignored by git
 
-# --- steps: each one is copied from ci.yml, from the shared rust-ci.yml that it pins, or from extended-tests.yml
+# --- steps: the commands that three workflows used to spell out, now in one place
 
 # A long AGENTS.md stops being read, so it fails here.
 step_agents()          { [ "$(wc -l < AGENTS.md)" -le 60 ] || { echo "AGENTS.md has more than 60 lines"; return 1; }; }
@@ -33,7 +33,7 @@ step_build()           { cargo build --release; }
 step_suite()           { cargo test --no-fail-fast; }
 step_suite-streaming() { cargo test --no-fail-fast --features streaming-no-recycle; }
 
-# Project rules only. The registry pack (p/rust) informs and does not judge, so it stays in CI.
+# Project rules only: the registry pack (p/rust) never judged, it only informed.
 step_semgrep() {
   semgrep scan --config .semgrep --error --metrics=off --max-target-bytes 0 --disable-version-check .
 }

@@ -7,7 +7,7 @@ sequential one, `reduce_all(net) ≅ run_grid(net, n)`, up to renaming of ids. P
 
 ```bash
 ./check.sh         # what CI requires; it passes before you open a pull request
-./check.sh full    # that plus the slow suites; only CI runs them, at night and before a release
+./check.sh full    # that plus the slow suites; only CI runs them, once a week
 ```
 
 Exit 0 is pass, 1 is fail, 2 is "could not judge" (a tool is missing), which is not a pass.
@@ -26,7 +26,7 @@ Exit 0 is pass, 1 is fail, 2 is "could not judge" (a tool is missing), which is 
 - **`discover_root` changes the net:** it disconnects a free port. Save or compare the net before you call it.
 - **Two paths, one behaviour.** The in-process grid (`merge/`) and the TCP one (`protocol/`) have drifted apart. Fix and test both.
 - **A new field in `Net`, `CompactSubnet` or a message changes the wire format.** Bump `PROTOCOL_VERSION` and
-  `PREVIOUS_LIVE_VERSION` together, and validate what arrives: a bad free list can overwrite live agents.
+  `PREVIOUS_LIVE_VERSION` together. Validate what arrives (a bad free list can overwrite live agents) and time out every wait.
 - **stdout is data** (CSV, JSON). Logs go to stderr, through `tracing`.
 - **Imports go one way:** `net` <- `reduction` <- `partition` <- `merge` <- `protocol` <- `coordinator`, `worker`. The check covers
   only part of this, and a few old imports break it. Do not add one.
