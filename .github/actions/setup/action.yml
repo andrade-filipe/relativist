@@ -1,0 +1,13 @@
+# What ./check.sh needs. The `check`, `author` and `after` jobs of the line run this before it.
+name: setup
+description: Tools for ./check.sh
+runs:
+  using: composite
+  steps:
+    - run: rustup toolchain install && rustup component add clippy rustfmt # the version is in rust-toolchain.toml
+      shell: bash
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+    - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      with: { tool: "cargo-nextest@0.9,cargo-deny" }
+    - run: pipx install --quiet "semgrep==$(sed -n 's/^SEMGREP_VERSION=\([0-9.]*\).*/\1/p' check.sh)" # one place for the version
+      shell: bash

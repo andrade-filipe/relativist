@@ -1,0 +1,10 @@
+name: after
+on:
+  push:
+    branches: [develop] # the default branch; `adotar` writes its real name here
+permissions: {}
+jobs:
+  line:
+    uses: andrade-filipe/.github/.github/workflows/line-after.yml@main
+    permissions: { contents: write, pull-requests: write, issues: write }
+    secrets: inherit # the only way a called workflow sees the secrets of its environment

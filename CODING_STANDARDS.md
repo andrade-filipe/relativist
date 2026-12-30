@@ -4,20 +4,14 @@ These are the rules for any code that lands in `relativist-core/` or `relativist
 apply to humans and to AI agents equally. They are intentionally short; the goal is a codebase a
 newcomer can read and trust.
 
-> **Workflow:** Relativist now uses **RPI (Research → Plan → Implement)**, not the older
-> Spec-Driven Development pipeline. See [`.claude/agents/README.md`](.claude/agents/README.md) and
-> [`CONTRIBUTING.md`](CONTRIBUTING.md). These standards are the "how the code must look" half;
-> RPI is the "how the work flows" half.
+These standards say how the code must look. How the work flows is in
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Non-negotiables (CI enforces these)
+## Non-negotiable (CI enforces it)
 
-All three must pass before any commit, with **zero regressions** in the test count:
-
-```bash
-cargo test                                  # all tests green
-cargo clippy --all-features -- -D warnings  # no warnings
-cargo fmt --check                           # formatted
-```
+`./check.sh` passes before you open a pull request, with **zero regressions** in the test count.
+What it runs is in [`docs/TESTING.md`](docs/TESTING.md). Of the Rust rules below it checks only
+some, in part: read them.
 
 The v1 frozen test floor (690, on `v1-feature-complete`) must never drop. Adding code means
 adding tests; the test count goes up, never silently down.
@@ -34,7 +28,8 @@ adding tests; the test count goes up, never silently down.
   module boundary; convert at boundaries with `#[from]`.
 - **Visibility:** prefer `pub(crate)`; make something `pub` only when it is genuinely public API.
 - **IDs are newtypes:** `struct AgentId(u32)`, never bare integers, so the type system catches
-  mix-ups.
+  mix-ups. (Open decision: the code uses aliases today, `type AgentId = u32`. Do not convert them
+  without an issue.)
 - **Derives on public data types:** `#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]`
   where it makes sense.
 - **Comment the IC concepts.** Interaction Combinator semantics (principal vs. auxiliary ports,
@@ -57,11 +52,10 @@ TCP, the design is wrong — push the dependency upward instead.
 ## Tests
 
 - **TDD is required** — write the failing test first, then the code to pass it, then refactor
-  (red → green → refactor). Behavior arrives with a test that would have failed without it. Use
-  the `beck-tdd-pattern-family` skill for the strategy. Tiers + where each test goes:
-  [`docs/TESTING.md`](docs/TESTING.md).
-- Core engine / distribution / invariant behavior → a **library unit test** (runs in the
-  `cargo test --lib` gate). Example codecs / benchmarks / e2e → an integration test in `tests/`.
+  (red → green → refactor). Behavior arrives with a test that would have failed without it. Tiers +
+  where each test goes: [`docs/TESTING.md`](docs/TESTING.md).
+- Core engine / distribution / invariant behavior → a **library unit test** (runs in
+  `./check.sh`). Example codecs / benchmarks / e2e → an integration test in `tests/`.
 - Co-locate unit tests with the code (`#[cfg(test)] mod tests`); integration tests in `tests/`.
 - Property-based tests (proptest) guard the algebraic invariants (confluence, structural
   equality modulo renaming). Regressions are checked in under `proptest-regressions/`.
@@ -71,14 +65,14 @@ TCP, the design is wrong — push the dependency upward instead.
 
 ## Commits
 
-- Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`).
-- One logical change per commit; keep the three checks green at each commit.
+- Conventional Commits: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`, `chore`, `build`, `revert`.
+- One logical change per commit.
 - Specs and code are always written in **English**.
 
 ## Specs as reference (not gospel)
 
 The 28 formal specs in [`docs/specs/`](docs/specs/) document the design and the invariants (SPEC-01:
-T1–T7, D1–D6, I1–I5, G1). Under RPI they are **reference**, not a process gate: read them to
+T1–T7, D1–D6, I1–I7, G1). They are **reference**, not a process gate: read them to
 understand *why* the system is shaped the way it is, cite them when a change touches an invariant,
 but you no longer have to author a new spec before every change. New theory still flows
 Theory → design note → code.

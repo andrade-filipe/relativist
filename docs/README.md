@@ -133,7 +133,6 @@ Reading `src/<module>`? Here are its docs (see [architecture/modules](architectu
 
 ## Maintaining this catalog
 
-Add or move a doc → update this file and the doc's frontmatter. The
-[`doc-curator`](../.claude/skills/doc-curator/SKILL.md) skill is the writing standard; the
-[`doc-catalog`](../.claude/agents/doc-catalog.md) agent validates that every live doc has
+Add or move a doc → update this file and the doc's frontmatter (`title`, `summary`,
+`keywords`, `modules`, `specs`, `audience`, `status`, `updated`). Every live doc has
 frontmatter and appears here.

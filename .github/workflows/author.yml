@@ -1,0 +1,18 @@
+name: author
+run-name: "author #${{ inputs.issue || github.event.issue.number }}"
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue: { type: number, required: true, description: "Issue labelled agent-ready" }
+permissions: {}
+jobs:
+  line:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event.label.name == 'agent-ready' &&
+      contains(fromJSON('["andrade-filipe","andrade-filipe-bot"]'), github.event.sender.login))
+    uses: andrade-filipe/.github/.github/workflows/line-author.yml@main
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    with: { issue: "${{ inputs.issue || github.event.issue.number }}" }
+    secrets: inherit # the only way a called workflow sees the secrets of its environment

@@ -6,7 +6,7 @@ modules: []
 specs: []
 audience: [contributor, llm, maintainer]
 status: reference
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Current phase
@@ -24,12 +24,15 @@ request that only the maintainer merges. The last release is v0.23.0 (2026-06-26
 | **W2 — Evals foundation** ([plan](superpowers/plans/2026-12-19-w2-evals-foundation.md)) | Criterion benches (#69), coverage delta (#71), mutation testing on the diff (#74), `cargo xtask kb` (#73) with [ADR 0001](adr/0001-kb-graph-adopt-or-build.md) (#40), the first 26 [knowledge-base nodes](kb/README.md) (#45); in the private eval repo, the campaign format, the statistics, 35 validated tasks and the campaign files | the pilot and the baseline run |
 | **W3 — First harness changes** ([plan](superpowers/plans/2026-12-24-w3-first-harness-changes.md)), in two parts (W3a, then W3b) | semgrep rules for the core and the crates (#91, #99), a knowledge-base check that blocks (#92), the catalog command (#101), the site built in CI but not published (#100) | the live site; ADR 0003 (#82); the verdict on the pilot's dropped rows; all of W3b. Two changes to what agents read (#93, #102) are written, and wait for the baseline and their own eval gate |
 
-W4 to W7 (observability, autonomy, release, rollout) have not started.
+W4 to W7 (observability, autonomy, release, rollout) have not started as they were written. On 2026-12-30 the harness was
+replaced by a small one, with autonomy first: [`AGENTS.md`](../AGENTS.md), one command that judges (`./check.sh`), and
+three checks that let GitHub merge a pull request without a person ([setup](MAINTAINER-GITHUB-SETUP.md), §4.3). It takes
+the place of #93 and #102.
 
 ## What waits for the maintainer
 
 - Every pull request from `develop` to `main`, and when to cut the next release.
-- #62: install CodeRabbit, create the machine account and the tokens, change the branch rules.
+- #62: the first four items of the [checklist](MAINTAINER-GITHUB-SETUP.md#quick-checklist). CodeRabbit is no longer needed.
 - #52: which backlog items become issues.
 - [ADR 0002](adr/0002-release-model.md): accept the release model.
 - The knowledge-base pilot (#45): say whether the format is good enough to migrate the other specs.
@@ -39,4 +42,5 @@ W4 to W7 (observability, autonomy, release, rollout) have not started.
 
 The plans are dated records, not live task lists: their checkboxes were not updated. This page and the
 [open issues](https://github.com/andrade-filipe/relativist/issues) say what is done. An issue closes when its fix reaches
-`main`, so some open ones are already solved on `develop`. Whoever closes a wave updates this page.
+the default branch; that was `main` until 2026-12-30, so some open ones are already solved on `develop`. Whoever closes a
+wave updates this page.

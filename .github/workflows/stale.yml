@@ -1,0 +1,22 @@
+# The owner's list does not rot: what waited 14 days for the owner closes, and reopening puts it back.
+# It lives in each repository because this action only sees the one it runs in.
+name: stale
+on:
+  schedule: [{ cron: "41 9 * * *" }]
+  workflow_dispatch:
+    inputs: { days: { type: string, default: "14" } } # a string: the number 0 would count as empty
+permissions: {}
+jobs:
+  stale:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: { issues: write, pull-requests: write }
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          only-labels: needs-owner
+          days-before-stale: ${{ inputs.days || 14 }}
+          days-before-close: 0
+          close-issue-reason: not_planned
+          close-issue-message: Parado há 14 dias à espera do dono, então fechei. Reabrir põe de volta na lista.
+          close-pr-message: Parado há 14 dias à espera do dono, então fechei. Reabrir põe de volta na lista.

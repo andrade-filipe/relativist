@@ -248,37 +248,29 @@ fn it_0591_02_cross_feature_isomorphism_strategy_b() {
 // IT-0591-04: CI matrix includes streaming-no-recycle column
 // ---------------------------------------------------------------------------
 
-/// The `test-args:` inputs `.github/workflows/ci.yml` passes to the shared
-/// `rust-ci.yml` reusable workflow, one per call (column), in file order.
+/// The arguments of each `cargo nextest run` in `check.sh`, one per column, in
+/// file order.
 ///
-/// `ci.yml` is a thin caller: the test commands live in the reusable workflow
-/// (`andrade-filipe/.github`), so the only thing this repo declares about which
-/// tests CI runs is the `with: test-args:` value of each call. IT-0591-04/05
-/// used to scan `run: cargo test` lines, which no longer exist there.
+/// CI runs `./check.sh` and nothing else on a pull request, so those lines are
+/// what this repo declares about which tests CI runs. IT-0591-04/05 used to read
+/// the `test-args:` inputs of `.github/workflows/ci.yml`, which is gone.
 fn ci_test_args() -> Vec<String> {
-    let ci_yml = include_str!("../../.github/workflows/ci.yml");
-    ci_yml
+    include_str!("../../check.sh")
         .lines()
-        .map(str::trim)
-        .filter_map(|l| l.strip_prefix("test-args:"))
-        .map(|v| {
-            // Drop an optional trailing `# comment`, then the YAML quotes.
-            let v = v.split('#').next().unwrap_or("").trim();
-            v.trim_matches(|c| c == '"' || c == '\'').to_string()
-        })
+        .filter_map(|l| l.split_once("cargo nextest run "))
+        .map(|(_, args)| args.trim_end_matches([' ', ';', '}']).to_string())
         .collect()
 }
 
-/// IT-0591-04: `.github/workflows/ci.yml` calls the shared Rust workflow with a
-/// `test-args` input that enables the `streaming-no-recycle` feature (the
-/// feature column).
+/// IT-0591-04: `check.sh` has a `cargo nextest run` that enables the
+/// `streaming-no-recycle` feature (the feature column).
 #[test]
 fn it_0591_04_ci_matrix_includes_feature_column() {
     let args = ci_test_args();
     assert!(
         args.iter()
             .any(|a| a.contains("--features streaming-no-recycle")),
-        "IT-0591-04: ci.yml must call rust-ci.yml with a `test-args` that carries \
+        "IT-0591-04: check.sh must have a `cargo nextest run` with \
          `--features streaming-no-recycle` (found: {args:?})"
     );
 }
@@ -290,28 +282,28 @@ fn it_0591_04_ci_matrix_includes_feature_column() {
 /// IT-0591-05: The default CI job MUST NOT enable `streaming-no-recycle`
 /// (it ships disabled by default per TASK-0591 NOTE line 73-74).
 ///
-/// We verify this on the `test-args` inputs of the calls to `rust-ci.yml`: the
-/// default column (`--workspace`) must NOT carry the feature, and at least
-/// one (the feature column) must. This is independent of the other flags the
-/// default call uses (e.g. `--lib`).
+/// We verify this on the `cargo nextest run` lines of `check.sh`: the default
+/// column (`--workspace`) must NOT carry the feature, and at least one (the
+/// feature column) must. This is independent of the other flags the default
+/// column uses (e.g. `--lib`).
 #[test]
 fn it_0591_05_ci_matrix_default_does_not_include_feature_in_default_job() {
     let args = ci_test_args();
     // The default column is the one that tests the whole workspace. Other columns without the
-    // feature (gate-tls) must not stand in for it.
+    // feature (test-tls) must not stand in for it.
     let default = args
         .iter()
         .find(|a| a.contains("--workspace"))
         .unwrap_or_else(|| panic!("IT-0591-05: no default column (--workspace) in {args:?}"));
     assert!(
         !default.contains("streaming-no-recycle"),
-        "IT-0591-05: ci.yml default column must call rust-ci.yml with a `test-args` \
-         without streaming-no-recycle (found: {default:?})"
+        "IT-0591-05: the default column of check.sh must run without \
+         streaming-no-recycle (found: {default:?})"
     );
     assert!(
         args.iter().any(|a| a.contains("streaming-no-recycle")),
-        "IT-0591-05: ci.yml must have a `test-args` with streaming-no-recycle \
-         (feature column) (found: {args:?})"
+        "IT-0591-05: check.sh must have a column with streaming-no-recycle \
+         (found: {args:?})"
     );
 }
 
