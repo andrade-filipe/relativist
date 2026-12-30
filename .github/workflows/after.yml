@@ -1,7 +1,9 @@
 name: after
 on:
   push:
-    branches: [develop] # the default branch; `adotar` writes its real name here
+    branches: [develop] # the default branch
+  workflow_dispatch: # `land` in line-gate.yml asks for the merges that start no `push`
+    inputs: { sha: { type: string, required: true, description: "The merge to check" } }
 permissions: {}
 jobs:
   line:

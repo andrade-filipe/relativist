@@ -1,8 +1,20 @@
-# What judges the agents: only the owner changes it. The guard reads this file too, so keep plain paths.
+# What judges the agents: only the owner changes it. guard.sh reads this file too, so keep plain paths.
+# With a slash in front, one path; without it, that name in any folder.
 /.github/ @andrade-filipe
 /.githooks/ @andrade-filipe
 /.claude/ @andrade-filipe
 /automations/ @andrade-filipe
 /check.sh @andrade-filipe
-/AGENTS.md @andrade-filipe
-/CLAUDE.md @andrade-filipe
+AGENTS.md @andrade-filipe
+CLAUDE.md @andrade-filipe
+CLAUDE.local.md @andrade-filipe
+.mcp.json @andrade-filipe
+.gitattributes @andrade-filipe
+# What check.sh obeys. A line in .cargo or in .config can leave tests out without touching them.
+/.cargo/ @andrade-filipe
+/.config/ @andrade-filipe
+/.semgrep/ @andrade-filipe
+.semgrepignore @andrade-filipe
+/deny.toml @andrade-filipe
+/rust-toolchain.toml @andrade-filipe
+/xtask/ @andrade-filipe
