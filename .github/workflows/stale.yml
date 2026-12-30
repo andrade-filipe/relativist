@@ -1,4 +1,4 @@
-# The owner's list does not rot: what waited 14 days for the owner closes, and reopening puts it back.
+# The owner's list does not rot: what waited 14 days for the owner gets `parado` and leaves the main view. Nothing closes by itself.
 # It lives in each repository because this action only sees the one it runs in.
 name: stale
 on:
@@ -16,7 +16,8 @@ jobs:
         with:
           only-labels: needs-owner
           days-before-stale: ${{ inputs.days || 14 }}
-          days-before-close: 0
-          close-issue-reason: not_planned
-          close-issue-message: Parado há 14 dias à espera do dono, então fechei. Reabrir põe de volta na lista.
-          close-pr-message: Parado há 14 dias à espera do dono, então fechei. Reabrir põe de volta na lista.
+          days-before-close: -1 # never
+          stale-issue-label: parado
+          stale-pr-label: parado
+          stale-issue-message: Parado há 14 dias à espera do dono. Continua aberto, com a etiqueta `parado`. Qualquer resposta aqui tira a etiqueta.
+          stale-pr-message: Parado há 14 dias à espera do dono. Continua aberto, com a etiqueta `parado`. Qualquer resposta aqui tira a etiqueta.

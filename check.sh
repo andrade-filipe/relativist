@@ -19,8 +19,8 @@ LOGS=target/check       # target/ is ignored by git
 
 # --- steps: the commands that three workflows used to spell out, now in one place
 
-# A long AGENTS.md stops being read, so it fails here.
-step_agents()          { [ "$(wc -l < AGENTS.md)" -le 60 ] || { echo "AGENTS.md has more than 60 lines"; return 1; }; }
+# No ceiling: the owner approves each line of it (CODEOWNERS), with its size in sight.
+step_agents()          { echo "AGENTS.md: $(wc -l < AGENTS.md) lines, read in every session"; }
 step_fmt()             { cargo fmt --all --check; }
 step_clippy()          { cargo clippy --all-targets --all-features -- -D warnings; }
 step_test()            { cargo nextest run --workspace --lib --no-fail-fast; }
