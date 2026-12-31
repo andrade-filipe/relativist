@@ -513,12 +513,11 @@ pub struct GridConfig {
     /// on the merged net after each round, concentrating all cascade work at
     /// the coordinator and terminating in exactly 1 round for most inputs.
     ///
-    /// When true (strict), border resolution is deferred: the merged net is
-    /// left with its border redexes in the queue, and the grid loop iterates
-    /// — redistributing those redexes to workers in the next round. Cascades
-    /// that cross partition boundaries force additional rounds until Normal
-    /// Form is reached. The Fundamental Property G1 (SPEC-01) holds in both
-    /// modes; only the round distribution changes.
+    /// When true (strict), the coordinator reduces each border redex of the
+    /// merged net once. The redexes that this creates stay in the queue, and
+    /// the grid loop iterates until Normal Form is reached. The Fundamental
+    /// Property G1 (SPEC-01) holds in both modes; only the round distribution
+    /// changes.
     pub strict_bsp: bool,
 
     /// SPEC-19 §3.6 R41 (TASK-0389): opt-in for the delta-only BSP
