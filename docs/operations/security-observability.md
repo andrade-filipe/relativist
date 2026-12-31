@@ -237,9 +237,14 @@ oneshot signal.
 once it leaves `Init` (entering `WaitingForWorkers`..`Done`), `false` in `Init`
 or `Error`. The boolean flag avoids fragile enum-ordinal comparison.
 
-Note: `--metrics-port` is specified (SPEC-11 R20) but **not yet wired** in
-`config.rs` (marked for a later phase); the router and server helper exist and
-are exercised by tests.
+The server starts only with `coordinator --metrics-port <port>` (only in a
+build with `metrics`). It listens on the IP of `--bind`, starts before the wait
+for workers and stops with the run. Without the flag, no port opens. The
+endpoints have no authentication and no TLS, `--token` does not cover them.
+
+`/metrics` has **no samples yet**: the answer is an empty OpenMetrics document.
+`CoordinatorMetrics` exists, but the grid loop does not update it, so it is not
+registered.
 
 ### distributed-tracing (design only)
 
@@ -276,5 +281,7 @@ RELATIVIST_TOKEN=<base64> relativist worker --coordinator HOST:9000
 # Observability: JSON logs + raise reduction verbosity
 RUST_LOG=relativist_core::reduction=trace \
   relativist coordinator --workers 2 --log-format json --input net.bin
-# Build with metrics endpoints: cargo build --features metrics  ->  GET :9090/metrics
+# HTTP endpoints: build with the feature, then ask for the port
+cargo build --release --features metrics
+relativist coordinator --workers 2 --metrics-port 9090 --input net.bin   # GET 127.0.0.1:9090/metrics
 ```

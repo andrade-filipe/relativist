@@ -213,15 +213,47 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
     // MUST NOT auto-switch (R34).
     log_loopback_advisory(node_config.bind, &node_config.transport);
 
-    let (reduced_net, metrics) = rt
-        .block_on(run_coordinator(
+    // Bound before the wait for workers, so that a port in use fails early.
+    #[cfg(feature = "metrics")]
+    let endpoint = match args.metrics_port {
+        Some(port) => {
+            use crate::protocol::coordinator::MetricsEndpoint;
+            let addr = std::net::SocketAddr::new(node_config.bind.ip(), port);
+            let endpoint = rt
+                .block_on(MetricsEndpoint::start(addr))
+                .map_err(|e| RelativistError::Config(format!("metrics port {addr}: {e}")))?;
+            Some(endpoint)
+        }
+        None => None,
+    };
+
+    let run = async {
+        #[cfg(feature = "metrics")]
+        if let Some(endpoint) = endpoint {
+            return endpoint
+                .run_coordinator(
+                    net,
+                    &node_config,
+                    &grid_config,
+                    &*strategy,
+                    security.token.as_ref(),
+                    &mut *transport,
+                )
+                .await;
+        }
+        run_coordinator(
             net,
             &node_config,
             &grid_config,
             &*strategy,
             security.token.as_ref(),
             &mut *transport,
-        ))
+        )
+        .await
+    };
+
+    let (reduced_net, metrics) = rt
+        .block_on(run)
         .map_err(crate::error::CoordinatorError::from)
         .map_err(RelativistError::from)?;
 
