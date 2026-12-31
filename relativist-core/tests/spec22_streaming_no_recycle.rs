@@ -248,16 +248,28 @@ fn it_0591_02_cross_feature_isomorphism_strategy_b() {
 // IT-0591-04: CI matrix includes streaming-no-recycle column
 // ---------------------------------------------------------------------------
 
-/// The arguments of each `cargo nextest run` in `check.sh`, one per column, in
-/// file order.
+/// The arguments of each `cargo nextest run` that a pull request runs, one per
+/// column, in file order.
 ///
-/// CI runs `./check.sh` and nothing else on a pull request, so those lines are
-/// what this repo declares about which tests CI runs. IT-0591-04/05 used to read
-/// the `test-args:` inputs of `.github/workflows/ci.yml`, which is gone.
+/// CI runs `./check.sh` and nothing else on a pull request, and `check.sh` runs
+/// the steps named in `PULL_REQUEST=(...)`. A `step_<name>()` that is defined and
+/// not listed there runs nowhere, so it does not count.
 fn ci_test_args() -> Vec<String> {
-    include_str!("../../check.sh")
+    let script = include_str!("../../check.sh");
+    let listed: Vec<&str> = script
+        .lines()
+        .find_map(|l| l.strip_prefix("PULL_REQUEST=(")?.strip_suffix(')'))
+        .expect("check.sh must name the steps of a pull request in PULL_REQUEST=(...)")
+        .split_whitespace()
+        .collect();
+    script
         .lines()
         .filter_map(|l| l.split_once("cargo nextest run "))
+        .filter(|(head, _)| {
+            head.strip_prefix("step_")
+                .and_then(|h| h.split_once("()"))
+                .is_some_and(|(name, _)| listed.contains(&name))
+        })
         .map(|(_, args)| args.trim_end_matches([' ', ';', '}']).to_string())
         .collect()
 }
