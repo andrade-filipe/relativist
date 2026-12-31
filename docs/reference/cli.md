@@ -247,7 +247,7 @@ relativist compute --encoder horner --input '{...}' --encode-only -o encoded.bin
 | `--input <JSON>` | none | Encoder input as JSON; required with `--encoder`/`--codec`. |
 | `--workers <N>` | none (`>=1`) | Distributed reduction via grid; omit for local `reduce_all`. |
 | `-o, --output <PATH>` | none | Write the reduced net (or un-reduced net with `--encode-only`). |
-| `-m, --metrics <PATH>` | none | Write metrics JSON (legacy distributed path). |
+| `-m, --metrics <PATH>` | none | Write grid metrics; only with `--workers`. |
 | `--encode-only` | `false` | Stop after encode; write the un-reduced net. Requires `--output` and `--encoder`/`--codec`. |
 
 Notes: `compute exp` may not decode (cyclic DUP sharing yields a non-canonical

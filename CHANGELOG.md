@@ -29,6 +29,9 @@ Future work tracked in `docs/reference/next-steps.md`.
 
 ### Fixed
 
+- **CLI:** `compute --codec` / `--encoder` with `--workers N` now reduces on the
+  in-process grid and honours `--metrics`; it used to ignore both and reduce
+  with `reduce_all`.
 - **Observability:** the default log filter now targets `relativist_core`
   (the crate split had left it matching nothing), and coordinator, worker and
   partition lifecycle INFO events are shown by default again (#36).
