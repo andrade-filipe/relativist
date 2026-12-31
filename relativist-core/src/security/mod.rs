@@ -68,21 +68,36 @@ pub fn detect_tier(has_token: bool, has_tls: bool) -> SecurityTier {
 
 /// Write the generated token to a file (SPEC-10 R12).
 ///
-/// On Unix, sets file permissions to 0600 (owner read/write only).
+/// The file is born under a temporary name, on Unix with mode 0600 (owner
+/// read/write only), and then takes the place of `path`. So nobody else can read
+/// it at any moment, and a link that waits at `path` is replaced, not followed.
 /// On other platforms, uses default permissions.
 pub fn write_token_file(token: &AuthToken, path: &Path) -> Result<(), SecurityError> {
-    let encoded = token.to_base64();
-    std::fs::write(path, encoded.as_bytes()).map_err(|e| {
-        SecurityError::Config(format!("failed to write token file {:?}: {}", path, e))
-    })?;
+    use std::io::Write;
 
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}.tmp", std::process::id()));
+    let temporary = path.with_file_name(name);
+    let _ = std::fs::remove_file(&temporary); // left by a run that died
+
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        let perms = std::fs::Permissions::from_mode(0o600);
-        std::fs::set_permissions(path, perms).map_err(|e| {
-            SecurityError::Config(format!("failed to set permissions on {:?}: {}", path, e))
-        })?;
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    let written = options
+        .open(&temporary)
+        .and_then(|mut file| file.write_all(token.to_base64().as_bytes()))
+        .and_then(|()| std::fs::rename(&temporary, path));
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(SecurityError::Config(format!(
+            "failed to write token file {:?}: {}",
+            path, e
+        )));
     }
 
     tracing::info!(path = ?path, "wrote token file");
@@ -243,6 +258,31 @@ mod tests {
         assert!(token.verify(&restored));
 
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// A link at the path of the token must not send it into the file behind, and
+    /// whatever was there before must not lend it its permissions.
+    #[cfg(unix)]
+    #[test]
+    fn test_write_token_file_replaces_a_link_and_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let (path, target) = (dir.path().join("token"), dir.path().join("target"));
+        std::fs::write(&target, "before").unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+
+        let token = AuthToken::generate();
+        write_token_file(&token, &path).unwrap();
+
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "before");
+        let meta = std::fs::symlink_metadata(&path).unwrap();
+        assert!(meta.is_file());
+        assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+        let saved = std::fs::read_to_string(&path).unwrap();
+        assert!(token.verify(&AuthToken::from_base64(&saved).unwrap()));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2); // no temporary file stays
     }
 
     #[test]
