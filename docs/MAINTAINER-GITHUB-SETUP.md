@@ -108,16 +108,22 @@ here only call it. The older classic protection of `develop` must stay off: it a
 for one approval on every PR and for a check that no longer exists, and GitHub adds
 the two together.
 
-### 4.3a `main`: one approval
+### 4.3a `main`: one approval and the tests
 
 `main` receives only the release PR, and it keeps the classic protection of
-2026-06-26 without the required checks: a PR with **1 approval** of its most recent
-push, linear history, no force push, no deletion. "Enforce for admins" is off, so the
-maintainer can merge their own release PR.
+2026-06-26: a PR with **1 approval** of its most recent push, linear history, no force
+push, no deletion. "Enforce for admins" is off, so the maintainer can merge their own
+release PR. The one required check is **`line / check`**, which runs on every PR,
+whatever the target:
 
 ```bash
-gh api -X DELETE repos/andrade-filipe/relativist/branches/main/protection/required_status_checks
+gh api -X PATCH repos/andrade-filipe/relativist/branches/main/protection/required_status_checks --input - <<'JSON'
+{ "strict": false, "checks": [ { "context": "line / check", "app_id": 15368 } ] }
+JSON
 ```
+
+`line / guard` and `line / review` judge only what goes into the default branch. On a
+release PR they are red and they do not count.
 
 ### 4.3b Frozen archive + release tags
 
@@ -232,7 +238,7 @@ verified on 2026-06-26.
 
 - [ ] Default branch = `develop`, auto-merge on, head branches deleted after a merge
 - [ ] Ruleset `line` on `develop`, with nobody in the bypass list; the classic protection of `develop` off (§4.3)
-- [ ] `main`: 1 approval, without the two old required checks (§4.3a)
+- [ ] `main`: 1 approval and the check `line / check`, in place of the two old ones (§4.3a)
 - [ ] The variable `AGENTS_ON`, the environment `line`, and the login the reviewer uses
 - [x] **`v1-feature-complete` locked** (read-only frozen archive)
 - [x] **Release tags `v*` protected** — only the admin can create/trigger releases (§4.3b)
