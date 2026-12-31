@@ -13,6 +13,7 @@
 //! recovery path (reclaim state, remove worker from `W_active`). The default
 //! `elastic_departure = false` preserves v1 byte-identical behavior (TASK-0413).
 
+use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
 use super::transport::{Transport, TransportStream};
@@ -463,7 +464,19 @@ pub async fn accept_workers(
 
     let accept_future = async {
         while streams.len() < config.num_workers as usize {
-            let mut stream = transport.accept().await?;
+            let mut stream = match transport.accept().await {
+                Ok(stream) => stream,
+                Err(ProtocolError::ConnectionLost(e))
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::ConnectionAborted | ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    tracing::warn!("Dropped a connection that closed before accept: {}", e);
+                    continue;
+                }
+                Err(e) => return Err(e), // the listener itself failed
+            };
 
             // Read Register message from worker (SPEC-10 R14)
             let register = recv_frame(&mut stream, config.max_payload_size);
@@ -1870,6 +1883,70 @@ mod tests {
         send_register(&mut worker).await;
         assert_eq!(expect_register_ack(&mut worker).await, 0);
         assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
+    }
+
+    /// A worker that registers and leaves before its Ack takes no id.
+    #[tokio::test]
+    async fn test_accept_workers_gives_no_id_to_a_worker_that_left_before_its_ack() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = client.connect().await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+
+        let streams = accept_workers(&config, None, &mut server, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+    }
+
+    /// Fails its first `accept` with the given error, then behaves as the inner one.
+    struct FirstAcceptFails(Option<ErrorKind>, ChannelTransport);
+
+    #[async_trait::async_trait]
+    impl Transport for FirstAcceptFails {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            self.1.listen().await
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            match self.0.take() {
+                Some(kind) => Err(ProtocolError::ConnectionLost(kind.into())),
+                None => self.1.accept().await,
+            }
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            self.1.connect().await
+        }
+    }
+
+    /// A client that resets while it waits in the queue is skipped. An error of the
+    /// listener itself still ends the wait.
+    #[tokio::test]
+    async fn test_accept_workers_skips_only_a_reset_before_accept() {
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        for (kind, survives) in [
+            (ErrorKind::ConnectionAborted, true),
+            (ErrorKind::ConnectionReset, true),
+            (ErrorKind::PermissionDenied, false),
+        ] {
+            let (server, mut client) = ChannelTransport::pair(1, 65536);
+            let mut worker = client.connect().await.unwrap();
+            send_register(&mut worker).await;
+            let mut transport = FirstAcceptFails(Some(kind), server);
+            let result = accept_workers(&config, None, &mut transport, false).await;
+            assert_eq!(result.is_ok(), survives, "{kind:?}");
+        }
     }
 
     /// A connection that sends nothing holds the wait for `REGISTER_TIMEOUT`, not
