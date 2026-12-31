@@ -77,14 +77,14 @@ async fn metrics_handler(State(state): State<AppState>) -> impl IntoResponse {
 
 /// Spawn the HTTP server as a background tokio task (SPEC-11 R23).
 ///
-/// Returns a handle that can be used to await the server.
+/// Returns the bound address and a handle that can be used to await the server.
 /// The server shuts down when the `shutdown` signal resolves.
 pub async fn spawn_metrics_server(
     bind_addr: std::net::SocketAddr,
     registry: Arc<Registry>,
     is_ready: Arc<AtomicBool>,
     shutdown: tokio::sync::oneshot::Receiver<()>,
-) -> Result<tokio::task::JoinHandle<()>, std::io::Error> {
+) -> Result<(std::net::SocketAddr, tokio::task::JoinHandle<()>), std::io::Error> {
     let app = metrics_router(registry, is_ready);
     let listener = tokio::net::TcpListener::bind(bind_addr).await?;
     let actual_addr = listener.local_addr()?;
@@ -100,7 +100,7 @@ pub async fn spawn_metrics_server(
             .ok();
     });
 
-    Ok(handle)
+    Ok((actual_addr, handle))
 }
 
 #[cfg(test)]
@@ -188,9 +188,10 @@ mod tests {
         let is_ready = Arc::new(AtomicBool::new(true));
         let (tx, rx) = tokio::sync::oneshot::channel();
 
-        let handle = spawn_metrics_server("127.0.0.1:0".parse().unwrap(), registry, is_ready, rx)
-            .await
-            .unwrap();
+        let (_, handle) =
+            spawn_metrics_server("127.0.0.1:0".parse().unwrap(), registry, is_ready, rx)
+                .await
+                .unwrap();
 
         // Signal shutdown
         let _ = tx.send(());

@@ -25,9 +25,15 @@ use super::error::ProtocolError;
 use super::frame::{recv_frame, send_frame};
 use super::types::{Message, RegisterAckPayload, RegisterNackPayload};
 use crate::merge::{drain_stale_redexes, merge, GridConfig, GridMetrics, WorkerRoundStats};
+#[cfg(feature = "metrics")]
+use crate::observability::http::spawn_metrics_server;
 use crate::partition::{split, Partition, PartitionStrategy, WorkerId};
 use crate::reduction::{reduce_all, reduce_border_once};
 use crate::security::AuthToken;
+#[cfg(feature = "metrics")]
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(feature = "metrics")]
+use std::sync::Arc;
 
 // ---------------------------------------------------------------------------
 // SPEC-06 R25 / SPEC-20 §3.8 A1 — elastic departure branching helpers
@@ -729,6 +735,102 @@ pub async fn shutdown_workers(worker_streams: &mut [TransportStream]) {
         if let Err(e) = send_frame(stream, &Message::Shutdown).await {
             tracing::warn!("Failed to send Shutdown to worker {}: {}", i, e);
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// HTTP endpoints of the run (SPEC-11 R19-R24a)
+// ---------------------------------------------------------------------------
+
+/// How long the end of a run waits for open HTTP requests.
+#[cfg(feature = "metrics")]
+const METRICS_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The `/health`, `/ready` and `/metrics` server of one coordinator run.
+#[cfg(feature = "metrics")]
+pub struct MetricsEndpoint {
+    addr: std::net::SocketAddr,
+    is_ready: Arc<AtomicBool>,
+    stop: tokio::sync::oneshot::Sender<()>,
+    server: tokio::task::JoinHandle<()>,
+}
+
+#[cfg(feature = "metrics")]
+impl MetricsEndpoint {
+    /// Binds `addr` and starts to serve. `/ready` answers 503 until
+    /// [`Self::run_coordinator`] listens for workers.
+    pub async fn start(addr: std::net::SocketAddr) -> std::io::Result<Self> {
+        let is_ready = Arc::new(AtomicBool::new(false));
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        // No metric is registered: nothing in the grid loop updates one yet,
+        // and a counter that stays at zero would be a false reading.
+        let (addr, server) =
+            spawn_metrics_server(addr, Arc::default(), is_ready.clone(), stopped).await?;
+        Ok(Self {
+            addr,
+            is_ready,
+            stop,
+            server,
+        })
+    }
+
+    /// The address that was bound; it differs from the requested one for port 0.
+    pub fn local_addr(&self) -> std::net::SocketAddr {
+        self.addr
+    }
+
+    /// [`run_coordinator`], with the server up until the run ends.
+    pub async fn run_coordinator(
+        self,
+        net: crate::net::Net,
+        config: &NodeConfig,
+        grid_config: &GridConfig,
+        strategy: &dyn PartitionStrategy,
+        token: Option<&AuthToken>,
+        transport: &mut dyn Transport,
+    ) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
+        let mut transport = ReadyOnListen {
+            inner: transport,
+            is_ready: self.is_ready.clone(),
+        };
+        let result =
+            run_coordinator(net, config, grid_config, strategy, token, &mut transport).await;
+        if result.is_err() {
+            self.is_ready.store(false, Ordering::Relaxed);
+        }
+        let _ = self.stop.send(());
+        let mut server = self.server;
+        if tokio::time::timeout(METRICS_SHUTDOWN_TIMEOUT, &mut server)
+            .await
+            .is_err()
+        {
+            server.abort();
+        }
+        result
+    }
+}
+
+/// Marks the coordinator ready when it starts to listen, which is when it
+/// leaves `Init` for `WaitingForWorkers` (SPEC-11 R22a).
+#[cfg(feature = "metrics")]
+struct ReadyOnListen<'a> {
+    inner: &'a mut dyn Transport,
+    is_ready: Arc<AtomicBool>,
+}
+
+#[cfg(feature = "metrics")]
+#[async_trait::async_trait]
+impl Transport for ReadyOnListen<'_> {
+    async fn listen(&mut self) -> Result<(), ProtocolError> {
+        self.inner.listen().await?;
+        self.is_ready.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+    async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+        self.inner.accept().await
+    }
+    async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+        self.inner.connect().await
     }
 }
 
@@ -1854,6 +1956,70 @@ mod tests {
         async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
             Ok(self.0.take().expect("the worker connects once"))
         }
+    }
+
+    /// SPEC-11 R20-R24a: `--metrics-port` serves HTTP while the coordinator
+    /// runs, and the port closes with the run.
+    #[cfg(feature = "metrics")]
+    #[tokio::test]
+    async fn test_metrics_port_serves_while_the_coordinator_runs() {
+        use crate::protocol::worker::run_worker;
+
+        async fn get(addr: std::net::SocketAddr, path: &str) -> String {
+            use tokio::io::AsyncReadExt;
+            let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let request = format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).await.unwrap();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).await.unwrap();
+            response
+        }
+
+        let endpoint = MetricsEndpoint::start("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let addr = endpoint.local_addr();
+        // Before the coordinator listens, it is in `Init` (R22).
+        assert!(get(addr, "/ready").await.starts_with("HTTP/1.1 503"));
+
+        let (mut server, mut client) = ChannelTransport::pair(1, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            ..NodeConfig::default()
+        };
+        let worker_stream = client.connect().await.unwrap();
+        let grid_config = GridConfig {
+            num_workers: 1,
+            ..GridConfig::default()
+        };
+        let run = endpoint.run_coordinator(
+            crate::io::generators::erasure_propagation(3),
+            &config,
+            &grid_config,
+            &crate::partition::ContiguousIdStrategy,
+            None,
+            &mut server,
+        );
+        let scrape_then_work = async {
+            // No worker has registered yet, so the coordinator is still waiting.
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while !get(addr, "/ready").await.starts_with("HTTP/1.1 200") {
+                    tokio::task::yield_now().await;
+                }
+            })
+            .await
+            .expect("the coordinator never became ready");
+            for path in ["/metrics", "/health"] {
+                let response = get(addr, path).await;
+                assert!(response.starts_with("HTTP/1.1 200"), "{path}: {response}");
+            }
+
+            let mut transport = OneConnection(Some(worker_stream));
+            run_worker(&config, None, &mut transport).await.unwrap();
+        };
+        let (result, ()) = tokio::join!(run, scrape_then_work);
+        assert!(result.unwrap().1.converged);
+        assert!(tokio::net::TcpStream::connect(addr).await.is_err());
     }
 
     /// SPEC-05 R30a: the only redex of this net joins the first and the last

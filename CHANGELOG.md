@@ -27,6 +27,12 @@ releases predate the formal version policy.
 
 Future work tracked in `docs/reference/next-steps.md`.
 
+### Added
+
+- **Observability:** in a build with `--features metrics`, `coordinator
+  --metrics-port <PORT>` serves `/health`, `/ready` and `/metrics` during the
+  run. `/metrics` has no samples yet.
+
 ### Fixed
 
 - **CLI:** `compute --codec` / `--encoder` with `--workers N` now reduces on the

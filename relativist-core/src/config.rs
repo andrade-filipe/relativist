@@ -328,8 +328,12 @@ pub struct CoordinatorArgs {
     #[cfg(feature = "tls")]
     #[arg(long)]
     pub tls_key: Option<std::path::PathBuf>,
-    // --metrics-port (default 9090, feature-gated on `metrics`)
-    // will be added in Phase 8 (SPEC-11 R20).
+
+    /// Serve /health, /ready and /metrics over HTTP on this port, at the address
+    /// of --bind, while the run lasts (SPEC-11 R20). No port opens without it.
+    #[cfg(feature = "metrics")]
+    #[arg(long)]
+    pub metrics_port: Option<u16>,
 }
 
 #[cfg(feature = "tls")]
@@ -1671,6 +1675,8 @@ mod tests {
             compression_threshold: 1024,
             use_zero_copy: false,
             delta_mode: false,
+            #[cfg(feature = "metrics")]
+            metrics_port: None,
             #[cfg(feature = "tls")]
             tls_cert: None,
             #[cfg(feature = "tls")]
