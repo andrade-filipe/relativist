@@ -34,6 +34,7 @@ relevance without opening the file.
 | Know what's next | [reference/next-steps](reference/next-steps.md) |
 | Read the article | [article_read_only/](article_read_only/README.md) (PT-BR original + EN translation) |
 | Reproduce the paper | [../reproduce_article/README.md](../reproduce_article/README.md) |
+| Find a past decision, a measured number or a pitfall | the notes in [../.memoria/](../.memoria/index.md): `.memoria/kb -d .memoria find <words>` |
 | Contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) · [../CODING_STANDARDS.md](../CODING_STANDARDS.md) |
 
 ## Catalog

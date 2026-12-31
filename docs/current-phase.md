@@ -32,7 +32,7 @@ the place of #93 and #102.
 ## What waits for the maintainer
 
 - Every pull request from `develop` to `main`, and when to cut the next release.
-- #62: the first four items of the [checklist](MAINTAINER-GITHUB-SETUP.md#quick-checklist). CodeRabbit is no longer needed.
+- #62: the first four items of the [checklist](MAINTAINER-GITHUB-SETUP.md#quick-checklist). CodeRabbit is on trial: it comments and blocks nothing.
 - #52: which backlog items become issues.
 - [ADR 0002](adr/0002-release-model.md): accept the release model.
 - The knowledge-base pilot (#45): say whether the format is good enough to migrate the other specs.

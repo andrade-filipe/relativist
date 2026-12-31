@@ -160,7 +160,7 @@ See [`docs/TESTING.md`](TESTING.md) for the test tiers.
 | `author.yml` | the label `agent-ready` on an issue | no — an agent writes the PR |
 | `approved.yml` | an approval | no — runs the guard again |
 | `tasks.yml` | schedule, label, after a merge | no — the automations in `automations/` |
-| `stale.yml` | daily | no — closes what waited 14 days for the owner |
+| `stale.yml` | daily | no — labels what waited 14 days for the maintainer; it closes nothing |
 | `branch-policy.yml` | PR | no — naming |
 | `mutants.yml`, `coverage.yml` | PR | no — they inform the reviewer |
 | `release.yml` | tag `v*` | no — builds binaries/.deb + Release |
