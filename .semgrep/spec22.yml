@@ -1,0 +1,28 @@
+rules:
+  # SPEC-22 R23: SparseNet MUST NOT be imported or referenced in src/reduction/.
+  # The reduction engine relies on O(1) indexed Vec access; a HashMap-backed net
+  # has a 5-10x constant-factor overhead. Same scope and match as the grep lint
+  # this rule replaced: any mention of the identifier, comments included
+  # (QA-D009-011: catches wildcard imports, aliases and path expressions).
+  - id: spec22-r23-no-sparsenet-in-reduction
+    languages: [regex]
+    severity: ERROR
+    message: SparseNet must not be referenced in relativist-core/src/reduction/ (SPEC-22 R23).
+    paths:
+      include:
+        - relativist-core/src/reduction/
+    pattern-regex: SparseNet
+
+  # SPEC-22 R31: the SPEC-22 implementation files contain no unsafe code. Same
+  # scope and forms as the grep lint this rule replaced.
+  - id: spec22-r31-no-unsafe-in-spec22-modules
+    languages: [regex]
+    severity: ERROR
+    message: unsafe code found in a SPEC-22 implementation module (SPEC-22 R31).
+    paths:
+      include:
+        - relativist-core/src/net/
+        - relativist-core/src/partition/
+        - relativist-core/src/merge/
+        - relativist-core/src/reduction/
+    pattern-regex: \bunsafe[ \t]*\{|\bunsafe[ \t]+(fn|impl|trait|extern)\b

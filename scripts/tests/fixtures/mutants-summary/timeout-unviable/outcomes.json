@@ -1,0 +1,161 @@
+{
+  "cargo_mutants_version": "27.1.0",
+  "start_time": null,
+  "end_time": null,
+  "total_mutants": 4,
+  "caught": 7,
+  "missed": 2,
+  "timeout": 0,
+  "unviable": 0,
+  "success": 0,
+  "outcomes": [
+    {
+      "scenario": "Baseline",
+      "summary": "Success"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "src/lib.rs:1:34: replace is_even -> bool with true",
+          "package": "tiny",
+          "file": "src/lib.rs",
+          "function": {
+            "function_name": "is_even",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 1,
+                "column": 1
+              },
+              "end": {
+                "line": 1,
+                "column": 46
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "column": 34
+            },
+            "end": {
+              "line": 1,
+              "column": 44
+            }
+          },
+          "replacement": "true",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Timeout"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "src/lib.rs:1:34: replace is_even -> bool with false",
+          "package": "tiny",
+          "file": "src/lib.rs",
+          "function": {
+            "function_name": "is_even",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 1,
+                "column": 1
+              },
+              "end": {
+                "line": 1,
+                "column": 46
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "column": 34
+            },
+            "end": {
+              "line": 1,
+              "column": 44
+            }
+          },
+          "replacement": "false",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "src/lib.rs:1:36: replace `%` with / in is_even",
+          "package": "tiny",
+          "file": "src/lib.rs",
+          "function": {
+            "function_name": "is_even",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 1,
+                "column": 1
+              },
+              "end": {
+                "line": 1,
+                "column": 46
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "column": 40
+            },
+            "end": {
+              "line": 1,
+              "column": 42
+            }
+          },
+          "replacement": "!=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant"
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "src/lib.rs:1:36: replace % with / in is_even",
+          "package": "tiny",
+          "file": "src/lib.rs",
+          "function": {
+            "function_name": "is_even",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 1,
+                "column": 1
+              },
+              "end": {
+                "line": 1,
+                "column": 46
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 1,
+              "column": 36
+            },
+            "end": {
+              "line": 1,
+              "column": 37
+            }
+          },
+          "replacement": "/",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant"
+    }
+  ]
+}

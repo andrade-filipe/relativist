@@ -1,0 +1,5 @@
+spec,item,summary,fate,target,reason
+SPEC-01,T1,every port is connected once,node,concept/alpha,
+SPEC-02,R1,beta shape is tested,test,src/lib.rs::test_beta_again,
+SPEC-02,R2,restates the type,dropped,src/lib.rs,The type says it exactly.
+SPEC-03,R2,delta folded in,merged,contract/delta,Folded into the delta contract.

@@ -55,19 +55,33 @@ pub fn run_local_command(args: LocalArgs) -> Result<(), RelativistError> {
     }
 
     let net = load_net_from_file(&args.input)?;
-    let (mut reduced_net, metrics) =
-        crate::merge::run_grid_entry(net, &grid_config, &*strategy, None);
+    let (reduced_net, metrics) = crate::merge::run_grid_entry(net, &grid_config, &*strategy, None);
 
-    crate::encoding::discover_root(&mut reduced_net);
-    print_summary(&reduced_net, &metrics);
+    save_and_print(
+        reduced_net,
+        &metrics,
+        args.output.as_deref(),
+        args.metrics.as_deref(),
+    )
+}
 
-    if let Some(ref path) = args.output {
-        save_net_to_file(&reduced_net, path)?;
-    }
-    if let Some(ref path) = args.metrics {
-        write_metrics(&metrics, path)?;
-    }
-
+/// Saves the result of a distributed reduction and prints its summary.
+///
+/// The net is saved first: `discover_root` disconnects a free port of it, which
+/// is right for decoding a number and wrong for the file.
+fn save_and_print(
+    mut net: crate::net::Net,
+    metrics: &crate::merge::GridMetrics,
+    output: Option<&std::path::Path>,
+    metrics_output: Option<&std::path::Path>,
+) -> Result<(), RelativistError> {
+    let saved = output.map_or(Ok(()), |path| save_net_to_file(&net, path));
+    let metrics_saved = metrics_output.map_or(Ok(()), |path| write_metrics(metrics, path));
+    // A long run must show its result even when a file could not be written.
+    crate::encoding::discover_root(&mut net);
+    print_summary(&net, metrics);
+    saved?;
+    metrics_saved?;
     Ok(())
 }
 
@@ -199,7 +213,7 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
     // MUST NOT auto-switch (R34).
     log_loopback_advisory(node_config.bind, &node_config.transport);
 
-    let (mut reduced_net, metrics) = rt
+    let (reduced_net, metrics) = rt
         .block_on(run_coordinator(
             net,
             &node_config,
@@ -211,17 +225,12 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
         .map_err(crate::error::CoordinatorError::from)
         .map_err(RelativistError::from)?;
 
-    crate::encoding::discover_root(&mut reduced_net);
-    print_summary(&reduced_net, &metrics);
-
-    if let Some(ref path) = args.output {
-        save_net_to_file(&reduced_net, path)?;
-    }
-    if let Some(ref path) = args.metrics {
-        write_metrics(&metrics, path)?;
-    }
-
-    Ok(())
+    save_and_print(
+        reduced_net,
+        &metrics,
+        args.output.as_deref(),
+        args.metrics.as_deref(),
+    )
 }
 
 /// Execute worker mode: connect to coordinator, reduce partitions (SPEC-07 R16, SPEC-16).
@@ -1432,6 +1441,90 @@ mod tests {
             metrics: None,
             encode_only: false,
         }
+    }
+
+    /// The numbers of the free ports that are wired to an agent.
+    fn wired_free_ports(path: &std::path::Path) -> std::collections::BTreeSet<u32> {
+        use crate::net::{total_ports, PortRef};
+        let net = load_net_from_file(path).unwrap();
+        net.live_agents()
+            .flat_map(|agent| {
+                (0..total_ports(agent.symbol)).map(|p| PortRef::AgentPort(agent.id, p))
+            })
+            .filter_map(|port| match net.get_target(port) {
+                PortRef::FreePort(id) if id != u32::MAX => Some(id),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Runs `local -w 2` on the net and returns the paths of its input and output.
+    fn run_local(
+        net: &crate::net::Net,
+        dir: &std::path::Path,
+    ) -> (std::path::PathBuf, std::path::PathBuf) {
+        use crate::config::{Cli, Command};
+        use clap::Parser;
+
+        let input = dir.join("input.bin");
+        let output = dir.join("output.bin");
+        save_net_to_file(net, &input).unwrap();
+
+        let cli = Cli::try_parse_from([
+            "relativist".as_ref(),
+            "local".as_ref(),
+            "-w".as_ref(),
+            "2".as_ref(),
+            "-i".as_ref(),
+            input.as_os_str(),
+            "-o".as_ref(),
+            output.as_os_str(),
+        ])
+        .unwrap();
+        let Command::Local(args) = cli.command else {
+            panic!("expected Local");
+        };
+        run_local_command(args).unwrap();
+        (input, output)
+    }
+
+    /// `local -o` writes the net that the reduction produced, with every wire.
+    #[test]
+    fn local_output_keeps_every_free_port() {
+        let dir = tempfile::tempdir().unwrap();
+        let net = crate::io::generators::con_dup_expansion(3);
+        let (input, output) = run_local(&net, dir.path());
+
+        assert_eq!(wired_free_ports(&input), (0..12).collect());
+        assert_eq!(wired_free_ports(&output), (0..12).collect());
+    }
+
+    /// The saved net has no root; `decode` finds it after loading the file.
+    #[test]
+    fn local_output_of_an_addition_can_be_decoded() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, output) = run_local(&crate::encoding::build_add(2, 3), dir.path());
+
+        let mut net = load_net_from_file(&output).unwrap();
+        assert!(net.root.is_none());
+        assert!(crate::encoding::discover_root(&mut net));
+        assert_eq!(crate::encoding::decode_nat(&net), Some(5));
+    }
+
+    /// One file that cannot be written does not keep the other from being saved.
+    #[test]
+    fn a_failed_save_is_reported_after_the_metrics_are_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let metrics = dir.path().join("metrics.json");
+        let result = save_and_print(
+            crate::io::generators::con_dup_expansion(1),
+            &crate::merge::GridMetrics::default(),
+            Some(&dir.path().join("missing").join("output.bin")),
+            Some(&metrics),
+        );
+
+        assert!(result.is_err());
+        assert!(metrics.exists());
     }
 
     // SPEC-27 R21: legacy mode with no positional args → Config error.

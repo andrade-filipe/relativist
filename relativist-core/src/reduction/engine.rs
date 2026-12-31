@@ -895,6 +895,128 @@ mod tests {
         assert_ne!(reduce_step(&mut net), StepResult::NormalForm);
     }
 
+    // Issue #75: pin every per-category counter of reduce_n on a mixed net.
+    //
+    // Net (all aux ports go to distinct free ports, so no cascades beyond the
+    // erasure chain):
+    //   - erasure chain: ERA -> CON0.p0, CON0.p1 -> CON1.p0, CON1.p1 -> CON2.p0
+    //     (3 CON-ERA steps; each leaves its new ERAs on free ports)
+    //   - 1 DUP-ERA                      (1 more Eras)
+    //   - 2 CON-CON                      (2 Anni)
+    //   - 1 CON-DUP                      (1 Comm)
+    //   - 2 ERA-ERA                      (2 Void)
+    // Expected: eras 3+1 = 4, anni 2, comm 1, void 2, total 9.
+    // Distinct non-zero values per category so `*=` (eras stays 0) and `-=`
+    // (underflow) mutants on any single counter cannot go unnoticed.
+    #[test]
+    fn test_reduce_n_per_category_counts_mixed_net() {
+        let mut net = Net::new();
+        let mut free_id = 0u32;
+        let mut free = || {
+            let p = PortRef::FreePort(free_id);
+            free_id += 1;
+            p
+        };
+
+        // Erasure chain of 3 CONs, headed by an ERA.
+        let cons: Vec<_> = (0..3).map(|_| net.create_agent(Symbol::Con)).collect();
+        net.connect(
+            PortRef::AgentPort(cons[0], 1),
+            PortRef::AgentPort(cons[1], 0),
+        );
+        net.connect(
+            PortRef::AgentPort(cons[1], 1),
+            PortRef::AgentPort(cons[2], 0),
+        );
+        net.connect(PortRef::AgentPort(cons[2], 1), free());
+        for &c in &cons {
+            net.connect(PortRef::AgentPort(c, 2), free());
+        }
+        let era = net.create_agent(Symbol::Era);
+        net.connect(PortRef::AgentPort(era, 0), PortRef::AgentPort(cons[0], 0));
+
+        // DUP-ERA.
+        let d = net.create_agent(Symbol::Dup);
+        let e = net.create_agent(Symbol::Era);
+        net.connect(PortRef::AgentPort(d, 0), PortRef::AgentPort(e, 0));
+        net.connect(PortRef::AgentPort(d, 1), free());
+        net.connect(PortRef::AgentPort(d, 2), free());
+
+        // 2 CON-CON and 1 CON-DUP.
+        for (s1, s2) in [
+            (Symbol::Con, Symbol::Con),
+            (Symbol::Con, Symbol::Con),
+            (Symbol::Con, Symbol::Dup),
+        ] {
+            let a = net.create_agent(s1);
+            let b = net.create_agent(s2);
+            net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+            for port in [1u8, 2] {
+                net.connect(PortRef::AgentPort(a, port), free());
+                net.connect(PortRef::AgentPort(b, port), free());
+            }
+        }
+
+        // 2 ERA-ERA.
+        for _ in 0..2 {
+            let a = net.create_agent(Symbol::Era);
+            let b = net.create_agent(Symbol::Era);
+            net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+        }
+
+        let stats = reduce_n(&mut net, 100);
+
+        assert_eq!(stats.eras_count, 4, "eras_count");
+        assert_eq!(stats.anni_count, 2, "anni_count");
+        assert_eq!(stats.comm_count, 1, "comm_count");
+        assert_eq!(stats.void_count, 2, "void_count");
+        assert_eq!(stats.total_interactions, 9, "total_interactions");
+        assert_eq!(
+            stats.interactions_by_rule,
+            [
+                2, // CON-CON
+                1, // CON-DUP
+                3, // CON-ERA
+                0, // DUP-DUP
+                1, // DUP-ERA
+                2, // ERA-ERA
+            ]
+        );
+        assert_eq!(reduce_step(&mut net), StepResult::NormalForm);
+    }
+
+    // Issue #75: a budget cut inside the erasure chain counts exactly the
+    // ERAS interactions performed so far (and nothing else).
+    #[test]
+    fn test_reduce_n_eras_count_respects_budget_in_chain() {
+        let mut net = Net::new();
+        let cons: Vec<_> = (0..4).map(|_| net.create_agent(Symbol::Con)).collect();
+        for i in 0..3 {
+            net.connect(
+                PortRef::AgentPort(cons[i], 1),
+                PortRef::AgentPort(cons[i + 1], 0),
+            );
+        }
+        net.connect(PortRef::AgentPort(cons[3], 1), PortRef::FreePort(0));
+        for (i, &c) in cons.iter().enumerate() {
+            net.connect(PortRef::AgentPort(c, 2), PortRef::FreePort(1 + i as u32));
+        }
+        let era = net.create_agent(Symbol::Era);
+        net.connect(PortRef::AgentPort(era, 0), PortRef::AgentPort(cons[0], 0));
+
+        let stats = reduce_n(&mut net, 3);
+
+        assert_eq!(stats.eras_count, 3);
+        assert_eq!(stats.total_interactions, 3);
+        assert_eq!(stats.anni_count + stats.comm_count + stats.void_count, 0);
+        assert_eq!(stats.interactions_by_rule[SpecificRule::ConEra as usize], 3);
+
+        // The last CON is still pending: one more ERAS step, then normal form.
+        let rest = reduce_n(&mut net, 100);
+        assert_eq!(rest.eras_count, 1);
+        assert_eq!(rest.total_interactions, 1);
+    }
+
     // E1: Budget=usize::MAX on small net terminates
     #[test]
     fn test_reduce_n_max_budget() {

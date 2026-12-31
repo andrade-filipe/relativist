@@ -77,3 +77,9 @@ __pycache__/
 
 # Claude Code local settings (not shared)
 .claude/settings.local.json
+
+# Documentation site: dependencies, build output and the pages generated from docs/kb/
+site/node_modules/
+site/dist/
+site/.astro/
+site/src/content/docs/

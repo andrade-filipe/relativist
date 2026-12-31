@@ -63,7 +63,9 @@ impl MemoryProbe {
     pub fn current_bytes(&self) -> Result<u64, BenchError> {
         #[cfg(target_os = "linux")]
         {
-            read_status_field("VmRSS:")
+            let rss = read_status_field("VmRSS:")?;
+            raise_to(&HIGHEST_READ, rss);
+            Ok(rss)
         }
         #[cfg(target_os = "windows")]
         {
@@ -83,11 +85,12 @@ impl MemoryProbe {
     }
 
     /// Peak RSS in bytes since process start (`VmHWM` on Linux;
-    /// `PeakWorkingSetSize` on Windows). Monotonic non-decreasing.
+    /// `PeakWorkingSetSize` on Windows). Monotonic non-decreasing, and never
+    /// below a value that `current_bytes` returned before in this process.
     pub fn peak_bytes(&self) -> Result<u64, BenchError> {
         #[cfg(target_os = "linux")]
         {
-            read_status_field("VmHWM:")
+            Ok(raise_to(&HIGHEST_READ, read_status_field("VmHWM:")?))
         }
         #[cfg(target_os = "windows")]
         {
@@ -126,6 +129,22 @@ impl MemoryProbe {
 // ---------------------------------------------------------------------------
 // Linux backend
 // ---------------------------------------------------------------------------
+
+/// The highest value that the probe has read in this process.
+///
+/// The kernel keeps approximate counters per CPU, and raises `VmHWM` only when
+/// it reads them. A page count seen in one read of `/proc/self/status` can be
+/// missing from the peak of a later read (issue #47).
+#[cfg(target_os = "linux")]
+static HIGHEST_READ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Raise `highest` to `value` if it is lower, and return the result.
+#[cfg(target_os = "linux")]
+fn raise_to(highest: &std::sync::atomic::AtomicU64, value: u64) -> u64 {
+    highest
+        .fetch_max(value, std::sync::atomic::Ordering::Relaxed)
+        .max(value)
+}
 
 /// Read a numeric field from `/proc/self/status`. The field is the first
 /// whitespace-separated number after the label; the value is reported in kB
@@ -209,6 +228,8 @@ fn read_windows_pmc() -> Result<(u64, u64), BenchError> {
     };
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
 
+    // SAFETY: `PROCESS_MEMORY_COUNTERS` is a C struct of integers only, and
+    // zero is a valid value for every one of them.
     let mut pmc: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
     pmc.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
 
@@ -276,6 +297,27 @@ mod tests {
         );
         assert!(current > 0, "current_bytes must be > 0 in a live process");
         assert!(peak > 0, "peak_bytes must be > 0 in a live process");
+    }
+
+    /// Issue #47: a lower reading after a higher one does not lower the peak.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_lower_reading_keeps_the_highest() {
+        let highest = std::sync::atomic::AtomicU64::new(0);
+        assert_eq!(raise_to(&highest, 126_603_264), 126_603_264);
+        assert_eq!(raise_to(&highest, 126_320_640), 126_603_264);
+        assert_eq!(raise_to(&highest, 126_603_265), 126_603_265);
+    }
+
+    /// Issue #47: `peak_bytes` uses what `current_bytes` read before it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn peak_remembers_what_current_bytes_returned() {
+        let probe = MemoryProbe::new().expect("probe construction must succeed");
+        let current = probe.current_bytes().expect("current_bytes");
+        assert!(HIGHEST_READ.load(std::sync::atomic::Ordering::Relaxed) >= current);
+        let peak = probe.peak_bytes().expect("peak_bytes");
+        assert!(probe.peak_bytes().expect("second peak_bytes") >= peak);
     }
 
     /// UT-0700-03 — Allocating ~100 MiB raises `current_bytes` by ≥ 50 MiB.

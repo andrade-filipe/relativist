@@ -13,11 +13,15 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY relativist-core/Cargo.toml relativist-core/Cargo.toml
 COPY relativist-cli/Cargo.toml relativist-cli/Cargo.toml
+# xtask is a workspace member (repository tooling, not shipped): cargo needs its
+# manifest and a stub target to load the workspace, but it is never built here.
+COPY xtask/Cargo.toml xtask/Cargo.toml
 
-RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src && \
+RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src xtask/src && \
     echo "" > relativist-core/src/lib.rs && \
     echo "fn main() {}" > relativist-core/benches/benchmarks.rs && \
     echo "fn main() {}" > relativist-cli/src/main.rs && \
+    echo "fn main() {}" > xtask/src/main.rs && \
     cargo build --release -p relativist-cli --locked && \
     rm -rf relativist-core/src relativist-core/benches relativist-cli/src \
            target/release/relativist \
@@ -31,14 +35,16 @@ RUN mkdir -p relativist-core/src relativist-core/benches relativist-cli/src && \
 # - changing relativist-cli/ only invalidates this second layer; the
 #   relativist-core/ dep-cache layer (from the stub build) stays CACHED.
 #
-# IMPORTANT: the stub-binary, fingerprints and `deps/relativist*` are wiped at
-# the end of the cache layer above. Without that, BuildKit COPY preserves
-# (deterministic) mtimes that can be older than the stub fingerprint, so cargo
-# silently keeps the stub binary instead of rebuilding from real source.
+# The wipe above is not enough on its own: COPY keeps source mtimes that can be older than the
+# stub build, and then cargo may take the stub for the real program.
 COPY relativist-core/ relativist-core/
 COPY relativist-cli/ relativist-cli/
 
-RUN cargo build --release -p relativist-cli --locked
+# `touch` makes the sources newer than the stub build, so cargo compiles them. The last
+# line fails the build if the stub is still there: it prints nothing.
+RUN touch relativist-core/src/lib.rs relativist-cli/src/main.rs && \
+    cargo build --release -p relativist-cli --locked && \
+    target/release/relativist --version | grep '^relativist '
 
 # Stage 2: Runtime — must match the builder's Debian base (GLIBC alignment).
 # Builder is pinned to `rust:slim-bookworm`, so this stays bookworm-slim.

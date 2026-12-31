@@ -185,23 +185,31 @@ Four workflows (see [`docs/TESTING.md`](TESTING.md) for the test tiers):
 
 | Workflow | Trigger | Required gate? |
 |---|---|---|
-| `ci.yml` | push/PR to `main`,`develop` | ✅ **yes** — fmt + clippy + `cargo test --lib` + build (~3 min) |
+| `ci.yml` | push/PR to `main`,`develop` | ✅ **yes** — fmt + clippy + nextest `--lib` + doctests + semgrep + build (~3 min); calls the shared `rust-ci.yml`, the required check `Check, Lint, Test, Build` is its aggregator job |
 | `branch-policy.yml` | PR | ✅ **yes** — GitFlow gate |
 | `release.yml` | tag `v*` | n/a — builds binaries/.deb + Release |
 | `docker.yml` | tag `v*` | n/a — publishes GHCR image |
 | `extended-tests.yml` | weekly + manual | ❌ **no — do NOT mark required** (slow optional integration suite) |
 
 - Open a throwaway PR into `develop` → confirm `ci` and `branch-policy` run green.
-- Add **only** `branch-policy` + `ci` as **required** checks in the §4.3 rulesets.
+- Add **only** `branch-policy` + `ci` as **required** checks in the §4.3 rulesets,
+  plus the `Dependencies (cargo-deny)` job of `ci.yml` (it replaced the old
+  `cargo audit` job; rename the required check in branch protection after its
+  first run, because the old name never reports again).
   Do NOT require `extended-tests` (it's the optional tier and runs weekly/manual).
-- Consider adding **`cargo audit`** (RustSec) and **Dependabot** — see §6.
+- Dependabot and the dependency policy (`cargo-deny`) — see §6.
 
 ## 6. Supply-chain / dependency security
 
 - **Dependabot:** Settings → **Code security and analysis** → enable *Dependabot
   alerts* + *security updates*. Optionally add `.github/dependabot.yml` for `cargo`.
   (Dependabot's `dependabot/*` branches are whitelisted by `branch-policy`.)
-- **`cargo audit` in CI:** a job running `cargo install cargo-audit && cargo audit`.
+- **`cargo-deny` in CI:** `deny.toml` holds the policy. The `Dependencies (cargo-deny)`
+  job in `ci.yml` checks licenses, bans and sources on every PR and is a required
+  check (after the first run, update branch protection to the new check name).
+  RustSec advisories are checked by the weekly `deny-advisories.yml` workflow
+  (also manual; `simulate_failure` is a dry run), which opens or updates a
+  tracking issue instead of blocking unrelated PRs.
 - **Secret scanning + push protection:** enable both (free for public repos).
 
 ## 7. Private vulnerability reporting
@@ -211,7 +219,11 @@ Four workflows (see [`docs/TESTING.md`](TESTING.md) for the test tiers):
 
 ## 8. Issues, templates, Discussions
 
-- **Issues** on by default; bug/feature templates exist in `.github/ISSUE_TEMPLATE/`.
+- **Issues** on by default. Issue forms (task, bug, spike) and the one-page `SPEC_TEMPLATE.md` come from
+  the shared [`andrade-filipe/.github`](https://github.com/andrade-filipe/.github) repo as community
+  defaults: this repo has no `.github/ISSUE_TEMPLATE/` of its own, so GitHub uses those. The retired
+  Markdown templates are in `docs/_archive/github-templates/`. GitHub reads issue forms from the
+  default branch (`main`), so a change shows up after it reaches `main`.
 - The **PR template** (`.github/PULL_REQUEST_TEMPLATE.md`) states the GitFlow-lite
   target-branch rule and the RPI/gates checklist.
 - Consider enabling **Discussions** for Q&A.
