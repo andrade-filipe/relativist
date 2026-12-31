@@ -76,6 +76,7 @@ What this project decided, measured and got wrong, one idea per note. The code w
 - [fact/church-numerals-stress-full-ic-stack](fact/church-numerals-stress-full-ic-stack.md)
 - [fact/exp-result-not-decodable-l5](fact/exp-result-not-decodable-l5.md)
 - [fact/horner-demos-do-not-witness-g1](fact/horner-demos-do-not-witness-g1.md)
+- [fact/horner-demos-run-on-the-grid](fact/horner-demos-run-on-the-grid.md)
 - [fact/horner-reduction-cost-constant-in-x](fact/horner-reduction-cost-constant-in-x.md)
 - [rule/cap-church-numeral-input-size](rule/cap-church-numeral-input-size.md)
 
