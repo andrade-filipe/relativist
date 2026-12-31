@@ -77,8 +77,12 @@ Both `inspect` calls must show identical agent counts and `Normal Form: yes`. Th
 **Docker:**
 
 ```bash
-docker compose up --scale worker=4
+mkdir -p data && cp test.bin data/input.bin      # the net from step 2
+NUM_WORKERS=4 docker compose up coordinator worker
+./target/release/relativist inspect -i data/output.bin
 ```
+
+Set `NUM_WORKERS`, not `--scale`: the coordinator must know how many workers to wait for. More in [docs/operations/docker.md](docs/operations/docker.md).
 
 ## What's new in v2
 

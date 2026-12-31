@@ -45,6 +45,20 @@ jobs:
           docker run --rm --entrypoint ls relativist:test -l /usr/local/bin/relativist
           docker run --rm relativist:test --version | tee version.txt
           grep -q '^relativist ' version.txt
+      # The commands are read from README.md, so the example there cannot go stale.
+      - name: Run the Docker example of the README
+        run: |
+          mkdir -p target/release
+          docker cp "$(docker create relativist:test):/usr/local/bin/relativist" target/release/relativist
+          ./target/release/relativist generate ep-annihilation -n 20 -o test.bin
+          awk '/^\*\*Docker:\*\*/ {here=1} here && /^```$/ {exit} code {print} here && /^```bash$/ {code=1}' README.md > example.sh
+          cat example.sh
+          grep -q 'docker compose up' example.sh
+          timeout 600 bash -e example.sh
+          docker compose ps -a --format '{{.Service}} exit={{.ExitCode}}' | sort | uniq -c | tee containers.txt
+          grep -q ' 1 coordinator exit=0$' containers.txt
+          grep -q ' 4 worker exit=0$' containers.txt
+          test -s data/output.bin
 
   full-suite:
     name: Full integration suite
