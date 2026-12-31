@@ -68,6 +68,4 @@ The binary exposes 13 subcommands (full flags in [reference/cli](../reference/cl
 ## How to keep this in sync
 
 When you add or move a module, spec, or subcommand, update this table and the catalog
-([docs/README.md](../README.md)). The [`doc-curator`](../../.claude/skills/doc-curator/SKILL.md)
-skill describes the standard; the [`doc-catalog`](../../.claude/agents/doc-catalog.md) agent
-validates it.
+([docs/README.md](../README.md)).

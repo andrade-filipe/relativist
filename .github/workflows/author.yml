@@ -1,0 +1,23 @@
+name: author
+run-name: "author #${{ inputs.issue || github.event.issue.number }}"
+on:
+  issues:
+    types: [labeled]
+  issue_comment: # zizmor: ignore[dangerous-triggers] only the owner passes the condition below, and nothing of the issue runs
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue: { type: number, required: true, description: "Issue labelled agent-ready" }
+permissions: {}
+jobs:
+  line:
+    # A comment wakes the author only when it is the owner's, on an open issue that is already the author's.
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent-ready' || (github.event_name == 'issue_comment' && github.event.comment.user.login == github.repository_owner && !github.event.issue.pull_request && github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'agent-ready'))
+    concurrency: { group: author, queue: max } # one at a time; without `queue`, GitHub cancels who waits
+    uses: andrade-filipe/.github/.github/workflows/line-author.yml@main
+    permissions: { contents: write, pull-requests: write, issues: write, actions: read, id-token: write }
+    with:
+      issue: "${{ inputs.issue || github.event.issue.number }}"
+      starters: '["andrade-filipe-bot"]' # who may ask, besides the owner
+      hosts: '["index.crates.io","static.crates.io"]' # what the author reaches besides Claude: the Rust packages
+    secrets: inherit # the only way a called workflow sees the secrets of its environment

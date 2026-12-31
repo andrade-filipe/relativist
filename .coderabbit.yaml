@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 #
 # CodeRabbit: the AI review on every pull request (design slice Q9). It comments, it never blocks: the required
-# checks are in ci.yml and branch-policy.yml, and the merge is the maintainer's.
+# checks are the three of the line (.github/workflows/pr.yml), and GitHub merges when they pass.
 # It has no effect until the CodeRabbit GitHub App is installed on this repository (issue #62).
 language: en-US
 early_access: false

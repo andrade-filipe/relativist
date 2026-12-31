@@ -1,0 +1,15 @@
+# What ./check.sh needs. The `check`, `author` and `after` jobs of the line run this before it.
+# In the job of the author this shares the machine with the login of Claude: no step here may run a program when the job ends.
+name: setup
+description: Tools for ./check.sh
+runs:
+  using: composite
+  steps:
+    - run: rustup toolchain install && rustup component add clippy rustfmt # the version is in rust-toolchain.toml
+      shell: bash
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with: { shared-key: line, save-if: "${{ github.workflow == 'after' }}" } # saving runs cargo at the end, in the folder that the model wrote; the check after a merge saves for all
+    - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+      with: { tool: "cargo-nextest@0.9,cargo-deny" }
+    - run: pipx install --quiet "semgrep==$(sed -n 's/^SEMGREP_VERSION=\([0-9.]*\).*/\1/p' check.sh)" # one place for the version
+      shell: bash

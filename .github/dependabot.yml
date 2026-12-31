@@ -1,10 +1,13 @@
 version: 2
+# A new version waits seven days before it comes in (`cooldown`): most poisoned
+# releases are found and withdrawn before that. A security fix does not wait.
 updates:
   # Rust dependencies (Cargo.lock / Cargo.toml across the workspace).
   - package-ecosystem: cargo
     directory: "/"
     schedule:
       interval: weekly
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
     # Conventional-Commit prefix so PR titles pass the branch-policy check
     # (e.g. "build(deps): bump serde from ..."). Dependabot branches are
@@ -24,6 +27,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    cooldown: { default-days: 7 }
     commit-message:
       prefix: ci
     target-branch: develop
@@ -37,6 +41,7 @@ updates:
     directory: "/site"
     schedule:
       interval: weekly
+    cooldown: { default-days: 7 }
     commit-message:
       prefix: build
       prefix-development: build

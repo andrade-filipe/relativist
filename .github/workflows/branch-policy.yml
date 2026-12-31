@@ -5,10 +5,9 @@ name: branch-policy
 #   - only `develop`, `release/*`, or `hotfix/*` may target `main`
 #   - branch names and PR titles follow the project conventions
 #
-# This workflow must exist on the BASE branch of a PR to run for it, so it is
-# kept on both `main` and `develop`. Make the `branch-policy` check REQUIRED in
-# the branch protection rules for `main` and `develop` (see
-# docs/MAINTAINER-GITHUB-SETUP.md) — that is what actually blocks a bad merge.
+# It informs and does not block. What GitHub requires in `develop` is the three
+# checks of the line (`line / check`, `line / guard`, `line / review`), and `guard`
+# already refuses a PR that aims at any other branch. See docs/MAINTAINER-GITHUB-SETUP.md.
 
 on:
   pull_request:
@@ -40,12 +39,13 @@ jobs:
             exit 0
           fi
 
-          # 1) Head branch naming. Allow the project's prefixes + bot branches.
+          # 1) Head branch naming. Allow the project's prefixes, plus the branches the line
+          #    opens by itself: `agent/issue-N` and `revert-N-...`.
           #    Exempt the long-lived integration branch 'develop' (it is the
           #    legitimate head for develop -> main release PRs).
           if [ "$HEAD" != "develop" ] \
              && ! echo "$HEAD" | grep -qE '^(feature|fix|chore|docs|refactor|test|perf|ci|build|release|hotfix)/.+' \
-             && ! echo "$HEAD" | grep -qE '^dependabot/'; then
+             && ! echo "$HEAD" | grep -qE '^(agent/issue-|revert-)[0-9]+'; then
             fail "Branch '$HEAD' must be named <type>/<description> — one of: feature/, fix/, chore/, docs/, refactor/, test/, perf/, ci/, build/, release/, hotfix/. Rename your branch."
           fi
 

@@ -5,7 +5,7 @@
 > §7.6.1). Until a cluster is migrated, the spec below stays the reference for it. The frozen corpus is the tag
 > [`sdd-archive-2026-12`](https://github.com/andrade-filipe/relativist/tree/sdd-archive-2026-12).
 
-The 28 formal specifications that define Relativist. Under the RPI workflow they are **reference**
+The 28 formal specifications that define Relativist. They are **reference**
 (the source of truth for *why* the system is shaped as it is), not a per-change gate. Code comments
 cite these by bare ID (`SPEC-03`); this index and [`../architecture/modules.md`](../architecture/modules.md)
 resolve IDs to modules and prose docs. Specs are English.

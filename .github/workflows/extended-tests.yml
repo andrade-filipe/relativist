@@ -11,8 +11,8 @@ name: Extended Tests
 #   - weekly, to catch integration regressions without slowing down PRs.
 # Do NOT add this as a required status check in branch protection.
 #
-# To run the same thing locally: `cargo test` (full), and
-# `cargo test -- --ignored` for the environment-fragile stress-curve smokes.
+# On your machine, one file at a time: `cargo test --test <name>`. The whole suite
+# has a test that asks for memory until the kernel kills something.
 # See docs/TESTING.md.
 
 on:
@@ -56,11 +56,8 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Full test suite (default features)
-        run: cargo test --no-fail-fast
-
-      - name: Full test suite (streaming-no-recycle feature)
-        run: cargo test --no-fail-fast --features streaming-no-recycle
+      - name: Full test suite, with and without streaming-no-recycle
+        run: ./check.sh suite suite-streaming
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.

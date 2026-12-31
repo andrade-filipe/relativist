@@ -1,5 +1,5 @@
 # cargo-deny configuration: advisories, licenses, bans and sources.
-# CI runs `licenses bans sources` on every PR (ci.yml, job "deny") and
+# CI runs `licenses bans sources` on every PR (the `deny` step of ./check.sh) and
 # `advisories` weekly (deny-advisories.yml), so a new upstream advisory never
 # blocks an unrelated PR.
 
