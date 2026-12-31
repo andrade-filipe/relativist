@@ -70,7 +70,7 @@ resolver = "2"
 
 **R3.** `relativist-core` MUST contain all existing source files from `src/` with no semantic modifications. All `use crate::*` imports MUST remain valid within the core crate. **(MUST)**
 
-**R4.** `relativist-core`'s `Cargo.toml` MUST inherit all current dependencies from the root `Cargo.toml`. Feature flags (`tls`, `metrics`, `otel`, `full`) MUST be preserved. **(MUST)**
+**R4.** `relativist-core`'s `Cargo.toml` MUST inherit all current dependencies from the root `Cargo.toml`. Feature flags (`tls`, `metrics`, `full`) MUST be preserved. **(MUST)**
 
 **R5.** `relativist-cli`'s `src/main.rs` MUST delegate to `relativist_core::commands::run()` (or equivalent entry point). The CLI binary MUST behave identically to the pre-restructure binary. **(MUST)**
 

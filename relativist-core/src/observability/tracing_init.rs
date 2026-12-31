@@ -106,7 +106,6 @@ pub fn init_tracing(config: &ObservabilityConfig) {
         filter_source = filter_desc,
         default_filter = DEFAULT_LOG_FILTER,
         metrics_enabled = cfg!(feature = "metrics"),
-        otel_enabled = cfg!(feature = "otel"),
         "observability initialized"
     );
 }

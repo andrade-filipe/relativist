@@ -25,5 +25,4 @@ clap = { version = "4", features = ["derive"] }
 default = []
 tls = ["relativist-core/tls"]
 metrics = ["relativist-core/metrics"]
-otel = ["relativist-core/otel"]
 full = ["relativist-core/full"]

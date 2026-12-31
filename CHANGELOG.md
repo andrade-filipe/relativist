@@ -59,6 +59,14 @@ Future work tracked in `docs/reference/next-steps.md`.
   is, when it is a device, a socket, a pipe or a folder. Writing the token no
   longer removes a file it did not create.
 
+### Removed
+
+- **Cargo features:** `otel`, which had no code behind it: it only changed the
+  `otel_enabled` field of the first log line, which is gone too. It comes back
+  with the OpenTelemetry export (SPEC-11 §3.4). Four dependencies that nothing
+  used left with it: `opentelemetry`, `opentelemetry_sdk`, `tokio-rustls` and
+  `rayon`. `tls` stays (#56).
+
 ### Changed
 
 - **Contributing:** one command, `./check.sh`, judges a change on a developer
