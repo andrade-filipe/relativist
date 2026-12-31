@@ -13,10 +13,12 @@
 //! recovery path (reclaim state, remove worker from `W_active`). The default
 //! `elastic_departure = false` preserves v1 byte-identical behavior (TASK-0413).
 
+use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
 use super::transport::{Transport, TransportStream};
 use futures::future::join_all;
+use tokio::io::AsyncReadExt;
 
 use super::config::NodeConfig;
 use super::error::ProtocolError;
@@ -440,7 +442,23 @@ pub async fn process_join_request(
     Ok(Some(worker_id))
 }
 
+/// How long a new connection may take to send its `Register` (SPEC-10 R32).
+const REGISTER_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// True when the peer already closed, or sent more before its Ack. A worker that
+/// waits has nothing to read here, so the answer does not block.
+async fn left_or_did_not_wait(stream: &mut TransportStream) -> bool {
+    let mut byte = [0u8; 1];
+    tokio::time::timeout(Duration::ZERO, stream.read(&mut byte))
+        .await
+        .is_ok()
+}
+
 /// Accepts and authenticates workers (SPEC-06 R17, R24; SPEC-10 R14-R17).
+///
+/// A connection that sends no valid `Register` (a port scan, a client that gives
+/// up) is dropped with a warning. It never ends the wait for the other workers,
+/// whose limit is `worker_connect_timeout`.
 pub async fn accept_workers(
     config: &NodeConfig,
     token: Option<&AuthToken>,
@@ -456,10 +474,33 @@ pub async fn accept_workers(
 
     let accept_future = async {
         while streams.len() < config.num_workers as usize {
-            let mut stream = transport.accept().await?;
+            let mut stream = match transport.accept().await {
+                Ok(stream) => stream,
+                Err(ProtocolError::ConnectionLost(e))
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::ConnectionAborted | ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    tracing::warn!("Dropped a connection that closed before accept: {}", e);
+                    continue;
+                }
+                Err(e) => return Err(e), // the listener itself failed
+            };
 
             // Read Register message from worker (SPEC-10 R14)
-            let (msg, _) = recv_frame(&mut stream, config.max_payload_size).await?;
+            let register = recv_frame(&mut stream, config.max_payload_size);
+            let msg = match tokio::time::timeout(REGISTER_TIMEOUT, register).await {
+                Ok(Ok((msg, _))) => msg,
+                Ok(Err(e)) => {
+                    tracing::warn!("Dropped a connection that did not register: {}", e);
+                    continue;
+                }
+                Err(_) => {
+                    tracing::warn!("Dropped a connection that sent nothing for 30 s");
+                    continue;
+                }
+            };
 
             match msg {
                 Message::Register(payload) => {
@@ -509,12 +550,22 @@ pub async fn accept_workers(
                         }
                     }
 
-                    // Assign worker ID and send Ack
-                    let worker_id = next_worker_id;
-                    next_worker_id += 1;
+                    // Over TCP, a write to a peer that has just closed still succeeds,
+                    // so ask the stream first. A worker that leaves later is not seen here.
+                    if left_or_did_not_wait(&mut stream).await {
+                        tracing::warn!("Dropped a worker that did not wait for its Ack");
+                        continue;
+                    }
 
+                    // Assign worker ID and send Ack. The id is taken only when the
+                    // Ack went out, so that the ids have no gap.
+                    let worker_id = next_worker_id;
                     let ack = Message::RegisterAck(RegisterAckPayload { worker_id });
-                    send_frame(&mut stream, &ack).await?;
+                    if let Err(e) = send_frame(&mut stream, &ack).await {
+                        tracing::warn!("Dropped a worker that left before its Ack: {}", e);
+                        continue;
+                    }
+                    next_worker_id += 1;
 
                     tracing::info!("Worker {} registered (id={})", streams.len() + 1, worker_id);
                     streams.push(stream);
@@ -1768,7 +1819,7 @@ mod tests {
     use crate::protocol::tcp::TcpTransport;
     use crate::protocol::types::RegisterPayload;
     use std::time::Duration;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
 
     async fn send_register<W: AsyncWriteExt + Unpin>(stream: &mut W) {
@@ -1898,6 +1949,161 @@ mod tests {
         let mut transport = TcpTransport::new(addr, TransportConfig::default());
         let result = accept_workers(&config, None, &mut transport, false).await;
         assert!(matches!(result, Err(ProtocolError::Timeout { .. })));
+    }
+
+    /// One connection closes at once and one sends garbage. The worker that comes
+    /// after them still registers, with the first id.
+    #[tokio::test]
+    async fn test_accept_workers_survives_connections_that_never_register() {
+        let (mut server, mut client) = ChannelTransport::pair(3, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        drop(client.connect().await.unwrap());
+        let mut garbage = client.connect().await.unwrap();
+        garbage.write_all(&[0xFF; 64]).await.unwrap();
+
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
+    }
+
+    /// A worker that registers and leaves before its Ack takes no id.
+    #[tokio::test]
+    async fn test_accept_workers_gives_no_id_to_a_worker_that_left_before_its_ack() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = client.connect().await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+
+        let streams = accept_workers(&config, None, &mut server, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+    }
+
+    /// Accepts from a listener that was already bound, so that a test can leave
+    /// connections in its queue.
+    struct AlreadyListening(TcpListener);
+
+    #[async_trait::async_trait]
+    impl Transport for AlreadyListening {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            Ok(())
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            Ok(Box::pin(self.0.accept().await?.0))
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            unreachable!("the test connects by itself")
+        }
+    }
+
+    /// The same over TCP, where the Ack to a worker that has just left is written
+    /// with no error.
+    #[tokio::test]
+    async fn test_accept_workers_over_tcp_gives_no_id_to_a_worker_that_left() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut worker).await;
+
+        let mut transport = AlreadyListening(listener);
+        let streams = accept_workers(&config, None, &mut transport, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        let ack = expect_register_ack(&mut worker);
+        let id = tokio::time::timeout(Duration::from_secs(5), ack).await;
+        assert_eq!(id.expect("the worker that stayed gets its Ack"), 0);
+    }
+
+    /// Fails its first `accept` with the given error, then behaves as the inner one.
+    struct FirstAcceptFails(Option<ErrorKind>, ChannelTransport);
+
+    #[async_trait::async_trait]
+    impl Transport for FirstAcceptFails {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            self.1.listen().await
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            match self.0.take() {
+                Some(kind) => Err(ProtocolError::ConnectionLost(kind.into())),
+                None => self.1.accept().await,
+            }
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            self.1.connect().await
+        }
+    }
+
+    /// A client that resets while it waits in the queue is skipped. An error of the
+    /// listener itself still ends the wait.
+    #[tokio::test]
+    async fn test_accept_workers_skips_only_a_reset_before_accept() {
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        for (kind, survives) in [
+            (ErrorKind::ConnectionAborted, true),
+            (ErrorKind::ConnectionReset, true),
+            (ErrorKind::PermissionDenied, false),
+        ] {
+            let (server, mut client) = ChannelTransport::pair(1, 65536);
+            let mut worker = client.connect().await.unwrap();
+            send_register(&mut worker).await;
+            let mut transport = FirstAcceptFails(Some(kind), server);
+            let result = accept_workers(&config, None, &mut transport, false).await;
+            assert_eq!(result.is_ok(), survives, "{kind:?}");
+        }
+    }
+
+    /// A connection that sends nothing holds the wait for `REGISTER_TIMEOUT`, not
+    /// until its end. The clock is a pretend one: it jumps when everybody waits.
+    #[tokio::test(start_paused = true)]
+    async fn test_accept_workers_drops_a_silent_connection() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: REGISTER_TIMEOUT * 4,
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        let _silent = client.connect().await.unwrap();
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
     }
 
     #[tokio::test]
