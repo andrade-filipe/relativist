@@ -71,14 +71,25 @@ pub fn detect_tier(has_token: bool, has_tls: bool) -> SecurityTier {
 /// The file is born under a temporary name, on Unix with mode 0600 (owner
 /// read/write only), and then takes the place of `path`. So nobody else can read
 /// it at any moment, and a link that waits at `path` is replaced, not followed.
+/// A device, a socket, a pipe or a folder at `path` is left there, with an error.
 /// On other platforms, uses default permissions.
 pub fn write_token_file(token: &AuthToken, path: &Path) -> Result<(), SecurityError> {
     use std::io::Write;
 
+    // `rename` would put a plain file in the place of `/dev/null`.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| !m.is_file() && !m.is_symlink()) {
+        return Err(SecurityError::Config(format!(
+            "token file {:?} exists and is not a regular file or a link",
+            path
+        )));
+    }
+
     let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".{}.tmp", std::process::id()));
+    name.push(format!(".{:016x}.tmp", rand::random::<u64>()));
     let temporary = path.with_file_name(name);
-    let _ = std::fs::remove_file(&temporary); // left by a run that died
+    let failed = |e: std::io::Error| {
+        SecurityError::Config(format!("failed to write token file {:?}: {}", path, e))
+    };
 
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
@@ -88,16 +99,15 @@ pub fn write_token_file(token: &AuthToken, path: &Path) -> Result<(), SecurityEr
         options.mode(0o600);
     }
 
-    let written = options
-        .open(&temporary)
-        .and_then(|mut file| file.write_all(token.to_base64().as_bytes()))
-        .and_then(|()| std::fs::rename(&temporary, path));
+    // If this fails, the file at `temporary` is not ours to remove.
+    let mut file = options.open(&temporary).map_err(failed)?;
+    let written = file.write_all(token.to_base64().as_bytes()).and_then(|()| {
+        drop(file);
+        std::fs::rename(&temporary, path)
+    });
     if let Err(e) = written {
         let _ = std::fs::remove_file(&temporary);
-        return Err(SecurityError::Config(format!(
-            "failed to write token file {:?}: {}",
-            path, e
-        )));
+        return Err(failed(e));
     }
 
     tracing::info!(path = ?path, "wrote token file");
@@ -316,6 +326,36 @@ mod tests {
         let saved = std::fs::read_to_string(&path).unwrap();
         assert!(token.verify(&AuthToken::from_base64(&saved).unwrap()));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2); // no temporary file stays
+    }
+
+    /// A file that is already beside the token belongs to somebody else.
+    #[test]
+    fn test_write_token_file_leaves_other_files_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = dir.path().join(format!("token.{}.tmp", std::process::id()));
+        std::fs::write(&other, "not ours").unwrap();
+
+        write_token_file(&AuthToken::generate(), &dir.path().join("token")).unwrap();
+
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "not ours");
+    }
+
+    /// A socket stands for any special file: a device needs root to create.
+    #[cfg(unix)]
+    #[test]
+    fn test_write_token_file_refuses_a_special_file() {
+        use std::os::unix::fs::FileTypeExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("token");
+        let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+
+        let error = write_token_file(&AuthToken::generate(), &path).unwrap_err();
+
+        assert!(error.to_string().contains("not a regular file"), "{error}");
+        let kind = std::fs::symlink_metadata(&path).unwrap().file_type();
+        assert!(kind.is_socket());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]

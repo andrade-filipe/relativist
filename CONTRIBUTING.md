@@ -94,8 +94,8 @@ The library unit tests cover the reduction engine, partition/merge, the SPEC-01
 invariants, and the fundamental property G1. The **optional** integration suite
 (example codecs like Horner, the benchmark harness, end-to-end smokes) runs
 non-blocking via `extended-tests.yml` (weekly / manual). Do not run it whole on your
-machine: one of its tests asks for memory until the kernel kills something. Name the
-file instead, `cargo test --test <name>`. The tiers and where to put a new test:
+machine: it is slow and heavy. Name the file instead, `cargo test --test <name>`.
+The tiers and where to put a new test:
 [`docs/TESTING.md`](docs/TESTING.md). Full code rules:
 [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
