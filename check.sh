@@ -11,7 +11,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 2
 
 # Cheapest first, so that a simple mistake shows early.
-PULL_REQUEST=(agents notes fmt semgrep deny clippy test test-streaming test-tls doctest xtask kb build)
+PULL_REQUEST=(agents notes fmt semgrep deny clippy test test-streaming test-tls test-metrics doctest xtask kb build)
 FULL=("${PULL_REQUEST[@]}" suite suite-streaming)
 
 SEMGREP_VERSION=1.189.0 # CI reads it from here: .github/actions/setup
@@ -21,12 +21,13 @@ LOGS=target/check       # target/ is ignored by git
 
 # No ceiling: the owner approves each line of it (CODEOWNERS), with its size in sight.
 step_agents()          { echo "AGENTS.md: $(wc -l < AGENTS.md) lines, read in every session"; }
-step_notes()           { .memoria/kb -d .memoria check; } # bad YAML, a broken link, a note without type or source
+step_notes()           { python3 -I .memoria/kb -d .memoria check; } # bad YAML, a broken link, a note without type or source
 step_fmt()             { cargo fmt --all --check; }
 step_clippy()          { cargo clippy --all-targets --all-features -- -D warnings; }
 step_test()            { cargo nextest run --workspace --lib --no-fail-fast; }
 step_test-streaming()  { cargo nextest run --lib --features streaming-no-recycle --no-fail-fast; }
 step_test-tls()        { cargo nextest run -p relativist-core --lib --features tls security:: --no-fail-fast; }
+step_test-metrics()    { cargo nextest run -p relativist-core --lib --features metrics observability:: metrics_port --no-fail-fast; }
 step_doctest()         { cargo test --doc --workspace; }
 step_xtask()           { cargo test -p xtask; }
 step_deny()            { cargo deny --all-features check licenses bans sources; }
@@ -55,14 +56,14 @@ step_kb() {
 missing_for() {
   command -v cargo >/dev/null || { echo "cargo is missing (install rustup)"; return; }
   case $1 in
-    test | test-streaming | test-tls)
+    test | test-streaming | test-tls | test-metrics)
       command -v cargo-nextest >/dev/null || echo "cargo-nextest is missing (cargo install cargo-nextest --locked)" ;;
     deny)
       command -v cargo-deny >/dev/null || echo "cargo-deny is missing (cargo install cargo-deny --locked)" ;;
     semgrep)
       command -v semgrep >/dev/null || echo "semgrep is missing (pipx install semgrep==$SEMGREP_VERSION)" ;;
-    suite | suite-streaming) # d014_stop_rule_oom asks for memory until the kernel kills something
-      [ "${CI:-}" = true ] || echo "it runs only in CI: one of its tests exhausts the memory of the machine" ;;
+    suite | suite-streaming)
+      [ "${CI:-}" = true ] || echo "it runs only in CI, once a week: it is too long for a developer machine" ;;
   esac
 }
 

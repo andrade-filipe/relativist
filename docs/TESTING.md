@@ -28,7 +28,7 @@ Each step can run alone, as in `./check.sh clippy`:
 | `semgrep` | project rules: pure core, dependency direction, unsafe, anyhow, prints, SPEC-22 |
 | `deny` | dependency policy: licenses, bans and sources |
 | `test` | library tests of the workspace: core engine + G1 |
-| `test-streaming`, `test-tls` | library tests with `streaming-no-recycle`; the `security::` ones with `tls` |
+| `test-streaming`, `test-tls`, `test-metrics` | library tests with `streaming-no-recycle`; the `security::` ones with `tls`; the ones of the HTTP endpoints with `metrics` |
 | `doctest`, `xtask` | the doctests; the tests of the repository tooling |
 | `kb` | `docs/kb`: links, frontmatter, and the tests that nodes name |
 | `build` | the release build |
