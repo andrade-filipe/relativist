@@ -124,13 +124,12 @@ Rationale: This separation enables (a) testing core logic without an async runti
 | Crate | Feature | Purpose |
 |-------|---------|---------|
 | `rustls` | `tls` | TLS 1.3 implementation (PESQ-017), and PEM parsing (`rustls::pki_types`) |
-| `tokio-rustls` | `tls` | Async TLS for tokio |
 | `prometheus-client` | `metrics` | Prometheus metrics exposition (PESQ-016) |
 | `axum` | `metrics` | HTTP server for /metrics, /health endpoints |
-| `opentelemetry` | `otel` | OpenTelemetry core API (PESQ-014) |
-| `opentelemetry-sdk` | `otel` | OpenTelemetry SDK |
-| `opentelemetry-otlp` | `otel` | OTLP exporter |
-| `tracing-opentelemetry` | `otel` | tracing-to-OTel bridge |
+
+> **Amendment (#56, 2026-12-31).** A crate enters `Cargo.toml` together with the code that uses it. Until then these are not
+> declared: `tokio-rustls` (with the TLS transport, R30), and the `otel` feature with `opentelemetry`, `opentelemetry-sdk`,
+> `opentelemetry-otlp` and `tracing-opentelemetry` (with the export, SPEC-11 §3.4).
 
 **R13.** Dev/test dependencies MUST include at least the following. **(MUST)**
 
@@ -520,10 +519,9 @@ Rationale: This is a direct consequence of the BSP model (R1-R2) and the star to
 ```toml
 [features]
 default = []
-tls = ["dep:rustls", "dep:tokio-rustls"]
+tls = ["dep:rustls"]
 metrics = ["dep:prometheus-client", "dep:axum"]
-otel = ["dep:opentelemetry", "dep:opentelemetry-sdk", "dep:opentelemetry-otlp", "dep:tracing-opentelemetry"]
-full = ["tls", "metrics", "otel"]
+full = ["tls", "metrics"]
 ```
 
 **R38.** The `default` Cargo feature set MUST be empty (`default = []` in `Cargo.toml`). All always-on dependencies from R11 are unconditional and do not require feature gates. A plain `cargo build` MUST produce a functional binary with TCP communication, structured logging, and token authentication -- but without TLS, Prometheus metrics, or OpenTelemetry tracing. **(MUST)**

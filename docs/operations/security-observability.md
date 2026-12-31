@@ -102,10 +102,10 @@ The coordinator **proceeds** in both cases (warn, never refuse).
 > loading that exists and the design of the rest. The `--tls-*` flags are refused.
 
 Compiled only with `--features tls`. Without the feature, no dependency on
-`rustls` or `tokio-rustls` is built
+`rustls` is built
 (`security::tls` module is `#[cfg(feature = "tls")]`).
 
-- **Library:** `rustls` (pure Rust) + `tokio-rustls`, **TLS 1.3 only**
+- **Library:** `rustls` (pure Rust), **TLS 1.3 only**
   (`with_protocol_versions(&[&rustls::version::TLS13])`); no TLS 1.2
   fallback.
 - **Mode:** **Server TLS only** — coordinator presents a cert, workers verify
@@ -241,17 +241,15 @@ Note: `--metrics-port` is specified (SPEC-11 R20) but **not yet wired** in
 `config.rs` (marked for a later phase); the router and server helper exist and
 are exercised by tests.
 
-### distributed-tracing (feature-gated: `otel`)
+### distributed-tracing (design only)
 
-Compiled only with `--features otel` (`opentelemetry`, `opentelemetry_sdk`).
-Intended to bridge `tracing` spans to OpenTelemetry and export via **OTLP over
-HTTP** (not gRPC), endpoint from `OTEL_EXPORTER_OTLP_ENDPOINT` (default
-`http://localhost:4318`), with resource attributes `service.name`
-(`relativist-coordinator`/`-worker`/`-local`), `service.version`, `host.name`.
+Not in this build: there is no `otel` feature and nothing is exported. The
+design (SPEC-11 §3.4) is to bridge `tracing` spans to OpenTelemetry and export
+them via **OTLP over HTTP** (not gRPC), endpoint from
+`OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), with resource
+attributes `service.name` (`relativist-coordinator`/`-worker`/`-local`),
+`service.version`, `host.name`.
 OTel is used for **traces only**; all metrics flow through `prometheus-client`.
-Current code: the `otel` Cargo feature and its deps exist and `init_tracing`
-reports `otel_enabled`, but the `OpenTelemetryLayer` wiring is minimal — treat
-OTel export as spec-defined and not fully exercised in this build.
 
 ### feature-flag-summary
 
@@ -259,8 +257,7 @@ OTel export as spec-defined and not fully exercised in this build.
 |---------|------|----------|
 | (default) | `tracing`, `tracing-subscriber` | structured logging, `fmt::Layer`, `EnvFilter` |
 | `metrics` | `prometheus-client`, `axum` | `/metrics`, `/health`, `/ready` endpoints |
-| `otel` | `opentelemetry`, `opentelemetry_sdk` | distributed tracing export (OTLP/HTTP) |
-| `tls` | `rustls`, `tokio-rustls` | certificate loading for Tier 3; the transport does not use it yet |
+| `tls` | `rustls` | certificate loading for Tier 3; the transport does not use it yet |
 
 ---
 

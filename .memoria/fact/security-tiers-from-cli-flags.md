@@ -1,12 +1,12 @@
 ---
 type: fact
-description: "The security tier comes purely from --token and TLS flags, never from bind address or environment; TLS without --token is a config error."
+description: "The security tier comes purely from --token and TLS flags, never from bind address or environment; TLS without --token is a config error. Tier 3 is refused today: no transport encrypts."
 sources: [{ resource: "90037db:docs/operations/security-observability.md#L12-L80" }]
-generated: { by: author/claude-opus-5-6, at: "2026-12-31T15:14:34Z" }
+generated: { by: author/claude-opus-5-6, at: "2026-12-31T18:39:00Z" }
 ---
 `security::detect_tier(has_token, has_tls)` returns `security::SecurityTier`, logged at `INFO` on startup. Specs: SPEC-10 (security), SPEC-11 (observability); code in `relativist-core/src/security/` and `observability/`. Operations doc: `docs/operations/security-observability.md` (there, "default" means always compiled; "feature-gated" means compiled out without `--features <name>`).
 
-What SPEC-10 R1 requires of each tier:
+What SPEC-10 R1 requires of each tier. Tier 3 cannot be reached yet: the transport has no TLS, so the `--tls-*` flags are refused.
 
 | Tier | Flags | Auth | Encryption | Integrity | Bind | Use |
 |---|---|---|---|---|---|---|

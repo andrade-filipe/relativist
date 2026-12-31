@@ -146,7 +146,7 @@ impl AuthToken {
 
 Source: PESQ-017 L2, SPEC-13 R37.
 
-**R21.** When TLS is enabled, Relativist MUST use `rustls` (pure Rust, no C dependencies) with `tokio-rustls` for async TLS integration. **(MUST)**
+**R21.** When TLS is enabled, Relativist MUST use `rustls` (pure Rust, no C dependencies) with `tokio-rustls` for async TLS integration. **(MUST)** `tokio-rustls` enters `Cargo.toml` with the transport that uses it (#56).
 
 Source: PESQ-017 L1.
 

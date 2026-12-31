@@ -221,6 +221,9 @@ Source: PESQ-016 L2, L3.
 
 ### 3.4 Distributed Tracing (OpenTelemetry)
 
+> **Amendment (#56, 2026-12-31).** None of this section is implemented. The `otel` feature had no code behind it, so it left
+> `Cargo.toml` with its crates. R25-R30 stay as the design: the feature comes back in the change that adds the export.
+
 **R25.** All OpenTelemetry functionality MUST be feature-gated under the `otel` Cargo feature. When `otel` is not enabled, zero OTel-related code is compiled. **(MUST)**
 
 Source: PESQ-014 L1, PESQ-023 D3.
@@ -297,7 +300,7 @@ pub fn init_tracing(config: ObservabilityConfig) {
 
 **R32.** `init_tracing()` MUST be called exactly once, before any other work. Calling it more than once MUST panic. **(MUST)**
 
-**R33.** `init_tracing()` MUST log an INFO event confirming successful initialization, including the active log format, active features (`metrics`, `otel`), and the default filter string. **(MUST)**
+**R33.** `init_tracing()` MUST log an INFO event confirming successful initialization, including the active log format, active optional features (`metrics` today; `otel` when §3.4 is implemented), and the default filter string. **(MUST)**
 
 **R33a.** In local mode (`ProcessRole::Local`, SPEC-13 R41), `init_tracing()` MUST be called with `ProcessRole::Local`. Structured logging (R1-R9, R9a) MUST apply in local mode. HTTP endpoints (R19-R24) MUST NOT be started in local mode. OTel resource `service.name` (R28) MUST be `"relativist-local"` when role is `Local`. **(MUST)**
 
