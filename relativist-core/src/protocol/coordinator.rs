@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use super::transport::{Transport, TransportStream};
 use futures::future::join_all;
+use tokio::io::AsyncReadExt;
 
 use super::config::NodeConfig;
 use super::error::ProtocolError;
@@ -444,6 +445,15 @@ pub async fn process_join_request(
 /// How long a new connection may take to send its `Register` (SPEC-10 R32).
 const REGISTER_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// True when the peer already closed, or sent more before its Ack. A worker that
+/// waits has nothing to read here, so the answer does not block.
+async fn left_or_did_not_wait(stream: &mut TransportStream) -> bool {
+    let mut byte = [0u8; 1];
+    tokio::time::timeout(Duration::ZERO, stream.read(&mut byte))
+        .await
+        .is_ok()
+}
+
 /// Accepts and authenticates workers (SPEC-06 R17, R24; SPEC-10 R14-R17).
 ///
 /// A connection that sends no valid `Register` (a port scan, a client that gives
@@ -538,6 +548,13 @@ pub async fn accept_workers(
                                 continue;
                             }
                         }
+                    }
+
+                    // Over TCP, a write to a peer that has just closed still succeeds,
+                    // so ask the stream first. A worker that leaves later is not seen here.
+                    if left_or_did_not_wait(&mut stream).await {
+                        tracing::warn!("Dropped a worker that did not wait for its Ack");
+                        continue;
                     }
 
                     // Assign worker ID and send Ack. The id is taken only when the
@@ -1799,7 +1816,7 @@ mod tests {
     use crate::protocol::tcp::TcpTransport;
     use crate::protocol::types::RegisterPayload;
     use std::time::Duration;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
 
     async fn send_register<W: AsyncWriteExt + Unpin>(stream: &mut W) {
@@ -1905,6 +1922,50 @@ mod tests {
             .unwrap();
         assert_eq!(streams.len(), 1);
         assert_eq!(expect_register_ack(&mut worker).await, 0);
+    }
+
+    /// Accepts from a listener that was already bound, so that a test can leave
+    /// connections in its queue.
+    struct AlreadyListening(TcpListener);
+
+    #[async_trait::async_trait]
+    impl Transport for AlreadyListening {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            Ok(())
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            Ok(Box::pin(self.0.accept().await?.0))
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            unreachable!("the test connects by itself")
+        }
+    }
+
+    /// The same over TCP, where the Ack to a worker that has just left is written
+    /// with no error.
+    #[tokio::test]
+    async fn test_accept_workers_over_tcp_gives_no_id_to_a_worker_that_left() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut worker).await;
+
+        let mut transport = AlreadyListening(listener);
+        let streams = accept_workers(&config, None, &mut transport, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        let ack = expect_register_ack(&mut worker);
+        let id = tokio::time::timeout(Duration::from_secs(5), ack).await;
+        assert_eq!(id.expect("the worker that stayed gets its Ack"), 0);
     }
 
     /// Fails its first `accept` with the given error, then behaves as the inner one.
