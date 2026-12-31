@@ -233,6 +233,25 @@ mod tests {
         assert!(result.is_err());
     }
 
+    #[cfg(feature = "tls")]
+    #[test]
+    fn test_coordinator_asks_for_tls_with_any_of_its_flags() {
+        use crate::config::{Cli, Command};
+        use clap::Parser;
+
+        let asks = |flags: &[&str]| {
+            let line = ["relativist", "coordinator", "-w", "1", "-i", "net.bin"];
+            let cli = Cli::try_parse_from(line.iter().chain(flags)).unwrap();
+            match cli.command {
+                Command::Coordinator(args) => args.asks_for_tls(),
+                _ => panic!("expected Coordinator"),
+            }
+        };
+        assert!(!asks(&[]));
+        assert!(asks(&["--tls-cert", "cert.pem"]));
+        assert!(asks(&["--tls-key", "key.pem"]));
+    }
+
     #[test]
     fn test_build_security_config_tls_with_token_refused_until_transport_has_tls() {
         let error = build_security_config(Some("auto"), true).unwrap_err();

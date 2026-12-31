@@ -332,6 +332,14 @@ pub struct CoordinatorArgs {
     // will be added in Phase 8 (SPEC-11 R20).
 }
 
+#[cfg(feature = "tls")]
+impl CoordinatorArgs {
+    /// Any of the two flags counts, so that a key without its certificate is refused too.
+    pub(crate) fn asks_for_tls(&self) -> bool {
+        self.tls_cert.is_some() || self.tls_key.is_some()
+    }
+}
+
 /// Arguments for the `worker` subcommand (SPEC-07 R4, SPEC-13 R45).
 #[derive(clap::Args, Debug)]
 pub struct WorkerArgs {
