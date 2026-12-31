@@ -6,6 +6,6 @@ Este arquivo foi dividido em documentacao focada e didatica sob `docs/`:
 - **Lookup rapido de CLI:** [docs/reference/cli.md](docs/reference/cli.md)
 - **Troubleshooting:** [docs/reference/troubleshooting.md](docs/reference/troubleshooting.md)
 - **Benchmarks:** [docs/benchmarks/README.md](docs/benchmarks/README.md)
-- **Invariantes (G1/D3/D6) e amendments v2:** [docs/reference/invariants.md](docs/reference/invariants.md)
+- **Invariantes (G1/D3/D6) e amendments v2:** [docs/theory/invariants.md](docs/theory/invariants.md)
 
-Ver [docs/INDEX.md](docs/INDEX.md) para o indice completo.
+Ver [docs/README.md](docs/README.md) para o indice completo.

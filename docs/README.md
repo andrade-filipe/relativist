@@ -34,6 +34,7 @@ relevance without opening the file.
 | Know what's next | [reference/next-steps](reference/next-steps.md) |
 | Read the article | [article_read_only/](article_read_only/README.md) (PT-BR original + EN translation) |
 | Reproduce the paper | [../reproduce_article/README.md](../reproduce_article/README.md) |
+| Find a past decision, a measured number or a pitfall | the notes in [../.memoria/](../.memoria/index.md): `.memoria/kb -d .memoria find <words>` |
 | Contribute | [../CONTRIBUTING.md](../CONTRIBUTING.md) · [../CODING_STANDARDS.md](../CODING_STANDARDS.md) |
 
 ## Catalog
@@ -133,7 +134,6 @@ Reading `src/<module>`? Here are its docs (see [architecture/modules](architectu
 
 ## Maintaining this catalog
 
-Add or move a doc → update this file and the doc's frontmatter. The
-[`doc-curator`](../.claude/skills/doc-curator/SKILL.md) skill is the writing standard; the
-[`doc-catalog`](../.claude/agents/doc-catalog.md) agent validates that every live doc has
+Add or move a doc → update this file and the doc's frontmatter (`title`, `summary`,
+`keywords`, `modules`, `specs`, `audience`, `status`, `updated`). Every live doc has
 frontmatter and appears here.

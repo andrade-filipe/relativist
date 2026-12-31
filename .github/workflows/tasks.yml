@@ -1,0 +1,22 @@
+# The automations of this repository are the cards in automations/. Nothing to edit here for a new one.
+name: tasks
+run-name: "tasks ${{ inputs.card || github.event.label.name || github.event.action || github.event_name }}"
+on:
+  schedule: [{ cron: "47 9 * * *" }] # 06:47 in Brasília
+  issues: { types: [labeled] }
+  workflow_run: # zizmor: ignore[dangerous-triggers] `after` runs on the default branch, and nothing it made is used
+    workflows: [after]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      card: { type: string, description: "Only this card. Empty: the cards of today" }
+      number: { type: string, description: "Issue or pull request the card looks at" }
+      pr: { type: string, description: "Rehearsal: comment the result on this pull request" }
+  repository_dispatch:
+permissions: {}
+jobs:
+  cards:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    uses: andrade-filipe/.github/.github/workflows/line-task.yml@main
+    permissions: { contents: read, issues: write, pull-requests: write, actions: write, checks: read, statuses: read, id-token: write }
+    secrets: { CLAUDE_CODE_OAUTH_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}" }

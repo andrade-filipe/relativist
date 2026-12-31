@@ -7,8 +7,8 @@ frozen `docs/_archive/progress.md`. For future work, see
 
 The format is loosely inspired by [Keep a Changelog][1]. Historical
 entries below refer to the `D-NNN` bundles of the original Spec-Driven
-Development process (now retired in favour of the lighter **RPI**
-workflow — see `CONTRIBUTING.md`). Versioning follows
+Development process (now retired; how work flows today is in
+`CONTRIBUTING.md`). Versioning follows
 [Semantic Versioning][2] from v0.20.0-pre onward; earlier v0.x
 releases predate the formal version policy.
 
@@ -54,6 +54,11 @@ Future work tracked in `docs/reference/next-steps.md`.
 
 ### Changed
 
+- **Contributing:** one command, `./check.sh`, judges a change on a developer
+  machine and in CI, in the place of `ci.yml` and the pre-push hook. Three
+  checks (`line / check`, `line / guard`, `line / review`) decide what enters
+  `develop`, which becomes the default branch. `AGENTS.md` replaces the long
+  `CLAUDE.md`, the agent files and the skills.
 - **CI:** full `cargo-deny` policy, and GitHub Actions pinned by SHA with
   least-privilege permissions (#48); `ci.yml` is now a thin caller of the
   organisation's shared `rust-ci` workflow (fmt, clippy, nextest, doctests,

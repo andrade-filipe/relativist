@@ -11,7 +11,7 @@ updated: 2026-06-26
 
 # Theory Bridge — TCC ↔ Relativist
 
-> **Purpose:** Relativist agents (`spec-critic`, `especialista-specs`, `task-splitter`, `test-generator`, `developer`, `reviewer`, `qa`, etc.) live in `codigo/relativist/.claude/agents/` and by design do not traverse upward to read TCC-root academic artifacts. This file is the local index of every formal ARG (argument), DISC (discussion) and REF (reference) that Relativist specs cite. Summaries here are deliberately short — when an agent needs full content, follow the absolute path back to the TCC source.
+> **Purpose:** whoever works in this repository, a person or an agent, does not have the academic artifacts of the TCC at hand. This file is the local index of every formal ARG (argument), DISC (discussion) and REF (reference) that Relativist specs cite. Summaries here are deliberately short — when an agent needs full content, follow the absolute path back to the TCC source.
 >
 > **Maintained by:** TCC-root `pesquisador` or a `general-purpose` agent invoked from the TCC root. Relativist agents MAY READ this file but MUST NOT edit it. Edits propagate from TCC root → this bridge, never the reverse.
 >

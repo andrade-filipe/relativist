@@ -222,7 +222,7 @@ set -eu
 
 ```
 .github/workflows/
-  ci.yml              # existing: build + test + lint on push
+  pr.yml              # build + test + lint on every pull request, through ./check.sh
   docker.yml          # modified: build AND push to GHCR on tags
   release.yml         # new: cross-compile + GitHub Release on tags
 scripts/

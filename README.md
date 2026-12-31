@@ -8,7 +8,7 @@
 
 *Reduce a graph-rewriting computation across many machines and get the exact same answer one machine would — guaranteed by strong confluence, not by coordination.*
 
-[![CI](https://github.com/andrade-filipe/relativist/actions/workflows/ci.yml/badge.svg)](https://github.com/andrade-filipe/relativist/actions/workflows/ci.yml)
+[![CI](https://github.com/andrade-filipe/relativist/actions/workflows/after.yml/badge.svg?branch=develop)](https://github.com/andrade-filipe/relativist/actions/workflows/after.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-catalog-success.svg)](docs/README.md)
 
@@ -21,7 +21,7 @@ Relativist is a Rust implementation of [Lafont's Interaction Combinators](https:
 - **Deterministic distributed reduction** — Strong confluence ensures the result is identical whether computed on 1 machine or 8
 - **Zero coordination overhead for correctness** — Workers reduce independently; only boundary redexes require cross-node resolution
 - **Formally specified** — Every module has a detailed spec with invariants, requirements, and Rust type signatures
-- **Test-driven (enforced)** — built test-first; ~1700 library unit tests gate every PR via `cargo test --lib` (incl. ~90 `run_grid`/G1 tests), with an optional integration suite on top. See [docs/TESTING.md](docs/TESTING.md). v1 inviolable floor: 690 on `v1-feature-complete`.
+- **Test-driven (enforced)** — built test-first; ~1700 library unit tests gate every PR via `./check.sh` (incl. ~90 `run_grid`/G1 tests), with an optional integration suite on top. See [docs/TESTING.md](docs/TESTING.md). v1 inviolable floor: 690 on `v1-feature-complete`.
 
 ## Architecture
 
@@ -218,10 +218,10 @@ folder is a snapshot pinned to the paper.
 
 ## Contributing
 
-Relativist is developed with the **RPI** workflow (Research → Plan → Implement) —
-see [CONTRIBUTING.md](CONTRIBUTING.md), [CODING_STANDARDS.md](CODING_STANDARDS.md),
-and the agent definitions in [`.claude/agents/`](.claude/agents/README.md).
-Community expectations: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). How decisions are
+One command judges every change, on your machine and in CI: `./check.sh`. How to
+work is in [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODING_STANDARDS.md](CODING_STANDARDS.md); [AGENTS.md](AGENTS.md) is the short
+version that coding agents read. Community expectations: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). How decisions are
 made: [GOVERNANCE.md](GOVERNANCE.md). Reporting a vulnerability:
 [SECURITY.md](SECURITY.md). What the project should do next:
 [docs/reference/next-steps.md](docs/reference/next-steps.md).
