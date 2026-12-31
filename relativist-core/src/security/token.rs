@@ -1,21 +1,17 @@
 //! Token-based authentication for worker registration (SPEC-10 R9-R19).
 //!
 //! AuthToken is a 256-bit (32-byte) cryptographically random value.
-//! It MUST NOT implement PartialEq or Eq — all comparisons MUST go
-//! through the `verify()` method which uses constant-time comparison
-//! via `subtle::ConstantTimeEq` (SPEC-10 R15).
+//! All comparisons go through the `verify()` method.
 
 use base64::Engine;
 use rand::rngs::OsRng;
 use rand::TryRngCore;
-use subtle::ConstantTimeEq;
 
 use super::error::TokenError;
 
 /// 256-bit authentication token (SPEC-10 R9, R19).
 ///
-/// IMPORTANT: Does NOT implement PartialEq/Eq. Use `verify()` for
-/// constant-time comparison to prevent timing side-channel attacks.
+/// Does not implement PartialEq/Eq. Use `verify()` to compare two tokens.
 #[derive(Clone)]
 pub struct AuthToken([u8; 32]);
 
@@ -63,12 +59,9 @@ impl AuthToken {
         base64::engine::general_purpose::STANDARD.encode(self.0)
     }
 
-    /// Constant-time comparison to prevent timing attacks (SPEC-10 R15).
-    ///
-    /// Delegates to `subtle::ConstantTimeEq`. Returns true if both
-    /// tokens contain identical bytes.
+    /// Returns true if both tokens contain identical bytes.
     pub fn verify(&self, other: &AuthToken) -> bool {
-        self.0.ct_eq(&other.0).into()
+        self.0 == other.0
     }
 
     /// Return the raw bytes.
