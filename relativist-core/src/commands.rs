@@ -1537,6 +1537,82 @@ esac
         }
     }
 
+    /// `relativist update` against a release served by stand-ins for `gh` and
+    /// `curl`. The update runs in a second copy of this test binary, so that the
+    /// `PATH`, `HOME` and `TMPDIR` it sees are not those of the other tests.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn update_installs_nothing_without_sha256sums() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::process::Command;
+
+        if std::env::var_os("RELATIVIST_TEST_UPDATE").is_some() {
+            run_update_command(crate::config::UpdateArgs { check: false }).unwrap();
+            return;
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| dir.path().join(name);
+        std::fs::create_dir(at("bin")).unwrap();
+        let curl = r#"#!/bin/sh
+for url; do :; done
+case "$url" in
+  *.tar.gz) cp "$RELEASE/archive.tar.gz" "$3" ;;
+  */SHA256SUMS) cp "$RELEASE/SHA256SUMS" "$3" ;;
+  *) echo '{"tag_name": "v9.9.9"}' ;;
+esac
+"#;
+        for (name, script) in [("gh", "#!/bin/sh\nexit 1\n"), ("curl", curl)] {
+            let stand_in = at("bin").join(name);
+            std::fs::write(&stand_in, script).unwrap();
+            std::fs::set_permissions(&stand_in, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        std::fs::write(at("relativist"), "new").unwrap();
+        let packed = Command::new("tar")
+            .args(["czf", "archive.tar.gz", "relativist"])
+            .current_dir(dir.path())
+            .status()
+            .unwrap();
+        assert!(packed.success());
+        let installed = at(".relativist/bin/relativist");
+        std::fs::create_dir_all(at(".relativist/bin")).unwrap();
+        std::fs::write(&installed, "old").unwrap();
+
+        let hash = compute_sha256(&at("archive.tar.gz")).unwrap();
+        let sums = format!("{hash}  relativist-v9.9.9-x86_64-unknown-linux-gnu.tar.gz\n");
+        let path = format!(
+            "{}:{}",
+            at("bin").display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+
+        // The second round shows that the stand-ins are enough to install.
+        for (published, after) in [(false, "old"), (true, "new")] {
+            if published {
+                std::fs::write(at("SHA256SUMS"), &sums).unwrap();
+            }
+            let run = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "commands::tests::update_installs_nothing_without_sha256sums",
+                    "--nocapture",
+                ])
+                .env("RELATIVIST_TEST_UPDATE", "1")
+                .env("PATH", &path)
+                .env("HOME", dir.path())
+                .env("TMPDIR", dir.path())
+                .env("RELEASE", dir.path())
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&run.stderr);
+            assert_eq!(run.status.success(), published, "{said}");
+            assert_eq!(std::fs::read_to_string(&installed).unwrap(), after);
+            if !published {
+                assert!(said.contains("Failed to download SHA256SUMS"), "{said}");
+            }
+        }
+    }
+
     /// The numbers of the free ports that are wired to an agent.
     fn wired_free_ports(path: &std::path::Path) -> std::collections::BTreeSet<u32> {
         use crate::net::{total_ports, PortRef};

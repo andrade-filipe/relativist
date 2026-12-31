@@ -53,7 +53,7 @@ They run **non-blocking**:
 
 - automatically **weekly** + on manual **workflow_dispatch** (Actions tab), and
 - locally one file at a time, `cargo test --test <name>`. Do not run plain `cargo test` on a
-  developer machine: `d014_stop_rule_oom` asks for memory until the kernel kills something.
+  developer machine: the whole suite is slow and heavy, and `./check.sh full` runs it only in CI.
 
 Do **not** mark `extended-tests` as a required status check.
 

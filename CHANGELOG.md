@@ -55,6 +55,9 @@ Future work tracked in `docs/reference/next-steps.md`.
   redex once per round, as `local --strict-bsp` already did. Before, a redex
   that the partitions cut in every round was never reduced, and the run did
   not end.
+- **Token file:** `coordinator --token-file` now fails, and leaves the path as it
+  is, when it is a device, a socket, a pipe or a folder. Writing the token no
+  longer removes a file it did not create.
 
 ### Changed
 
