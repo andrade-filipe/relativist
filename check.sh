@@ -11,7 +11,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 2
 
 # Cheapest first, so that a simple mistake shows early.
-PULL_REQUEST=(agents fmt semgrep deny clippy test test-streaming test-tls doctest xtask kb build)
+PULL_REQUEST=(agents notes fmt semgrep deny clippy test test-streaming test-tls doctest xtask kb build)
 FULL=("${PULL_REQUEST[@]}" suite suite-streaming)
 
 SEMGREP_VERSION=1.189.0 # CI reads it from here: .github/actions/setup
@@ -21,6 +21,7 @@ LOGS=target/check       # target/ is ignored by git
 
 # No ceiling: the owner approves each line of it (CODEOWNERS), with its size in sight.
 step_agents()          { echo "AGENTS.md: $(wc -l < AGENTS.md) lines, read in every session"; }
+step_notes()           { .memoria/kb -d .memoria check; } # bad YAML, a broken link, a note without type or source
 step_fmt()             { cargo fmt --all --check; }
 step_clippy()          { cargo clippy --all-targets --all-features -- -D warnings; }
 step_test()            { cargo nextest run --workspace --lib --no-fail-fast; }
