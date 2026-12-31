@@ -1061,32 +1061,16 @@ pub fn run_update_command(args: UpdateArgs) -> Result<(), RelativistError> {
     println!("\nDownloading {}...", artifact_name);
     download_release_asset(repo, tag, &artifact_name, &artifact_path)?;
 
-    // Download and verify checksum
+    // Download and verify checksum. Without it, nothing is installed.
     println!("Verifying checksum...");
-    let checksums_ok = download_release_asset(repo, tag, "SHA256SUMS", &checksums_path).is_ok();
-
-    if checksums_ok {
-        let checksums_content = std::fs::read_to_string(&checksums_path).unwrap_or_default();
-        if let Some(expected_line) = checksums_content
-            .lines()
-            .find(|l| l.contains(&artifact_name))
-        {
-            let expected_hash = expected_line.split_whitespace().next().unwrap_or("");
-            // Compute SHA256 of downloaded file
-            let hash = compute_sha256(&artifact_path)?;
-            if hash != expected_hash {
-                return Err(RelativistError::Config(format!(
-                    "Checksum mismatch!\n  Expected: {}\n  Got:      {}",
-                    expected_hash, hash
-                )));
-            }
-            println!("Checksum OK: {}", &hash[..16]);
-        } else {
-            eprintln!("Warning: artifact not found in SHA256SUMS, skipping verification.");
-        }
-    } else {
-        eprintln!("Warning: could not download SHA256SUMS, skipping verification.");
-    }
+    download_release_asset(repo, tag, "SHA256SUMS", &checksums_path)?;
+    let hash = compute_sha256(&artifact_path)?;
+    check_sha256(
+        &std::fs::read_to_string(&checksums_path)?,
+        &artifact_name,
+        &hash,
+    )?;
+    println!("Checksum OK: {}", hash);
 
     // Determine canonical install directory and install there
     let install_dir = canonical_install_dir()?;
@@ -1374,6 +1358,30 @@ fn download_release_asset(
     Ok(())
 }
 
+/// Accept an artifact only when `SHA256SUMS` lists it, under its exact name,
+/// with the hash it has (SPEC-15 R10, R19).
+fn check_sha256(sums: &str, artifact: &str, actual: &str) -> Result<(), RelativistError> {
+    let expected = sums
+        .lines()
+        .filter_map(|line| line.split_once(char::is_whitespace))
+        // `<hash>  <name>`, or `<hash> *<name>` when the tool read in binary mode.
+        .find(|(_, name)| name.trim().trim_start_matches('*') == artifact)
+        .map(|(hash, _)| hash)
+        .ok_or_else(|| {
+            RelativistError::Config(format!(
+                "SHA256SUMS does not list {}. Nothing was installed.",
+                artifact
+            ))
+        })?;
+    if !expected.eq_ignore_ascii_case(actual) {
+        return Err(RelativistError::Config(format!(
+            "Checksum mismatch! Nothing was installed.\n  Expected: {}\n  Got:      {}",
+            expected, actual
+        )));
+    }
+    Ok(())
+}
+
 /// Compute SHA256 hash of a file (for update checksum verification).
 fn compute_sha256(path: &std::path::Path) -> Result<String, RelativistError> {
     // Shell out to a platform tool to avoid adding a SHA256 dependency
@@ -1440,6 +1448,92 @@ mod tests {
             output: None,
             metrics: None,
             encode_only: false,
+        }
+    }
+
+    #[test]
+    fn check_sha256_accepts_only_the_listed_hash_of_the_exact_name() {
+        let hash = "a".repeat(64);
+        let other = "b".repeat(64);
+        let name = "relativist-v1.0.0-x86_64-unknown-linux-gnu.tar.gz";
+
+        for sums in [
+            format!("{other}  relativist-v1.0.0-x86_64.deb\n{hash}  {name}\n"),
+            format!("{hash} *{name}\r\n"),
+        ] {
+            check_sha256(&sums, name, &hash).unwrap();
+            check_sha256(&sums, name, &other).unwrap_err();
+            check_sha256(&sums, name, "").unwrap_err();
+        }
+        // Not listed: an empty file, and a longer name that contains this one.
+        for sums in [String::new(), format!("{hash}  {name}.sig\n")] {
+            let error = check_sha256(&sums, name, &hash).unwrap_err().to_string();
+            assert!(error.contains("does not list"), "{error}");
+        }
+    }
+
+    /// Runs `scripts/install.sh` against a release that lives in a folder: a
+    /// script stands in for `curl`, and nothing touches the network.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn install_script_installs_only_what_sha256sums_lists() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::process::Command;
+
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| dir.path().join(name);
+        std::fs::create_dir(at("bin")).unwrap();
+        let curl = r#"#!/bin/sh
+for url; do :; done
+case "$url" in
+  *.tar.gz) cp "$RELEASE/archive.tar.gz" "$3" ;;
+  */SHA256SUMS) cp "$RELEASE/SHA256SUMS" "$3" ;;
+  *) echo '"tag_name": "v9.9.9"' ;;
+esac
+"#;
+        std::fs::write(at("bin/curl"), curl).unwrap();
+        std::fs::set_permissions(at("bin/curl"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::write(at("relativist"), "#!/bin/sh\n").unwrap();
+        let packed = Command::new("tar")
+            .args(["czf", "archive.tar.gz", "relativist"])
+            .current_dir(dir.path())
+            .status()
+            .unwrap();
+        assert!(packed.success());
+
+        let hash = compute_sha256(&at("archive.tar.gz")).unwrap();
+        let name = format!(
+            "relativist-v9.9.9-{}-unknown-linux-gnu.tar.gz",
+            std::env::consts::ARCH
+        );
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/install.sh");
+        let path = format!(
+            "{}:{}",
+            at("bin").display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+
+        for (sums, installs) in [
+            (None, false),
+            (Some(String::new()), false),
+            (Some(format!("{hash}  {name}.sig\n")), false),
+            (Some(format!("{}  {name}\n", "0".repeat(64))), false),
+            (Some(format!("{hash}  {name}\n")), true),
+        ] {
+            if let Some(sums) = &sums {
+                std::fs::write(at("SHA256SUMS"), sums).unwrap();
+            }
+            let run = Command::new("sh")
+                .arg(script)
+                .env("PATH", &path)
+                .env("RELEASE", dir.path())
+                .env("INSTALL_DIR", at("bin"))
+                .env("INSTALL_METHOD", "binary")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&run.stderr);
+            assert_eq!(run.status.success(), installs, "{sums:?}: {said}");
+            assert_eq!(at("bin/relativist").exists(), installs, "{sums:?}");
         }
     }
 

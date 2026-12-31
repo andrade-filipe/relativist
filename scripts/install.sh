@@ -99,29 +99,31 @@ curl -sSfL -o "${TMPDIR}/${ARCHIVE_NAME}" "${DOWNLOAD_URL}" || {
 
 echo "Downloading checksums..."
 curl -sSfL -o "${TMPDIR}/SHA256SUMS" "${CHECKSUMS_URL}" || {
-  echo "Warning: SHA256SUMS not found, skipping checksum verification." >&2
+  echo "Error: failed to download SHA256SUMS, so nothing was installed." >&2
+  exit 1
 }
 
 # --- Verify checksum ---
 
-if [ -f "${TMPDIR}/SHA256SUMS" ]; then
-  echo "Verifying checksum..."
-  cd "${TMPDIR}"
+# Stops unless SHA256SUMS lists the file, under its exact name, with the hash it has.
+verify_checksum() {
   if command -v sha256sum > /dev/null 2>&1; then
-    grep "${ARCHIVE_NAME}" SHA256SUMS | sha256sum -c - || {
-      echo "Error: checksum verification failed! The download may be corrupted." >&2
-      exit 1
-    }
+    ACTUAL=$(sha256sum < "${TMPDIR}/$1")
   elif command -v shasum > /dev/null 2>&1; then
-    grep "${ARCHIVE_NAME}" SHA256SUMS | shasum -a 256 -c - || {
-      echo "Error: checksum verification failed! The download may be corrupted." >&2
-      exit 1
-    }
+    ACTUAL=$(shasum -a 256 < "${TMPDIR}/$1")
   else
-    echo "Warning: neither sha256sum nor shasum found, skipping verification." >&2
+    echo "Error: neither sha256sum nor shasum found, so nothing was installed." >&2
+    exit 1
   fi
-  cd - > /dev/null
-fi
+  EXPECTED=$(awk -v name="$1" '$2 == name || $2 == "*" name { print $1; exit }' "${TMPDIR}/SHA256SUMS")
+  if [ -z "${EXPECTED}" ] || [ "${EXPECTED}" != "${ACTUAL%% *}" ]; then
+    echo "Error: checksum verification failed for $1, so nothing was installed." >&2
+    exit 1
+  fi
+}
+
+echo "Verifying checksum..."
+verify_checksum "${ARCHIVE_NAME}"
 
 # --- Choose install method ---
 
@@ -150,17 +152,7 @@ if [ "${INSTALL_METHOD}" = "deb" ]; then
 fi
 
 if [ "${INSTALL_METHOD}" = "deb" ]; then
-  # Verify .deb checksum
-  if [ -f "${TMPDIR}/SHA256SUMS" ]; then
-    cd "${TMPDIR}"
-    if command -v sha256sum > /dev/null 2>&1; then
-      grep "${DEB_NAME}" SHA256SUMS | sha256sum -c - || {
-        echo "Error: checksum verification failed for ${DEB_NAME}!" >&2
-        exit 1
-      }
-    fi
-    cd - > /dev/null
-  fi
+  verify_checksum "${DEB_NAME}"
 
   echo "Installing via dpkg..."
   sudo dpkg -i "${TMPDIR}/${DEB_NAME}" || {
