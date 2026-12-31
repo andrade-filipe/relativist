@@ -166,7 +166,7 @@ pub fn run_coordinator_command(args: CoordinatorArgs) -> Result<(), RelativistEr
 
     // Build security config from --token flag
     #[cfg(feature = "tls")]
-    let has_tls = args.tls_cert.is_some();
+    let has_tls = args.asks_for_tls();
     #[cfg(not(feature = "tls"))]
     let has_tls = false;
     let security = build_security_config(args.token.as_deref(), has_tls)

@@ -33,7 +33,7 @@ address or environment). Tier is logged at `INFO` on startup. Source:
 |------|------|------|------------|-----------|--------------|----------|
 | 1 | `Development` | none | none | CRC32 (wire) | `127.0.0.1:9000` | local testing, single-host Docker Compose |
 | 2 | `PrivateNetwork` | token | none | CRC32 (wire) | explicit `--bind` | LAN, VPN, private cloud |
-| 3 | `Production` | token | TLS 1.3 | TLS (subsumes CRC32) | explicit `--bind` | untrusted network, cloud |
+| 3 | `Production` | token | TLS 1.3 | TLS (subsumes CRC32) | explicit `--bind` | untrusted network, cloud. **Not available yet:** the program refuses to start |
 
 Detection rule (`detect_tier(has_token, has_tls)`):
 
@@ -47,6 +47,10 @@ Tier 1 requires **zero** configuration: `relativist coordinator --workers 2
 TLS flags **without** `--token` are rejected at config-build time with a
 configuration error (`build_security_config`): TLS alone encrypts but lets any
 host that trusts the CA register as a worker.
+
+TLS flags **with** `--token` are refused too, because no transport does a TLS
+handshake yet: the token and the data would travel in clear. Until then, cross an
+untrusted network through a VPN or an SSH tunnel, with Tier 2 inside it.
 
 ### token-authentication
 
@@ -94,6 +98,9 @@ The coordinator **proceeds** in both cases (warn, never refuse).
 
 ### tls-1.3 (feature-gated: `tls`)
 
+> **Not wired into the transport yet.** This section describes the certificate
+> loading that exists and the design of the rest. The `--tls-*` flags are refused.
+
 Compiled only with `--features tls`. Without the feature, no dependency on
 `rustls` or `tokio-rustls` is built
 (`security::tls` module is `#[cfg(feature = "tls")]`).
@@ -108,9 +115,9 @@ Compiled only with `--features tls`. Without the feature, no dependency on
 - **Worker side:** `TlsClientConfig::from_ca_pem(ca)` loads the CA used to
   verify the coordinator. Self-signed CAs are supported; no external PKI is
   required.
-- TLS wraps the existing wire framing transparently at the TCP-stream level;
-  framing, serialization, and the transport interface are unchanged. TLS
-  applies only to `TcpTransport` (not `ChannelTransport`).
+- By design, TLS will wrap the existing wire framing at the TCP-stream level;
+  framing, serialization, and the transport interface stay the same. It will
+  apply only to `TcpTransport` (not `ChannelTransport`).
 
 ### security-cli-flags
 
@@ -121,8 +128,8 @@ Coordinator (`CoordinatorArgs`):
 | `--bind`, `-b` | `127.0.0.1:9000` | bind address; `tailscale[:PORT]` shorthand supported |
 | `--token` | none | `auto` to generate, or a base64 token value |
 | `--token-file` | `./relativist-token` | path for the generated token |
-| `--tls-cert` | none | PEM cert path; **feature-gated `tls`**, requires `--tls-key` |
-| `--tls-key` | none | PEM private-key path; **feature-gated `tls`**, requires `--tls-cert` |
+| `--tls-cert` | none | PEM cert path; **feature-gated `tls`**, requires `--tls-key`; refused for now |
+| `--tls-key` | none | PEM private-key path; **feature-gated `tls`**, requires `--tls-cert`; refused for now |
 
 Worker (`WorkerArgs`):
 
@@ -130,7 +137,7 @@ Worker (`WorkerArgs`):
 |------|---------|-------|
 | `--coordinator`, `-c` | (required) | coordinator `HOST:PORT` |
 | `--token` | none | base64 token, or use `RELATIVIST_TOKEN` env var |
-| `--tls-ca` | none | PEM CA path; **feature-gated `tls`**; presence triggers a TLS handshake |
+| `--tls-ca` | none | PEM CA path; **feature-gated `tls`**; refused for now |
 
 Notes / current limitations:
 
@@ -253,7 +260,7 @@ OTel export as spec-defined and not fully exercised in this build.
 | (default) | `tracing`, `tracing-subscriber` | structured logging, `fmt::Layer`, `EnvFilter` |
 | `metrics` | `prometheus-client`, `axum` | `/metrics`, `/health`, `/ready` endpoints |
 | `otel` | `opentelemetry`, `opentelemetry_sdk` | distributed tracing export (OTLP/HTTP) |
-| `tls` | `rustls`, `tokio-rustls` | TLS 1.3 server-side transport (Tier 3) |
+| `tls` | `rustls`, `tokio-rustls` | certificate loading for Tier 3; the transport does not use it yet |
 
 ---
 
@@ -267,10 +274,7 @@ relativist coordinator --workers 2 --input net.bin
 relativist coordinator --workers 4 --bind 0.0.0.0:9000 --token auto --input net.bin
 RELATIVIST_TOKEN=<base64> relativist worker --coordinator HOST:9000
 
-# Tier 3 (token + TLS 1.3; build with --features tls)
-relativist coordinator --workers 4 --bind 0.0.0.0:9000 \
-  --token auto --tls-cert cert.pem --tls-key key.pem --input net.bin
-relativist worker --coordinator HOST:9000 --token <base64> --tls-ca ca.pem
+# Tier 3 (token + TLS 1.3) is not available yet: use Tier 2 inside a VPN or an SSH tunnel
 
 # Observability: JSON logs + raise reduction verbosity
 RUST_LOG=relativist_core::reduction=trace \

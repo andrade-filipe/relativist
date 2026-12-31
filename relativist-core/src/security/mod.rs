@@ -122,6 +122,9 @@ pub fn check_bind_warnings(bind: &SocketAddr, has_token: bool) {
 
 /// Build a SecurityConfig from CLI flags (SPEC-10 R1-R3, TASK-0138).
 ///
+/// TLS flags are always refused: without a token by SPEC-10 R4, and with one
+/// because no transport encrypts yet.
+///
 /// `token_flag`: value of --token (None = absent, Some("auto") = generate, Some(base64) = decode)
 /// `has_tls`: whether TLS flags were provided
 pub fn build_security_config(
@@ -150,6 +153,16 @@ pub fn build_security_config(
         return Err(SecurityError::Config(
             "TLS flags provided without --token. \
              TLS without token auth is insecure (any host can register)."
+                .into(),
+        ));
+    }
+
+    // No transport does a TLS handshake yet (#56), so Tier 3 would send the
+    // token and the data in clear under the name `Production`.
+    if tier == SecurityTier::Production {
+        return Err(SecurityError::TlsConfig(
+            "the TCP transport does not support TLS yet, so the connection would not be encrypted. \
+             Remove the --tls-* flags and use a private network, a VPN or an SSH tunnel."
                 .into(),
         ));
     }
@@ -235,10 +248,30 @@ mod tests {
         assert!(result.is_err());
     }
 
+    #[cfg(feature = "tls")]
     #[test]
-    fn test_build_security_config_tls_with_token() {
-        let config = build_security_config(Some("auto"), true).unwrap();
-        assert_eq!(config.tier, SecurityTier::Production);
+    fn test_coordinator_asks_for_tls_with_any_of_its_flags() {
+        use crate::config::{Cli, Command};
+        use clap::Parser;
+
+        let asks = |flags: &[&str]| {
+            let line = ["relativist", "coordinator", "-w", "1", "-i", "net.bin"];
+            let cli = Cli::try_parse_from(line.iter().chain(flags)).unwrap();
+            match cli.command {
+                Command::Coordinator(args) => args.asks_for_tls(),
+                _ => panic!("expected Coordinator"),
+            }
+        };
+        assert!(!asks(&[]));
+        assert!(asks(&["--tls-cert", "cert.pem"]));
+        assert!(asks(&["--tls-key", "key.pem"]));
+    }
+
+    #[test]
+    fn test_build_security_config_tls_with_token_refused_until_transport_has_tls() {
+        let error = build_security_config(Some("auto"), true).unwrap_err();
+        assert!(matches!(error, SecurityError::TlsConfig(_)), "{error}");
+        assert!(error.to_string().contains("not be encrypted"), "{error}");
     }
 
     #[test]
