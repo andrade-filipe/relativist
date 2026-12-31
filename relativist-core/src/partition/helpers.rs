@@ -4,7 +4,6 @@ use std::collections::{BTreeSet, HashMap};
 
 use std::collections::VecDeque;
 
-use crate::merge::GridConfig;
 use crate::net::{total_ports, AgentId, Net, PortId, PortRef, DISCONNECTED, PORTS_PER_SLOT};
 
 use super::types::{IdRange, WorkerId};
@@ -79,12 +78,12 @@ pub fn compute_id_ranges(num_workers: u32, base_next_id: u32) -> Vec<IdRange> {
 /// Under non-hybrid mode, remote workers take all indices `0..num_workers`
 /// by `WorkerId` ascending.
 pub fn compute_round_id_ranges(
-    config: &GridConfig,
+    hybrid_coordinator: bool,
     active_workers: &BTreeSet<WorkerId>,
     base_next_id: u32,
 ) -> HashMap<WorkerId, IdRange> {
     let k = active_workers.len() as u32;
-    let k_eff = k + if config.hybrid_coordinator { 1 } else { 0 };
+    let k_eff = k + if hybrid_coordinator { 1 } else { 0 };
 
     if k_eff == 0 {
         return HashMap::new();
@@ -93,14 +92,14 @@ pub fn compute_round_id_ranges(
     let ranges = compute_id_ranges(k_eff, base_next_id);
     let mut map = HashMap::with_capacity(k_eff as usize);
 
-    if config.hybrid_coordinator {
+    if hybrid_coordinator {
         // R8: self-partition is at index 0 (reserved WorkerId 0).
         map.insert(0, ranges[0]);
     }
 
     // Assign ranges to remote workers by WorkerId ascending.
     // Index offset is 1 if hybrid, 0 if not.
-    let offset = if config.hybrid_coordinator { 1 } else { 0 };
+    let offset = if hybrid_coordinator { 1 } else { 0 };
     for (i, &worker_id) in active_workers.iter().enumerate() {
         map.insert(worker_id, ranges[i + offset]);
     }
@@ -131,11 +130,11 @@ pub fn compute_round_id_ranges(
         // Density: build the set of consumed `partition_index` values and
         // assert it equals exactly `{0, 1, ..., K_eff - 1}` (R11a).
         let mut consumed_indices: Vec<u32> = Vec::with_capacity(k_eff as usize);
-        if config.hybrid_coordinator {
+        if hybrid_coordinator {
             consumed_indices.push(0);
         }
         for &wid in active_workers {
-            if let Some(idx) = partition_index_of(wid, active_workers, config.hybrid_coordinator) {
+            if let Some(idx) = partition_index_of(wid, active_workers, hybrid_coordinator) {
                 consumed_indices.push(idx);
             }
         }
@@ -1160,16 +1159,11 @@ mod tests {
 
     #[test]
     fn test_compute_round_id_ranges_hybrid() {
-        let config = GridConfig {
-            hybrid_coordinator: true,
-            ..GridConfig::default()
-        };
-
         let mut active = BTreeSet::new();
         active.insert(10);
         active.insert(5);
 
-        let ranges = compute_round_id_ranges(&config, &active, 100);
+        let ranges = compute_round_id_ranges(true, &active, 100);
 
         // K_eff = 2 (remote) + 1 (hybrid) = 3
         assert_eq!(ranges.len(), 3);
@@ -1195,16 +1189,11 @@ mod tests {
 
     #[test]
     fn test_compute_round_id_ranges_non_hybrid() {
-        let config = GridConfig {
-            hybrid_coordinator: false,
-            ..GridConfig::default()
-        };
-
         let mut active = BTreeSet::new();
         active.insert(1);
         active.insert(2);
 
-        let ranges = compute_round_id_ranges(&config, &active, 0);
+        let ranges = compute_round_id_ranges(false, &active, 0);
 
         // K_eff = 2
         assert_eq!(ranges.len(), 2);
@@ -1220,9 +1209,8 @@ mod tests {
 
     #[test]
     fn test_compute_round_id_ranges_empty() {
-        let config = GridConfig::default();
         let active = BTreeSet::new();
-        let ranges = compute_round_id_ranges(&config, &active, 0);
+        let ranges = compute_round_id_ranges(false, &active, 0);
         assert!(ranges.is_empty());
     }
 
