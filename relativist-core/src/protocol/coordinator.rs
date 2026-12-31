@@ -440,7 +440,14 @@ pub async fn process_join_request(
     Ok(Some(worker_id))
 }
 
+/// How long a new connection may take to send its `Register` (SPEC-10 R32).
+const REGISTER_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Accepts and authenticates workers (SPEC-06 R17, R24; SPEC-10 R14-R17).
+///
+/// A connection that sends no valid `Register` (a port scan, a client that gives
+/// up) is dropped with a warning. It never ends the wait for the other workers,
+/// whose limit is `worker_connect_timeout`.
 pub async fn accept_workers(
     config: &NodeConfig,
     token: Option<&AuthToken>,
@@ -459,7 +466,18 @@ pub async fn accept_workers(
             let mut stream = transport.accept().await?;
 
             // Read Register message from worker (SPEC-10 R14)
-            let (msg, _) = recv_frame(&mut stream, config.max_payload_size).await?;
+            let register = recv_frame(&mut stream, config.max_payload_size);
+            let msg = match tokio::time::timeout(REGISTER_TIMEOUT, register).await {
+                Ok(Ok((msg, _))) => msg,
+                Ok(Err(e)) => {
+                    tracing::warn!("Dropped a connection that did not register: {}", e);
+                    continue;
+                }
+                Err(_) => {
+                    tracing::warn!("Dropped a connection that sent nothing for 30 s");
+                    continue;
+                }
+            };
 
             match msg {
                 Message::Register(payload) => {
@@ -509,12 +527,15 @@ pub async fn accept_workers(
                         }
                     }
 
-                    // Assign worker ID and send Ack
+                    // Assign worker ID and send Ack. The id is taken only when the
+                    // Ack went out, so that the ids have no gap.
                     let worker_id = next_worker_id;
-                    next_worker_id += 1;
-
                     let ack = Message::RegisterAck(RegisterAckPayload { worker_id });
-                    send_frame(&mut stream, &ack).await?;
+                    if let Err(e) = send_frame(&mut stream, &ack).await {
+                        tracing::warn!("Dropped a worker that left before its Ack: {}", e);
+                        continue;
+                    }
+                    next_worker_id += 1;
 
                     tracing::info!("Worker {} registered (id={})", streams.len() + 1, worker_id);
                     streams.push(stream);
@@ -1824,6 +1845,53 @@ mod tests {
         let mut transport = TcpTransport::new(addr, TransportConfig::default());
         let result = accept_workers(&config, None, &mut transport, false).await;
         assert!(matches!(result, Err(ProtocolError::Timeout { .. })));
+    }
+
+    /// One connection closes at once and one sends garbage. The worker that comes
+    /// after them still registers, with the first id.
+    #[tokio::test]
+    async fn test_accept_workers_survives_connections_that_never_register() {
+        let (mut server, mut client) = ChannelTransport::pair(3, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        drop(client.connect().await.unwrap());
+        let mut garbage = client.connect().await.unwrap();
+        garbage.write_all(&[0xFF; 64]).await.unwrap();
+
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
+    }
+
+    /// A connection that sends nothing holds the wait for `REGISTER_TIMEOUT`, not
+    /// until its end. The clock is a pretend one: it jumps when everybody waits.
+    #[tokio::test(start_paused = true)]
+    async fn test_accept_workers_drops_a_silent_connection() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: REGISTER_TIMEOUT * 4,
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        let _silent = client.connect().await.unwrap();
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
     }
 
     #[tokio::test]
