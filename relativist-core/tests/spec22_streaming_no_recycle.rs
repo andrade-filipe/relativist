@@ -248,18 +248,49 @@ fn it_0591_02_cross_feature_isomorphism_strategy_b() {
 // IT-0591-04: CI matrix includes streaming-no-recycle column
 // ---------------------------------------------------------------------------
 
-/// The arguments of each `cargo nextest run` in `check.sh`, one per column, in
-/// file order.
+/// The arguments of each `cargo nextest run` that a pull request runs, one per
+/// column, in file order.
 ///
-/// CI runs `./check.sh` and nothing else on a pull request, so those lines are
-/// what this repo declares about which tests CI runs. IT-0591-04/05 used to read
-/// the `test-args:` inputs of `.github/workflows/ci.yml`, which is gone.
+/// CI runs `./check.sh` and nothing else on a pull request, and `check.sh` runs
+/// the steps named in `PULL_REQUEST=(...)`. A `step_<name>()` that is defined and
+/// not listed there runs nowhere, so it does not count.
 fn ci_test_args() -> Vec<String> {
-    include_str!("../../check.sh")
+    ci_test_args_of(include_str!("../../check.sh"))
+}
+
+fn ci_test_args_of(script: &str) -> Vec<String> {
+    let listed: Vec<&str> = script
+        .lines()
+        .find_map(|l| l.strip_prefix("PULL_REQUEST=(")?.strip_suffix(')'))
+        .expect("check.sh must name the steps of a pull request in PULL_REQUEST=(...)")
+        .split_whitespace()
+        .collect();
+    script
         .lines()
         .filter_map(|l| l.split_once("cargo nextest run "))
+        .filter(|(head, _)| {
+            head.strip_prefix("step_")
+                .and_then(|h| h.split_once("()"))
+                .is_some_and(|(name, _)| listed.contains(&name))
+        })
         .map(|(_, args)| args.trim_end_matches([' ', ';', '}']).to_string())
         .collect()
+}
+
+/// A step that is defined and not listed in `PULL_REQUEST` runs nowhere.
+#[test]
+fn a_step_left_out_of_the_pull_request_list_does_not_count() {
+    let script = "PULL_REQUEST=(fmt test)
+step_test()            { cargo nextest run --workspace --lib; }
+step_test-streaming()  { cargo nextest run --lib --features streaming-no-recycle; }
+";
+    assert_eq!(ci_test_args_of(script), ["--workspace --lib"]);
+}
+
+#[test]
+#[should_panic(expected = "check.sh must name the steps of a pull request")]
+fn a_script_without_the_pull_request_list_is_rejected() {
+    ci_test_args_of("step_test() { cargo nextest run --workspace --lib; }\n");
 }
 
 /// IT-0591-04: `check.sh` has a `cargo nextest run` that enables the
