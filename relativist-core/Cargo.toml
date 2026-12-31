@@ -62,7 +62,7 @@ rand = "0.9"
 # Arbitrary-precision unsigned integers (SPEC-27 v3 §2 BigUint definition).
 # Used by `horner_oracle::horner_serial` and `biguint_readback::decode_biguint`
 # to avoid overflow when polynomial evaluations exceed `u64::MAX`.
-num-bigint = "0.4"
+num-bigint = "0.5"
 
 # Compile-time type assertions (SPEC-22 §4.4 Send+Sync — TASK-0488)
 static_assertions = "1"
