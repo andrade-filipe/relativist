@@ -75,8 +75,8 @@ Security (SPEC-10):
 |------|---------|-------------|
 | `--token <auto\|BASE64>` | none | `auto` to generate, or a base64 token. |
 | `--token-file <PATH>` | `./relativist-token` | Where to write the generated token. |
-| `--tls-cert <PATH>` | none | TLS cert (PEM); requires `--tls-key`. Feature `tls` only. |
-| `--tls-key <PATH>` | none | TLS key (PEM); requires `--tls-cert`. Feature `tls` only. |
+| `--tls-cert <PATH>` | none | TLS cert (PEM); requires `--tls-key`. Feature `tls` only; refused for now, no transport encrypts yet. |
+| `--tls-key <PATH>` | none | TLS key (PEM); requires `--tls-cert`. Feature `tls` only; refused for now. |
 
 Transport (SPEC-17/18):
 
@@ -138,7 +138,7 @@ relativist worker -c 192.168.1.100:9000 --token "<base64>"
 | `--keepalive <SECS>` | `30` | TCP keepalive idle; `0` disables. |
 | `--compression-threshold <BYTES>` | `1024` | LZ4 frame threshold; `0` compresses every frame. |
 | `--use-zero-copy` | `false` | rkyv archive (requires `--features zero-copy`). |
-| `--tls-ca <PATH>` | none | CA cert (PEM) verifying the coordinator. Feature `tls` only. |
+| `--tls-ca <PATH>` | none | CA cert (PEM) verifying the coordinator. Feature `tls` only; refused for now. |
 
 ## local
 

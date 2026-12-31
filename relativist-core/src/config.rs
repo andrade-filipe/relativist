@@ -319,12 +319,12 @@ pub struct CoordinatorArgs {
     #[arg(long, default_value_t = 16)]
     pub max_pending_lifetime: u32,
 
-    /// TLS certificate file (PEM), requires --tls-key (SPEC-10 R25).
+    /// TLS certificate file (PEM), requires --tls-key (SPEC-10 R25). Refused for now: no transport encrypts yet.
     #[cfg(feature = "tls")]
     #[arg(long)]
     pub tls_cert: Option<std::path::PathBuf>,
 
-    /// TLS private key file (PEM), requires --tls-cert (SPEC-10 R25).
+    /// TLS private key file (PEM), requires --tls-cert (SPEC-10 R25). Refused for now.
     #[cfg(feature = "tls")]
     #[arg(long)]
     pub tls_key: Option<std::path::PathBuf>,
@@ -386,7 +386,7 @@ pub struct WorkerArgs {
     #[arg(long, default_value_t = false)]
     pub use_zero_copy: bool,
 
-    /// TLS CA certificate file (PEM) for verifying coordinator (SPEC-10 R26).
+    /// TLS CA certificate file (PEM) for verifying coordinator (SPEC-10 R26). Refused for now.
     #[cfg(feature = "tls")]
     #[arg(long)]
     pub tls_ca: Option<std::path::PathBuf>,
