@@ -23,8 +23,8 @@ Exit 0 is pass, 1 is fail, 2 is "could not judge" (a tool is missing), which is 
   file in `tests/` that covers it. So a test that defends G1 or the core goes in the library, next to the code.
 - A change to the core names the invariant it keeps (`docs/theory/invariants.md`). `--skip-g1` compares only symbol counts: it is
   not proof of G1.
-- Never run the whole `cargo test` on a developer machine: `d014_stop_rule_oom` asks for memory until the kernel kills
-  something. Name the file: `cargo test --test <name>`.
+- Do not run the whole `cargo test` on a developer machine: it is long, and CI runs it once a week. Name the file:
+  `cargo test --test <name>`.
 - A test that cannot run is `#[ignore]`d with a reason. Three tests here printed "skipped" and passed.
 
 ## What has broken before
