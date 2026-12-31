@@ -110,7 +110,7 @@ cargo build
 cargo run --release -- local --workers 4 -i test.bin -o out.bin
 
 # Distributed (two terminals)
-cargo run --release -- coordinator --workers 2 --port 9000 -i test.bin -o out.bin
+cargo run --release -- coordinator --workers 2 --bind 127.0.0.1:9000 -i test.bin -o out.bin
 cargo run --release -- worker --coordinator localhost:9000
 ```
 

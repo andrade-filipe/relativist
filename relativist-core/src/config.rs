@@ -2586,4 +2586,73 @@ mod tests {
             _ => unreachable!(),
         }
     }
+
+    /// The `coordinator` and `worker` commands in the code blocks of `text`, as
+    /// argument lists. A word with a shell variable in it becomes `1`.
+    fn documented_commands(text: &str) -> Vec<Vec<String>> {
+        let (mut commands, mut line, mut in_block) = (Vec::new(), String::new(), false);
+        for raw in text.lines() {
+            if raw.trim_start().starts_with("```") {
+                in_block = !in_block;
+                continue;
+            }
+            if !in_block || raw.trim_start().starts_with('#') {
+                continue;
+            }
+            if let Some(head) = raw.trim_end().strip_suffix('\\') {
+                line.push_str(head);
+                line.push(' ');
+                continue;
+            }
+            line.push_str(raw);
+            // `$(...)` holds spaces: make it one variable before the split.
+            while let Some(start) = line.find("$(") {
+                let end = start + line[start..].find(')').expect("unclosed `$(`");
+                line.replace_range(start..=end, "$SUB");
+            }
+            let line = std::mem::take(&mut line).replace('"', "");
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let Some(at) = words.windows(2).position(|w| {
+                (w[0] == "--" || w[0].starts_with("relativist"))
+                    && matches!(w[1], "coordinator" | "worker")
+            }) else {
+                continue;
+            };
+            let args = words[at + 1..]
+                .iter()
+                .take_while(|w| !(w.contains('>') || matches!(**w, "|" | "||" | "&&" | "&")))
+                .map(|w| if w.contains('$') { "1" } else { *w });
+            commands.push(
+                std::iter::once("relativist")
+                    .chain(args)
+                    .map(String::from)
+                    .collect(),
+            );
+        }
+        commands
+    }
+
+    #[test]
+    fn documented_commands_parse() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut errors = Vec::new();
+        // The counts stop the test from passing because it found nothing.
+        for (file, count) in [
+            ("CONTRIBUTING.md", 2),
+            ("docs/benchmarks/phase-3-lan.md", 10),
+            ("docs/reference/troubleshooting.md", 0),
+        ] {
+            let text = std::fs::read_to_string(root.join(file)).expect(file);
+            let commands = documented_commands(&text);
+            assert_eq!(commands.len(), count, "commands found in {file}");
+            for command in commands {
+                if let Err(e) = Cli::try_parse_from(&command) {
+                    let message = e.to_string();
+                    let first = message.lines().next().unwrap_or_default();
+                    errors.push(format!("{file}: {}\n    {first}", command.join(" ")));
+                }
+            }
+        }
+        assert!(errors.is_empty(), "\n{}", errors.join("\n"));
+    }
 }

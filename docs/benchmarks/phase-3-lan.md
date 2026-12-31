@@ -212,9 +212,8 @@ Drift < 100 ms.
 ### 5. Gerar e distribuir token
 
 ```bash
-relativist coordinator --workers 1 --bind 127.0.0.1:9999 \
-    --token auto --token-file /tmp/rel-token \
-    --dry-run 2>/dev/null || true
+# 32 bytes aleatorios em base64, o formato que `--token` aceita
+(umask 077 && openssl rand -base64 32 > /tmp/rel-token)
 chmod 600 /tmp/rel-token
 
 for W in 10.0.0.11 10.0.0.12 10.0.0.13 10.0.0.14; do
@@ -342,7 +341,7 @@ METRICS=/tmp/axis1_metrics.json
 # Coordinator com features default (Axis 1)
 relativist-axis1 coordinator \
     --workers 4 --bind 0.0.0.0:9000 \
-    --auth-token "$TOKEN" \
+    --token "$TOKEN" \
     --delta-mode \
     --chunk-size 10000 \
     --max-pending-lifetime 16 \
@@ -361,7 +360,7 @@ Em **cada** worker, em terminais paralelos (ou via tmux/screen):
 TOKEN=$(cat /tmp/rel-token)
 relativist-axis1 worker \
     --coordinator 10.0.0.10:9000 \
-    --auth-token "$TOKEN" \
+    --token "$TOKEN" \
     --recv-buffer 4194304 --send-buffer 4194304 \
     --log-format json
 ```
@@ -389,12 +388,12 @@ for BENCH in ep_annihilation_con dual_tree condup_expansion; do
         for I in $(seq 1 "$W"); do
           HOST="10.0.0.$((10 + I))"
           ssh "$USER@$HOST" "relativist-axis1 worker \
-              --coordinator 10.0.0.10:9000 --auth-token $TOKEN \
+              --coordinator 10.0.0.10:9000 --token $TOKEN \
               --log-format json" >"$RESULTS/${SLOT}_w${I}.log" 2>&1 &
         done
         # Lance o coordinator
         relativist-axis1 coordinator --workers "$W" --bind 0.0.0.0:9000 \
-            --auth-token "$TOKEN" --delta-mode \
+            --token "$TOKEN" --delta-mode \
             -i "$INPUT" \
             -o "$RESULTS/${SLOT}_out.bin" \
             -m "$RESULTS/${SLOT}_metrics.json" \
@@ -473,7 +472,7 @@ METRICS=/tmp/axis2_metrics.json
 
 relativist-axis2 coordinator \
     --workers 4 --bind 0.0.0.0:9000 \
-    --auth-token "$TOKEN" \
+    --token "$TOKEN" \
     --delta-mode \
     --use-zero-copy \
     --chunk-size 10000 \
@@ -490,7 +489,7 @@ relativist-axis2 coordinator \
 TOKEN=$(cat /tmp/rel-token)
 relativist-axis2 worker \
     --coordinator 10.0.0.10:9000 \
-    --auth-token "$TOKEN" \
+    --token "$TOKEN" \
     --use-zero-copy \
     --recv-buffer 4194304 --send-buffer 4194304 \
     --log-format json
