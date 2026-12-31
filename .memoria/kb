@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""kb: reads an Open Knowledge Format 0.3 bundle and tells an agent how much each note weighs. Our rules: index.md.
+
+  kb check [dir] [--strict]   judge the bundle: 0 pass, 1 fail (--strict also fails on warnings)
+  kb find <words>             at most 8 lines, best first: id, type, weight, description
+  kb show <id>                one note, its weight, how to treat it, one line per neighbour
+  kb index [--max N]          every note in force in one line each, under N tokens (default 1500)
+
+-d <dir> picks the bundle; the default is docs/kb when it exists, else the current directory.
+"""
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import re
+import sqlite3
+import sys
+import unicodedata
+from urllib.parse import unquote
+
+HANDLING = {  # a type exists only if it changes what the agent does
+    "rule": "comply. If the code disagrees, one of the two is a bug: say so. Change a rule in its own PR",
+    "decision": "settled. Reopen it only with a new fact, in a new note that replaces it",
+    "fact": "true when verified. Reality wins: check it again before an act you cannot undo",
+    "guide": "follow the steps. If a step fails, fix this note",
+    "idea": "inspiration only. Never give it as a fact or as a reason",
+}
+CAUTION = {"UNVERIFIED": ". A lead: check the source before you rely on it. It loses to any verified note",
+           "STALE": ". It was true then: check the source before you rely on it",
+           "RETIRED": ". Nothing took its place. Do not use it", "NOT": ". Do not use it as current"}
+RELATIONS = ("depends-on", "contradicts", "proven-by")
+FIELDS = ("type", "title", "description", "resource", "tags", "aliases", "sources", "usage_window", "generated", "verified",
+          "status", "superseded_by", "stale_after",
+          "serve_quando")  # the situation in which an unused idea helps, in the words of who has the problem
+SKIP = {"node_modules", "target", "build", "dist"}
+LINK = re.compile(r"(?<!!)\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(<?([^)>\s]+)>?[^)]*\)")
+TYPED = re.compile(r"^- ([a-z][a-z-]*): (?=\[)")
+KEY = re.compile(r"([\w.-]+):(?:\s+|$)")
+
+
+def read_yaml(text, problems, first=1):
+    """The YAML that notes need: plain and quoted values, lists and maps, flow or block. Anything else is a problem, never a guess."""
+    def flow(s, i, no, closers):
+        i += len(s[i:]) - len(s[i:].lstrip())
+        if s[i:i + 1] in ("{", "["):
+            end, out, i = {"{": "}", "[": "]"}[s[i]], {} if s[i] == "{" else [], i + 1
+            while s[i:].strip()[:1] != end:
+                key = KEY.match(s[i:].lstrip()) if end == "}" else None
+                if not s[i:].strip() or (end == "}" and not key):
+                    raise ValueError("list or map not closed on its line")
+                i += len(s[i:]) - len(s[i:].lstrip()) + (key.end() if key else 0)
+                value, i = flow(s, i, no, "," + end)
+                out.update({key[1]: value}) if key else out.append(value)
+                i += s[i:].lstrip().startswith(",") and s[i:].index(",") + 1
+            return out, s.index(end, i) + 1
+        if quoted := re.match(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^']|'')*'", s[i:]):
+            raw = quoted[0]
+            return json.loads(raw) if raw[0] == '"' else raw[1:-1].replace("''", "'"), i + len(raw)
+        plain = re.match(rf"[^{re.escape(closers)}]*" if closers else r".*?(?= #|$)", s[i:])[0]
+        if re.search(r"^[`@%&*!|>'\"\]}#,]|^[-?:] |: |:$", plain.strip()):
+            raise ValueError("quote this value: YAML reads it as something else")
+        return plain.strip() or None, i + len(plain)
+
+    def value(s, no):
+        try:
+            out, end = flow(s, 0, no, "")
+            if re.match(r"\s*(#|$)", s[end:]):
+                return out
+            problems.append((no, "text after the end of the value"))
+        except ValueError as e:
+            problems.append((no, str(e)))
+
+    def block(lines):
+        out = [] if lines and re.match(r"- ", lines[0][2]) else {}
+        while lines:
+            no, indent, line = lines.pop(0)
+            key = None if isinstance(out, list) else KEY.match(line)
+            if not key and not (isinstance(out, list) and line.startswith("- ")) or (key and key[1] in out):
+                problems.append((no, f"{'field written twice' if key else 'not a field on one line'}: {line[:40]}"))
+                continue
+            sub, rest = [], line[key.end() if key else 2:].strip()
+            while lines and (lines[0][1] > indent or (key and not rest and lines[0][1] == indent and lines[0][2].startswith("- "))):
+                sub.append(lines.pop(0))
+            if not key and KEY.match(rest):
+                item = block([(no, indent + 2, rest), *sub])
+            else:
+                item = value(" ".join([rest, *(t for *_, t in sub)]), no) if rest else block(sub) if sub else None
+            out.update({key[1]: item}) if key else out.append(item)
+        return out
+    lines = [(no, len(x) - len(x.lstrip()), x.strip()) for no, x in enumerate(text.splitlines(), first)]
+    return block([x for x in lines if x[2] and x[2][0] != "#"])
+
+
+def moment(text):
+    """An OKF timestamp: a date-time with an offset, or a date, which is the start of that day in UTC. None if malformed."""
+    try:
+        when = datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+        when = when.replace(tzinfo=datetime.timezone.utc) if re.fullmatch(r"\d{4}-\d\d-\d\d", text) else when
+        return when if when.tzinfo else None
+    except (TypeError, ValueError):
+        return None
+
+
+NOW = moment(os.environ.get("KB_NOW")) or datetime.datetime.now(datetime.timezone.utc)
+
+
+def many(value):  # OKF: one item is a list with one item; empty is absent
+    return value if isinstance(value, list) else [value] if value else []
+
+
+def blank_code(text):
+    """Same length, code replaced by spaces, so offsets and line numbers still match."""
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+    text = re.sub(r"^(```|~~~).*?^\1[^\n]*$", blank, text, flags=re.M | re.S)
+    return re.sub(r"(`+)(?!`).+?(?<!`)\1(?!`)", blank, text)
+
+
+def fold(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+
+
+class Note:
+    def __init__(self, path, ident, bundle):
+        self.path, self.id, self.bundle, self.links, self.problems, self.successor = path, ident, bundle, [], [], None
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        head = re.match(r"---\n(.*?\n)?---(?:\n|$)", text, re.S)
+        meta = read_yaml(head[1] or "", self.problems, 2) if head else {}
+        self.meta, self.unread = meta if isinstance(meta, dict) else {}, bool(self.problems)
+        start = head.end() if head else 0
+        self.body, offset = text[start:], text[:start].count("\n") + 1
+        for i, (line, original) in enumerate(zip(blank_code(self.body).split("\n"), self.body.split("\n")), offset):
+            typed = TYPED.match(line)
+            self.links += [(typed[1] if typed else "mentions", original[m.start(1):m.end(1)], m[2], i) for m in LINK.finditer(line)]
+            if re.search(r"\[\[[^\]]+\]\]", line):
+                self.problems.append((i, "wikilink: neither GitHub nor OKF reads it; use [text](../type/name.md)"))
+        self.sources = [s for s in many(self.meta.get("sources")) if isinstance(s, dict) and s.get("resource")]
+        self.status = self.meta.get("status") or "stable"
+        self.generated = self.meta.get("generated") if isinstance(self.meta.get("generated"), dict) else {}
+        self.events = [(moment(e["at"]), str(e["by"])) for e in many(self.meta.get("verified"))
+                       if isinstance(e, dict) and e.get("by") and moment(e.get("at"))]
+        self.edited = moment(self.generated.get("at"))
+        current = [e for e in self.events if not self.edited or e[0] >= self.edited]  # an edit undoes the checks before it
+        self.verified = max(current, key=lambda e: (e[1].startswith("human:"), e[0]), default=None)
+        self.stale = bool(stale := self.meta.get("stale_after")) and (not moment(stale) or NOW >= moment(stale))
+        title = re.search(r"^# (.+)$", self.body, re.M)
+        self.title = str(self.meta.get("title") or (title[1] if title else ident))
+
+    def weight(self):
+        if self.status == "deprecated":
+            return f"SUPERSEDED by {self.successor.id}" if self.successor else "RETIRED"
+        if self.status not in ("stable", "draft"):
+            return f"NOT CURRENT, status {self.status}"
+        if self.stale:
+            return f"STALE since {self.meta['stale_after']}"
+        if self.verified:
+            tier = "human-reviewed" if self.verified[1].startswith("human:") else "machine-confirmed"
+            return f"{tier} {self.verified[0].date()} by {self.verified[1]}"
+        return f"UNVERIFIED since the edit of {self.edited.date()}" if self.events else "UNVERIFIED"
+
+    def line(self):
+        return f"{self.id} · {self.meta.get('type')} · {self.weight()} · {self.meta.get('description') or ''}"
+
+    def target(self, href):
+        """The local file a link points at; None for a URL or an anchor of the same page."""
+        if re.match(r"[a-z][a-z0-9+.-]*:", href, re.I) or href.startswith("#"):
+            return None
+        return pathlib.Path(os.path.normpath((self.bundle if href.startswith("/") else self.path.parent) / unquote(href.split("#")[0]).lstrip("/")))
+
+
+class Bundle:
+    def __init__(self, folder):
+        self.dir, self.notes = pathlib.Path(folder).resolve(), {}
+        self.repo = next((up for up in [self.dir, *self.dir.parents] if (up / ".git").exists()), self.dir)
+        self.doors = [Note(p, p.name, self.dir) for p in dict.fromkeys(
+            [self.dir / "index.md", self.dir / "AGENTS.md", self.repo / "AGENTS.md"]) if p.is_file()]
+        for path in sorted(self.dir.rglob("*.md")):
+            parts = path.relative_to(self.dir).parts
+            if any(p[0] in "._" or p in SKIP for p in parts) or path.name in ("index.md", "log.md", "AGENTS.md", "CLAUDE.md"):
+                continue
+            note = Note(path, "/".join(parts)[:-3], self.dir)
+            if set(note.meta) & {"type", "description", "sources", "verified"} or (note.unread and not note.meta):  # or unreadable
+                self.notes[note.id] = note
+        by_path = {n.path: n for n in self.notes.values()}
+        self.edges = [(n, rel, by_path[n.target(href)]) for n in self.notes.values()
+                      for rel, href in [(rel, href) for rel, _, href, _ in n.links] + [("source", str(s["resource"])) for s in n.sources]
+                      if n.target(href) in by_path and n.target(href) != n.path]
+        after = {n: by_path.get(n.target(str(n.meta["superseded_by"]))) for n in by_path.values() if n.meta.get("superseded_by")}
+        self.circles = set()
+        for old in after:  # follow the chain, so an old note names the one in force
+            chain = [old]
+            while (newer := after.get(chain[-1])) and newer not in chain:
+                chain.append(newer)
+            if newer:
+                self.circles.add(old)
+            old.successor = chain[-1] if len(chain) > 1 and not newer else None
+
+    def check(self):
+        """Errors are bad YAML, a broken link and the four rules of index.md. Everything else is an 'aviso:' line."""
+        errors, warnings = [], []
+
+        def err(n, line, text, into=errors):
+            into.append(f"{os.path.relpath(n.path, self.dir)}:{line}: {'error' if into is errors else 'aviso'}: {text}")
+
+        warn = lambda n, line, text: err(n, line, text, warnings)  # noqa: E731
+        if not self.doors:
+            warnings.append(f"{self.dir}: aviso: no index.md or AGENTS.md: the bundle has no entrance")
+        elif self.doors[0].id == "index.md" and not self.doors[0].meta.get("okf_version"):
+            warn(self.doors[0], 1, 'no okf_version: start index.md with okf_version: "0.3"')
+        if not self.notes:  # a wrong folder must never pass as ok
+            errors.append(f"{self.dir}: error: no note found")
+        for n in [*self.doors, *self.notes.values()]:
+            for line, text in n.problems:
+                err(n, line, text)
+            for rel, label, href, line in n.links:
+                target = n.target(href)
+                if href.startswith("/"):
+                    err(n, line, f"{href} starts at the bundle root, and GitHub and Obsidian open it from another; use a relative path")
+                elif target and not target.is_relative_to(self.repo):
+                    err(n, line, f"link leaves the repository: {href}")
+                elif target and not target.exists():
+                    err(n, line, f"broken link: {href}")
+                elif rel == "proven-by" and target and target.is_file() and label.startswith("`"):
+                    if label.strip("`").split("::")[-1] not in target.read_text(encoding="utf-8", errors="ignore"):
+                        warn(n, line, f"proof is gone: {label} is not in {href}")
+                if n not in self.doors and rel not in (*RELATIONS, "mentions"):
+                    warn(n, line, f"unknown relation '{rel}'; use one of {', '.join(RELATIONS)}")
+        for n in self.notes.values():
+            kind, relations, has, author = n.meta.get("type"), {rel for rel, *_ in n.links}, n.meta.get, n.generated.get("by")
+            own, new = [by for _, by in n.events if by == author and not by.startswith("human:")], str(has("superseded_by") or "")
+            must = {  # the four rules; the fourth, relative links, is judged above
+                "no type": not kind,
+                f"type '{kind}' has no handling; use one of {', '.join(HANDLING)}": kind and kind not in HANDLING,
+                "no description": not has("description"),
+                "no sources: say where to check it, sources: [{ resource: ... }]": not n.sources,
+                "verified without generated { by, at }: a later edit would keep the weight": has("verified") and not (author and n.edited),
+                f"{author} wrote this note and cannot verify it": own,
+                f"broken link in superseded_by: {new}": new and not (n.target(new) or n.path).exists()}
+            wrong = {
+                "verified: expected { by: <who>, at: <date-time> }": len(n.events) != len(many(has("verified"))),
+                "verified in the future": any(at > NOW for at, _ in n.events),
+                "verified without a proven-by link": has("verified") and "proven-by" not in relations,
+                "stale_after: expected a date or a date-time with offset": has("stale_after") and not moment(has("stale_after")),
+                "contradicts without x-kb-owner: name who settles it": "contradicts" in relations and not has("x-kb-owner"),
+                f"status '{n.status}': use draft, stable or deprecated": n.status not in ("draft", "stable", "deprecated"),
+                "superseded_by only counts with status: deprecated": has("superseded_by") and n.status != "deprecated",
+                "superseded_by goes round in a circle": n in self.circles,
+                f"superseded_by does not lead to a note: {has('superseded_by')}":
+                    has("superseded_by") and not n.successor and n not in self.circles}
+            for text in [t for t, is_wrong in must.items() if is_wrong]:
+                err(n, 1, text)
+            for text in [t for t, is_wrong in wrong.items() if is_wrong] + [
+                    f"unknown field '{k}'; our own fields start with x-" for k in n.meta if k not in FIELDS and not k.startswith("x-")]:
+                warn(n, 1, text)
+            if n.status == "deprecated":
+                if n.successor and not n.successor.verified:
+                    warn(n, 1, f"replaced by {n.successor.id}, which is {n.successor.weight()}: verify it")
+                continue
+            if n.stale:
+                warn(n, 1, f"stale since {has('stale_after')}: verify it again, or replace it")
+            for b in [b for a, rel, b in self.edges if a is n and rel == "depends-on"]:
+                if b.status == "deprecated" or (n.verified and (b.stale or not b.verified)):
+                    warn(n, 1, f"depends on {b.id}, {b.weight()}")
+        reached = {door.target(href) for door in self.doors for _, _, href, _ in door.links}
+        links = self.edges + [(n, "superseded-by", n.successor) for n in self.notes.values() if n.successor]
+        while grown := {x.path for a, _, b in links if {a.path, b.path} & reached for x in (a, b)} - reached:
+            reached |= grown
+        for n in [n for n in self.notes.values() if n.path not in reached]:
+            warn(n, 1, "orphan: no path from index.md or AGENTS.md reaches it")
+        return errors, warnings
+
+    def show(self, name):
+        name = name.removesuffix(".md")
+        n, out = self.notes.get(name), []  # else: any case, with or without the folder, or an alias
+        hits = [] if n else [x for x in self.notes.values() if name.casefold() in [
+            str(s).casefold() for s in (x.id, x.id.rsplit("/", 1)[-1], *many(x.meta.get("aliases")))]]
+        if len(hits) > 1:
+            sys.exit(f"kb: '{name}' names {len(hits)} notes, say which: {', '.join(x.id + '.md' for x in hits)}")
+        if not (n := n or next(iter(hits), None)):
+            near = ", ".join(x.id for x in self.find(re.split(r"\W+", name))[:3])
+            sys.exit(f"kb: no note '{name}'" + (f". Near: {near}" if near else ""))
+        if n.status == "deprecated" and n.successor:  # settle it here: the old text never reaches the context
+            out.append(f"{n.id} is SUPERSEDED by {n.successor.id}. Do not use it. In force:\n")
+            n = n.successor
+        out.append(f"{n.id} · {n.meta.get('type')}: {HANDLING.get(n.meta.get('type'), 'unknown type')}")
+        out.append(f"weight: {n.weight()}{CAUTION.get(n.weight().split()[0], '')}")
+        out += [f"helps when: {' / '.join(map(str, many(n.meta['serve_quando'])))}"] if n.meta.get("serve_quando") else []
+        out += [f"source: {s['resource']}" + (f" ({s['title']})" if s.get("title") else "") for s in n.sources]
+        out += [f"{rel}: {label} {href}" for rel, label, href, _ in n.links if rel == "proven-by"]
+        body = "\n".join(x for x in n.body.split("\n") if not TYPED.match(x))
+        out.append("\n" + re.sub(r"\n{3,}", "\n\n", body).strip() + "\n")
+        for a, rel, b in [e for e in dict.fromkeys(self.edges) if n in (e[0], e[2])]:
+            conflict = f" · OPEN CONFLICT, {a.meta.get('x-kb-owner')} settles it" if rel == "contradicts" else ""
+            out.append(f"{rel} {'->' if a is n else '<-'} {(b if a is n else a).line()}{conflict}")
+        return "\n".join(out)
+
+    def find(self, words):
+        """BM25 from the SQLite that ships with Python: a rare word weighs more than one that every note has."""
+        words = [w for w in dict.fromkeys(re.findall(r"[^\W_]+", fold(" ".join(words)))) if len(w) > 1]
+        notes, db = list(self.notes.values()), sqlite3.connect(":memory:")
+        db.execute("create virtual table t using fts5(name, description, helps, body)")
+        db.executemany("insert into t(rowid, name, description, helps, body) values (?, ?, ?, ?, ?)", [(i, *map(fold, (
+            " ".join([n.id, n.title, *map(str, many(n.meta.get("aliases")))]), str(n.meta.get("description") or ""),
+            " ".join(map(str, many(n.meta.get("serve_quando")))), n.body))) for i, n in enumerate(notes)])
+        query = " OR ".join(f'"{w[:6]}"*' if len(w) > 5 else f'"{w}"' for w in words)  # six letters: "dependent" finds "dependency"
+        ranked = db.execute("select rowid from t where t match ? order by bm25(t, 3, 2, 2, 1), rowid", (query,)) if query else []
+        return sorted((notes[i] for i, in ranked), key=lambda n: n.status == "deprecated")  # what was replaced goes last
+
+    def index(self, ceiling):
+        order, out = list(HANDLING), []
+        live = sorted((n for n in self.notes.values() if n.status in ("stable", "draft") and n.meta.get("type") in order),
+                      key=lambda n: (order.index(n.meta["type"]), n.stale or not n.verified, n.id))
+        for n in live:
+            if len("\n".join([*out, n.line()])) > ceiling * 4 - 24:  # about 4 characters a token, and room for the last line
+                break
+            out.append(n.line())
+        return "\n".join(out + ([f"+{len(live) - len(out)} more: kb find"] if len(out) < len(live) else []))
+
+
+def main():
+    p = argparse.ArgumentParser(prog="kb", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for flag, how in (("command", {"choices": ("check", "find", "show", "index")}), ("args", {"nargs": "*"}), ("-d", {"dest": "dir"}),
+                      ("--strict", {"action": "store_true"}), ("--max", {"type": int, "default": 1500})):
+        p.add_argument(flag, **how)
+    a = p.parse_intermixed_args()
+    if a.command in ("find", "show") and not a.args:
+        p.error(f"{a.command} needs an argument")
+    g = Bundle(a.dir or (a.args[0] if a.command == "check" and a.args else "docs/kb" if os.path.isdir("docs/kb") else "."))
+    if a.command == "check":
+        errors, warnings = g.check()
+        failed = bool(errors or (a.strict and warnings))
+        print("\n".join([*errors, *warnings, f"{'FAIL' if failed else 'ok'}: {len(g.notes)} notes, {len(g.edges)} links, {len(errors)} errors, "
+                         f"{len(warnings)} warnings, {sum(n.weight().startswith('UNVERIFIED') for n in g.notes.values())} unverified"]))
+        sys.exit(failed)
+    if a.command == "find":
+        hits = g.find(a.args)
+        if not hits:
+            sys.exit("kb: nothing found in the bundle. That does not prove absence: try other words, or grep")
+        named = hits[7:7 + a.max // 60]  # 25 names: the tail stays shorter than the seven lines above it, however big the bundle
+        tail = [f"+{len(hits) - 7} weaker, best first: {' '.join(n.id for n in named)}"
+                + (" ... none of these? use rarer words" if hits[7 + len(named):] else "")] if hits[7:] else []
+        print("\n".join([n.line() for n in hits[:7]] + tail))
+    else:
+        print(g.index(a.max) if a.command == "index" else g.show(a.args[0]))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,557 @@
+# How notes got `verified`
+
+A clean `claude-sonnet-5-6` session that did not write the note opened its source units and answered, claim by claim, that every claim is supported and the code does not clearly contradict it. Notes without `verified` are leads.
+
+## Verified
+
+- decision/adopted-eval-and-bench-tools: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L523-L562
+- decision/adopted-upstream-tools: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L523-L562
+- decision/advisory-ignores-expire: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L217-L272
+- decision/agent-identity-machine-account: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L39-L84; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/apache-2-license: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L50-L82
+- decision/arena-size-is-max-live-id: 90037db:README.md#L83-L94; 90037db:docs/benchmarks/d011-perf-fix-verification-2026-05-04.md#L83-L136; 90037db:docs/roadmap.md#L164-L196
+- decision/arg-005-and-arg-006-naming: 90037db:docs/theory-bridge.md#L150-L183
+- decision/benchmark-csv-three-files: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L12-L54,L147-L204
+- decision/bincode-unmaintained-accepted-until-2027-03: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/build-vs-adopt-tooling: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L412-L455
+- decision/campaign-runs-simplest-benchmarks-first: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L467-L590
+- decision/ci-release-tool-choices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L600-L621
+- decision/claude-md-to-agents-md-mapping: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L136-L178
+- decision/coderabbit-comments-never-blocks: 90037db:.coderabbit.yaml#L1-L114
+- decision/compact-subnet-and-1gib-payload-cap: 90037db:docs/benchmarks/limitations.md#L12-L59
+- decision/compactsubnet-wire-only: 90037db:docs/reference/file-formats.md#L76-L157
+- decision/crates-io-undecided: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L173-L201
+- decision/cut-and-deferred-tools: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L412-L455
+- decision/default-branch-develop: this repository, after the change that brought the note
+- decision/default-branch-main: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L147-L201,L260-L281
+- decision/delta-mode-stays-opt-in: 90037db:docs/guides/v2-features.md#L12-L37
+- decision/dependency-and-security-scanning: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L202-L259
+- decision/docs-2026-06-disposition: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L59-L103
+- decision/evals-run-on-maintainer-laptop: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L173-L201
+- decision/gate-layers-and-promotion: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L412-L455
+- decision/gitflow-lite-without-merge-queue: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L173-L201
+- decision/governance-growth-path: 90037db:GOVERNANCE.md#L1-L59
+- decision/governance-single-maintainer: 90037db:GOVERNANCE.md#L1-L59
+- decision/harbor-evals-with-private-tasks: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L226-L257
+- decision/haskell-comparison-qualitative-only: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L55-L89
+- decision/kb-agent-serving: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L90-L128
+- decision/kb-check-lychee-plus-thin-rules: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L70-L89,L90-L128
+- decision/kb-coverage-tracey: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L70-L89,L90-L128
+- decision/kb-graph-build-thin: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L44-L69,L90-L128
+- decision/kb-human-site-starlight: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L90-L128
+- decision/kb-xtask-thin-layer: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L129-L177
+- decision/knowledge-base-tool-choices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L600-L621
+- decision/launch-harness-scope-full: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L50-L82,L178-L194
+- decision/main-develop-protection: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L83-L146,L260-L281
+- decision/new-checks-block-at-once: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L124-L153
+- decision/no-crates-io-publish-yet: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/no-history-rewrite-for-big-binaries: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L50-L82,L178-L194
+- decision/no-native-numbers-in-the-ic: 90037db:docs/roadmap.md#L92-L125
+- decision/no-payload-chunking: 90037db:docs/roadmap.md#L92-L125
+- decision/observability-tool-choices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L563-L599
+- decision/open-source-launch-readiness: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L1-L49
+- decision/paved-road-in-shared-github-repo: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L1-L38
+- decision/phase3-lan-scope: 90037db:docs/benchmarks/phase-3-lan.md#L53-L117
+- decision/professional-standard-r1-r5: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L93-L143
+- decision/professional-standard-scope: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L10-L63
+- decision/quality-gate-tool-choices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L563-L599
+- decision/recycling-off-under-delta-and-streaming: 90037db:docs/guides/v2-features.md#L87-L104
+- decision/release-model-release-plz: 90037db:docs/adr/0002-release-model.md#L9-L53,L54-L78
+- decision/release-spike-plan-and-adr: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132
+- decision/release-token-machine-account-pat: 90037db:docs/adr/0002-release-model.md#L79-L93
+- decision/repo-hygiene-untrack-junk-and-backups: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L50-L82
+- decision/retire-sdd-for-knowledge-base-2: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/retire-sdd-for-knowledge-base: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L311-L343
+- decision/rpi-replaced-sdd: 90037db:CONTRIBUTING.md#L53-L114
+- decision/rpi-replaces-sdd: 90037db:CLAUDE.md#L59-L112; 90037db:CODING_STANDARDS.md#L1-L56
+- decision/rule-check-table-linked-not-inlined: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L302-L330
+- decision/scope-pure-lafont-terminating-nets: 90037db:docs/theory/interaction-combinators.md#L69-L106
+- decision/security-out-of-v1: 90037db:docs/operations/security-observability.md#L81-L159
+- decision/shared-standard-lives-in-dot-github-repo: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L39-L84; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L10-L63; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/showcase-and-live-tracking: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L475-L522
+- decision/sparsenet-only-for-construction: 90037db:docs/guides/v2-features.md#L87-L104
+- decision/specs-are-reference-not-gate: 90037db:CODING_STANDARDS.md#L57-L85
+- decision/specs-have-no-per-file-frontmatter: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L153-L176
+- decision/static-analysis-and-lint-slices: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L278-L297
+- decision/stress-curve-campaign-scope: 90037db:docs/benchmarks/campaigns/stress-curve.md#L12-L65
+- decision/strict-bsp-opt-in: 90037db:docs/benchmarks/limitations.md#L12-L59
+- decision/strong-confluence-underpins-g1: 90037db:docs/theory/interaction-combinators.md#L69-L106
+- decision/supply-chain-security-tool-choices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L563-L599
+- decision/tcc-experimental-matrix: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L12-L54,L55-L89,L90-L146,L147-L204
+- decision/tcc-reports-clean-negative-result: 90037db:docs/roadmap.md#L237-L301; 90037db:reproduce_article/README.md#L58-L111
+- decision/test-signal-tooling-informative-first: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L278-L297
+- decision/thin-harness-around-mature-tools: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L93-L143
+- decision/upstream-github-projects-personal-account: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L39-L84; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L8-L38
+- decision/v1-star-bsp-on-purpose: 90037db:docs/roadmap.md#L12-L47
+- decision/w2-evals-two-repos-no-tokens: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L1-L33
+- decision/w3-showcase-site-no-new-tracking-tool: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L154-L188
+- decision/w3-split-into-w3a-w3b: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L19-L69,L124-L153
+- decision/wave-order-and-exit-checks: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L456-L474
+- decision/zero-copy-opt-in: 90037db:docs/guides/v2-features.md#L38-L51; 90037db:docs/roadmap.md#L126-L163
+- fact/adr-0001-tracey-lychee-not-wired-in-k1: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L125-L167
+- fact/agents-md-draft-not-active: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L10-L39
+- fact/agents-md-format-convention: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L10-L39
+- fact/agents-md-is-the-one-page: this repository, after the change that brought the note
+- fact/agents-md-parts-model-limits: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L136-L178
+- fact/agents-md-rules-without-check: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L81-L119
+- fact/arg-001-confluence-preserves-determinism: 90037db:docs/theory-bridge.md#L12-L44
+- fact/arg-002-partitioning-preserves-structure: 90037db:docs/theory-bridge.md#L12-L44
+- fact/arg-003-border-completeness: 90037db:docs/theory-bridge.md#L45-L60
+- fact/arg-004-viability-limits: 90037db:docs/theory-bridge.md#L45-L60
+- fact/arg-005-delta-border-completeness: 90037db:docs/theory-bridge.md#L61-L80
+- fact/arg-006-mixed-trace-recoverability: 90037db:docs/theory-bridge.md#L61-L80
+- fact/arithmetic-codecs-legacy-and-registry: 90037db:docs/guides/church-arithmetic.md#L113-L175
+- fact/article-claims-to-evidence-map: 90037db:reproduce_article/README.md#L58-L111
+- fact/auth-token-handling: 90037db:docs/operations/security-observability.md#L12-L80
+- fact/bench-cli-campaign-pitfalls: 90037db:docs/reference/cli.md#L256-L326
+- fact/benchmark-campaigns-and-canonical-baseline: 90037db:README.md#L139-L192; 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37
+- fact/bind-warns-never-refuses: 90037db:docs/operations/security-observability.md#L81-L159
+- fact/bit-packed-memory-not-shipped: 90037db:docs/roadmap.md#L48-L91
+- fact/break-even-estimate-v2-vs-v1: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L224-L261
+- fact/break-even-model-n-cancels: 90037db:docs/roadmap.md#L237-L301
+- fact/cargo-mutants-needs-no-test-skip: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L93-L143
+- fact/central-partition-merge-is-the-on-cost: 90037db:docs/roadmap.md#L48-L91
+- fact/changelog-handover-to-release-plz: 90037db:docs/adr/0002-release-model.md#L144-L179
+- fact/church-numerals-stress-full-ic-stack: 90037db:docs/guides/church-arithmetic.md#L113-L175
+- fact/ci-gate-docs-disagree: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/ci-run-time-and-minutes-2026-12-25: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L70-L79
+- fact/ci-test-args-read-by-streaming-tests: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132
+- fact/ci-workflows-and-required-checks: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L147-L201
+- fact/claude-code-ignores-claudeignore: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L391-L413
+- fact/claude-md-rule-check-coverage: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L10-L35,L74-L80
+- fact/claude-md-rule-violations-2026-12-24: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L120-L143
+- fact/claude-md-stale-orientation: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/code-health-baseline-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L64-L92
+- fact/code-rules-contradict-the-code: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/community-files-and-templates: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L202-L259
+- fact/companion-harness-folders: 90037db:.claude/agents/README.md#L61-L81
+- fact/con-dup-labels-undecided: 90037db:docs/reference/next-steps.md#L59-L88; 90037db:docs/roadmap.md#L302-L316
+- fact/contribution-review-and-license: 90037db:CONTRIBUTING.md#L115-L175
+- fact/coordinator-shutdown-race-l7: 90037db:docs/benchmarks/limitations.md#L60-L99; 90037db:docs/benchmarks/phase-2-docker.md#L12-L103
+- fact/core-no-io-rule-omits-clock: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/correctness-claim-g1: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- fact/d011-baseline-correctness-and-variance: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L208-L223
+- fact/d011-baseline-provenance-and-comparability: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L38-L85
+- fact/d011-fix-speedup-over-pre-fix: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37
+- fact/d011-perf-fix-verification: 90037db:docs/benchmarks/d011-perf-fix-verification-2026-05-04.md#L83-L136
+- fact/d011-post-fix-ep5m-in-process-vs-v1: 90037db:docs/benchmarks/d011-perf-fix-verification-2026-05-04.md#L12-L82
+- fact/d011-thesis-verdict-and-hypotheses: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L224-L261
+- fact/d012-closed-instrumentation-followups: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L262-L290
+- fact/d012-tcp-timing-decomposition: 90037db:README.md#L83-L94
+- fact/data-plan-spec09-cross-reference: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L678-L729
+- fact/default-log-filter-must-use-crate-name: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L71-L129
+- fact/disc-012-job-encoding-discussion: 90037db:docs/theory-bridge.md#L150-L183
+- fact/docker-bench-profiles-and-variables: 90037db:docs/operations/docker.md#L99-L155
+- fact/docker-compose-scaling-and-hybrid-coordinator: 90037db:docs/operations/docker.md#L12-L98
+- fact/docker-image-build-pitfalls: 90037db:docs/operations/docker.md#L12-L98
+- fact/docker-run-pitfalls: 90037db:docs/operations/docker.md#L156-L188
+- fact/docs-2026-06-plan-and-tooling: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L104-L152
+- fact/docs-by-code-module: 90037db:docs/README.md#L115-L140
+- fact/documented-commands-not-parse-checked: 90037db:CONTRIBUTING.md#L115-L175; 90037db:docs/benchmarks/phase-3-lan.md#L329-L431
+- fact/elasticity-status-after-d006: 90037db:docs/reference/next-steps.md#L59-L88; 90037db:docs/roadmap.md#L12-L47
+- fact/encoder-registry-partial: 90037db:docs/roadmap.md#L302-L316
+- fact/eval-gate-detectable-effect-sizes: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L154-L188
+- fact/eval-sizing-more-tasks-than-trials: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L226-L257
+- fact/execution-modes-isolate-overhead-layers: 90037db:docs/benchmarks/README.md#L168-L208
+- fact/exp-result-not-decodable-l5: 90037db:docs/guides/church-arithmetic.md#L113-L175
+- fact/extended-tests-silent-death: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L273-L330
+- fact/formal-invariants-caught-v1-bugs: 90037db:docs/roadmap.md#L317-L335
+- fact/free-list-bumped-protocol-version: 90037db:docs/guides/v2-features.md#L87-L104
+- fact/gate-costs-local-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L412-L455
+- fact/github-settings-status-2026-06-26: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L260-L281
+- fact/horner-demos-do-not-witness-g1: 90037db:docs/demos/horner-g1-demonstration.md#L131-L218
+- fact/horner-reduction-cost-constant-in-x: 90037db:docs/demos/horner-g1-demonstration.md#L131-L218
+- fact/intended-audience: 90037db:README.md#L139-L192
+- fact/invariant-amendments-delta-and-free-list: 90037db:docs/theory/invariants.md#L78-L92
+- fact/items-waiting-for-maintainer: 90037db:docs/current-phase.md#L12-L43
+- fact/kb-adr-consequences: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L129-L177
+- fact/kb-graph-context: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L9-L43
+- fact/kb-reachability-before-baseline: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L226-L263
+- fact/kb-tool-survey-2026-12: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L44-L69
+- fact/known-limitations-l1-to-l5: 90037db:docs/benchmarks/limitations.md#L12-L59
+- fact/known-limitations-summary: 90037db:README.md#L139-L192
+- fact/lan-network-cost-subtraction: 90037db:docs/benchmarks/phase-3-lan.md#L432-L526
+- fact/launch-deferred-items: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L178-L194
+- fact/lenient-bsp-hides-rounds: 90037db:docs/guides/local-grid.md#L108-L151
+- fact/lib-test-baseline-and-connect-timeout: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L331-L341
+- fact/localhost-overhead-ceiling: 90037db:docs/reference/next-steps.md#L12-L58
+- fact/memory-bounded-mvp-unvalidated: 90037db:docs/reference/next-steps.md#L59-L88; 90037db:docs/roadmap.md#L197-L236
+- fact/memory-bounded-roadmap-shipped: 90037db:docs/roadmap.md#L164-L196
+- fact/metrics-port-flag-not-wired: 90037db:docs/operations/security-observability.md#L216-L280
+- fact/mips-zero-was-a-script-hardcode: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L163-L178,L179-L207
+- fact/mutation-baseline-core-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L93-L143
+- fact/net-file-format-pitfalls: 90037db:docs/reference/file-formats.md#L76-L157,L158-L202
+- fact/network-and-compute-time-zero-bug: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L163-L178
+- fact/not-hardened-for-hostile-networks: 90037db:SECURITY.md#L1-L63
+- fact/observability-and-perf-gaps-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L64-L92
+- fact/open-bench-followups-after-d012: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L291-L302
+- fact/open-source-readiness-run-layout: 90037db:.claude/open-source-readiness/glue/reviewer-dispatch-template.md#L60-L74; 90037db:.claude/open-source-readiness/manifest.md#L1-L16
+- fact/open-theoretical-debts: 90037db:docs/theory-bridge.md#L237-L265
+- fact/optional-and-ignored-test-tiers: 90037db:CONTRIBUTING.md#L53-L114; 90037db:docs/TESTING.md#L12-L93
+- fact/otel-export-not-wired: 90037db:docs/operations/security-observability.md#L216-L280
+- fact/pending-v2-features: 90037db:docs/reference/next-steps.md#L59-L88; 90037db:docs/roadmap.md#L48-L91,L197-L236
+- fact/phase1-in-process-findings: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L647-L677
+- fact/pocock-pre-commit-skill-does-not-cover-its-citations: 90037db:.claude/skills/pocock-setup-pre-commit/SKILL.md#L1-L10,L11-L112
+- fact/price-of-eval-option-13c: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L154-L188
+- fact/process-docs-contradict-repo-settings: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/professional-standard-waves: 90037db:docs/current-phase.md#L12-L43
+- fact/project-identity-and-spec-map: 90037db:CLAUDE.md#L1-L58; 90037db:docs/guides/v2-features.md#L87-L104
+- fact/project-process-baseline-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L64-L92
+- fact/protocol-version-history: 90037db:docs/reference/file-formats.md#L158-L202
+- fact/release-model-open-questions: 90037db:docs/adr/0002-release-model.md#L180-L204
+- fact/release-plz-behaviour: 90037db:docs/adr/0002-release-model.md#L79-L93,L94-L111
+- fact/release-plz-consequences-and-risks: 90037db:docs/adr/0002-release-model.md#L144-L179
+- fact/release-process-gaps-2026-12: 90037db:docs/adr/0002-release-model.md#L9-L53
+- fact/release-tag-ruleset-blocks-release-plz: 90037db:docs/adr/0002-release-model.md#L79-L93,L94-L111
+- fact/repository-entry-points: 90037db:CLAUDE.md#L59-L112
+- fact/reproduction-determinism-and-integrity: 90037db:reproduce_article/README.md#L58-L111
+- fact/roadmap-scope: 90037db:docs/roadmap.md#L1-L11
+- fact/round-time-decomposition-ep500k: 90037db:README.md#L139-L192; 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L163-L178
+- fact/rounds-and-summary-csv-columns: 90037db:docs/benchmarks/README.md#L168-L208
+- fact/rpi-handoff-files: 90037db:.claude/agents/README.md#L1-L60
+- fact/rule-check-proposal-unverified: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L302-L330
+- fact/sdd-corpus-size-and-fate: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L344-L385
+- fact/semgrep-rules-block-at-once: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L10-L35
+- fact/slow-lib-test-and-connect-timeout: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L278-L297
+- fact/spec16-daemon-does-not-keep-round-state: 90037db:docs/roadmap.md#L237-L301
+- fact/standard-maintainer-only-actions: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L475-L522
+- fact/standard-programme-cost-estimate: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L475-L522
+- fact/standard-unverified-risks: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L523-L562
+- fact/status-of-the-2026-12-design-records: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L1-L9; 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-grelha.md#L1-L7; 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L1-L9; 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L1-L9
+- fact/streaming-generation-tradeoffs: 90037db:README.md#L83-L94; 90037db:docs/guides/v2-features.md#L71-L86
+- fact/streaming-memory-bounded-status: 90037db:docs/roadmap.md#L126-L163
+- fact/streaming-no-tokio-test-proves-nothing: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/streaming-reduction-is-not-shipped: 90037db:docs/roadmap.md#L92-L125
+- fact/streaming-tests-read-check-sh: this repository, after the change that brought the note
+- fact/stress-checksums-and-v1-tag-mismatch: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L268-L301
+- fact/stress-curve-extra-csv-columns: 90037db:docs/benchmarks/campaigns/stress-curve.md#L66-L147
+- fact/stress-curve-in-process-rss-contamination: 90037db:docs/benchmarks/campaigns/stress-curve.md#L212-L272
+- fact/stress-curve-interpretation-limits: 90037db:docs/benchmarks/campaigns/stress-curve.md#L212-L272
+- fact/stress-curve-results: 90037db:docs/roadmap.md#L92-L125
+- fact/stress-curve-sigint-and-lockfile: 90037db:docs/benchmarks/campaigns/stress-curve.md#L212-L272
+- fact/stress-curve-stop-reasons-and-resume: 90037db:docs/benchmarks/campaigns/stress-curve.md#L148-L211
+- fact/summary-csv-lacks-planned-statistics: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L205-L263
+- fact/super-linear-speedup-not-expected: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L55-L89
+- fact/supply-chain-and-sast-baseline-2026-12-17: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L64-L92
+- fact/tcc-campaign-duration-estimate: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L678-L729
+- fact/tcp-connect-timeout-10s-default: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L64-L92
+- fact/tcp-connect-without-timeout-wsl2: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L130-L216
+- fact/theory-and-architecture-docs: 90037db:docs/README.md#L12-L55
+- fact/theory-references-foundations: 90037db:docs/theory-bridge.md#L150-L183
+- fact/theory-references-implementation: 90037db:docs/theory-bridge.md#L150-L183
+- fact/usage-guide-section-citations: 90037db:USAGE_GUIDE.md#L1-L12
+- fact/user-project-automation-needs-classic-pat: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L133-L139
+- fact/v1-frozen-campaign-results: 90037db:docs/benchmarks/README.md#L168-L208
+- fact/v1-had-no-speedup: 90037db:docs/roadmap.md#L197-L236
+- fact/v1-overhead-is-mostly-partition-merge: 90037db:docs/roadmap.md#L237-L301
+- fact/v1-v2-wall-time-tables-ep-and-dual-tree: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L38-L85,L86-L126,L127-L140
+- fact/v2-delta-protocol-bytes-on-wire: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L141-L162
+- fact/v2-localhost-wall-share-per-component: 90037db:docs/roadmap.md#L237-L301
+- fact/v2-slower-than-v1-cause-is-transport-layers: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L127-L140
+- fact/w2-task0-done: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L34-L66
+- fact/w3-assumptions-to-confirm: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L452-L483
+- fact/w3-goal-and-harness-change: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L1-L18
+- fact/w3-needs-more-eval-tasks-pending-approval: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L189-L225
+- fact/w3-open-campaign-design: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L124-L153
+- fact/w3-open-process-tasks: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L124-L153
+- fact/w3-open-who-merges-develop: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L124-L153
+- fact/w3-pending-maintainer-decisions: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L124-L153
+- fact/w3-plan-departs-from-design: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L452-L483
+- fact/w3-task-list: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L19-L69
+- fact/wan-is-not-supported: 90037db:docs/reference/next-steps.md#L59-L88; 90037db:docs/roadmap.md#L92-L125
+- fact/what-enters-develop: this repository, after the change that brought the note
+- fact/wire-v2-compaction-status-conflict: 90037db:docs/guides/v2-features.md#L38-L51; 90037db:docs/reference/file-formats.md#L158-L202; 90037db:docs/roadmap.md#L126-L163
+- fact/workspace-module-layers: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- guide/arena-flags: 90037db:docs/guides/v2-features.md#L87-L104
+- guide/audit-doc-catalog: 90037db:.claude/agents/doc-catalog.md#L1-L6,L7-L50; 90037db:.claude/skills/doc-curator/SKILL.md#L17-L87
+- guide/benchmark-campaign-phases: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L147-L204
+- guide/block-dangerous-git-hook: 90037db:.claude/skills/pocock-git-guardrails/SKILL.md#L11-L113
+- guide/build-and-test-commands: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- guide/campaign-preflight-g1-smoke: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L401-L466
+- guide/confirm-rkyv-path-in-logs: 90037db:docs/benchmarks/phase-3-lan.md#L432-L526
+- guide/dependency-advisory-cleanup-and-deny-setup: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L278-L297
+- guide/eval-baseline-run: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L226-L263
+- guide/eval-campaign-dry-run: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L168-L211
+- guide/eval-paired-bootstrap-statistics: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L168-L211
+- guide/find-a-doc: 90037db:docs/README.md#L12-L55
+- guide/fix-vulnerable-dependencies: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L217-L272
+- guide/freeze-v1-baseline-snapshot: 90037db:docs/benchmarks/campaigns/v1-local-baseline.md#L144-L243
+- guide/gh-cli-setup-for-project-issue-fields: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L47-L70
+- guide/harness-variant-in-eval-tasks: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L189-L225
+- guide/haskell-comparison-shared-runs: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L342-L400,L591-L646
+- guide/interleave-reps-when-comparing-builds: 90037db:docs/benchmarks/d011-perf-fix-verification-2026-05-04.md#L12-L82
+- guide/investigate-super-linear-speedup: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L342-L400
+- guide/isolate-network-cost-by-subtraction: 90037db:docs/benchmarks/phase-3-lan.md#L12-L52
+- guide/k6-adr-0003-standard: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L353-L390
+- guide/kb-build-slices-k0-k8: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L311-L343
+- guide/kb-k1-confirmation: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L129-L177
+- guide/kb-k3-publish-site: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L308-L352
+- guide/kb-m4-cluster-migration: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L308-L352
+- guide/kb-m6-mine-decisions: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L353-L390
+- guide/kb-m7-spec-ref-rewrite-script: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L353-L390
+- guide/kb-pilot-dropped-rows-verdict: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L264-L307
+- guide/lan-async-runtime-stalls: 90037db:docs/benchmarks/phase-3-lan.md#L624-L655
+- guide/lan-axis1-campaign: 90037db:docs/benchmarks/phase-3-lan.md#L329-L431
+- guide/lan-axis2-zero-copy-run: 90037db:docs/benchmarks/phase-3-lan.md#L432-L526
+- guide/lan-campaign-prestage-inputs: 90037db:docs/benchmarks/phase-3-lan.md#L228-L328
+- guide/lan-campaign-sanity-checks: 90037db:docs/benchmarks/phase-3-lan.md#L228-L328
+- guide/lan-clock-skew-logs: 90037db:docs/benchmarks/phase-3-lan.md#L624-L655
+- guide/lan-network-floor-measurement: 90037db:docs/benchmarks/phase-3-lan.md#L118-L227
+- guide/lock-archive-branch-and-release-tags: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L147-L201,L260-L281
+- guide/migrate-backlog-to-issues: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132
+- guide/mutation-testing-workflow-plan: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L80-L108
+- guide/optional-full-g1-for-large-condup: 90037db:docs/benchmarks/limitations.md#L60-L99
+- guide/phase2-docker-orchestrator-and-debug: 90037db:docs/benchmarks/phase-2-docker.md#L12-L103
+- guide/phase3-lan-campaign-risks: 90037db:docs/benchmarks/phase-3-lan.md#L656-L685
+- guide/phase3-lan-driver-and-output-schema: 90037db:docs/benchmarks/phase-3-lan.md#L527-L549
+- guide/phase3-lan-post-analysis: 90037db:docs/benchmarks/phase-3-lan.md#L686-L734
+- guide/phase3-lan-snapshot-manifest: 90037db:docs/benchmarks/phase-3-lan.md#L550-L623
+- guide/phase3-lan-software-setup: 90037db:docs/benchmarks/phase-3-lan.md#L118-L227
+- guide/phase3-lan-two-feature-axes: 90037db:docs/benchmarks/phase-3-lan.md#L12-L52
+- guide/post-campaign-processing: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L591-L646
+- guide/prepare-machine-for-frozen-baseline: 90037db:docs/benchmarks/campaigns/v1-local-baseline.md#L12-L78
+- guide/record-benchmark-environment-and-isolate: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L401-L466
+- guide/release-plz-spike-sandbox-setup: 90037db:docs/adr/0002-release-model.md#L112-L143
+- guide/release-plz-spike-steps: 90037db:docs/adr/0002-release-model.md#L112-L143,L144-L179
+- guide/reproduce-article-local-baseline: 90037db:reproduce_article/README.md#L58-L111
+- guide/required-ci-gate: 90037db:CODING_STANDARDS.md#L57-L85; 90037db:CONTRIBUTING.md#L53-L114; 90037db:docs/TESTING.md#L12-L93
+- guide/revive-extended-tests: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L273-L330
+- guide/rpi-plan-output: 90037db:.claude/agents/planner.md#L7-L47
+- guide/rpi-research-output: 90037db:.claude/agents/researcher.md#L7-L45
+- guide/rule-check-adoption-order: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L302-L330
+- guide/run-stress-curve-campaign: 90037db:docs/benchmarks/campaigns/stress-curve.md#L66-L147,L148-L211
+- guide/run-v1-locked-phase1-and-phase2: 90037db:docs/benchmarks/campaigns/v1-local-baseline.md#L79-L143,L144-L243
+- guide/sdd-migration-m0-m8: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L344-L385
+- guide/sizing-a-criterion-bench: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L67-L79
+- guide/skillfish-sampling-and-restore: 90037db:.claude/skills/npx-skillfish-search/SKILL.md#L26-L40
+- guide/skills-sh-cli: 90037db:.claude/skills/npx-skills-search/SKILL.md#L1-L5,L6-L30
+- guide/tcc-campaign-soft-criteria-fallbacks: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L678-L729
+- guide/tcp-localhost-campaign-docker: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L591-L646
+- guide/tcp-network-campaign-physical-lan: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L591-L646
+- guide/triage-bad-benchmark-results: 90037db:docs/reference/troubleshooting.md#L111-L177
+- guide/troubleshoot-docker-and-tcp: 90037db:docs/reference/troubleshooting.md#L12-L110
+- guide/troubleshoot-install-and-local-run: 90037db:docs/reference/troubleshooting.md#L12-L110
+- guide/troubleshoot-stress-size-memory-and-frame-limits: 90037db:docs/reference/troubleshooting.md#L111-L177
+- guide/troubleshoot-tests-and-report-bugs: 90037db:docs/reference/troubleshooting.md#L111-L177
+- guide/upstream-slices-u0-u9: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L202-L225
+- guide/verify-doc-and-move-only-reorganization: 90037db:docs/superpowers/specs/2026-06-25-open-source-launch-readiness-design.md#L50-L82,L178-L194
+- guide/w0-tcp-connect-timeout-task: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L130-L216
+- guide/w1-project-sync-and-first-issues: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L85-L132
+- guide/w1-upstream-intake-and-projects-setup: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L39-L84
+- guide/w3-change-gate: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L414-L451
+- guide/w3-close-wave: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L452-L483
+- guide/w3-p2-agents-md: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L391-L413
+- guide/w3-p3-agents-read-kb: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L414-L451
+- guide/w3-remove-old-corpus: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L414-L451
+- guide/w3-rewrite-spec-comments: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L414-L451
+- idea/adr-and-why-comments-skill: 90037db:.claude/skills/addyosmani-documentation-adrs/SKILL.md#L1-L16,L105-L190
+- idea/adr-for-costly-to-reverse-decisions: 90037db:.claude/skills/addyosmani-documentation-adrs/SKILL.md#L17-L104
+- idea/agent-work-telemetry-in-same-backend: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L258-L277
+- idea/application-domains-and-adequacy-criteria: 90037db:docs/theory-bridge.md#L123-L149
+- idea/approval-gated-readiness-remediation: 90037db:.claude/open-source-readiness/agents/readiness-remediator.md#L34-L72
+- idea/approval-gated-remediator-agent: 90037db:.claude/open-source-readiness/agents/readiness-remediator.md#L1-L33,L138-L160
+- idea/audit-then-remediate-pack: 90037db:.claude/open-source-readiness/manifest.md#L58-L109
+- idea/autonomy-ladder-by-change-class: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L475-L522
+- idea/beck-tdd-pattern-family-skill: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L1-L26
+- idea/better-auth-hardening: 90037db:.claude/skills/auth-hardening-best-practices/SKILL.md#L7-L134
+- idea/break-even-critical-path: 90037db:docs/reference/next-steps.md#L12-L58
+- idea/break-even-projections-by-v2-item: 90037db:docs/roadmap.md#L237-L301
+- idea/canonical-license-application: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L66-L122
+- idea/ci-repair-and-actions-hardening-slices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L298-L310
+- idea/classify-a-workload-before-distributing: 90037db:docs/theory-bridge.md#L123-L149
+- idea/community-skills-are-samples: 90037db:.claude/skills/npx-skillfish-search/SKILL.md#L26-L40; 90037db:.claude/skills/npx-skills-search/SKILL.md#L31-L45
+- idea/confluence-allows-any-redistribution: 90037db:docs/roadmap.md#L317-L335
+- idea/confluence-based-fault-recovery: 90037db:docs/theory-bridge.md#L123-L149
+- idea/contributor-provenance-models: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L123-L174,L260-L279
+- idea/count-rust-violations-without-test-code: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L120-L143
+- idea/delta-based-merge: 90037db:docs/roadmap.md#L164-L196
+- idea/delta-protocol-state-decomposition-proof: 90037db:docs/theory-bridge.md#L123-L149
+- idea/demand-driven-lazy-generation: 90037db:docs/roadmap.md#L164-L196
+- idea/dependency-license-compatibility: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L1-L26,L123-L174,L260-L279
+- idea/design-first-when-problem-is-ill-formed: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L71-L99,L100-L129,L130-L151
+- idea/diataxis-four-doc-types: 90037db:.claude/skills/awesome-copilot-documentation-writer/SKILL.md#L1-L22,L23-L68
+- idea/docs-gap-severity-scale: 90037db:.claude/open-source-readiness/agents/docs-readiness-reviewer.md#L83-L104
+- idea/docs-readiness-checklist: 90037db:.claude/open-source-readiness/agents/docs-readiness-reviewer.md#L27-L82
+- idea/fake-it-then-triangulate: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L27-L50
+- idea/fake-it-triangulation-money-example: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L100-L129
+- idea/gated-open-source-remediation: 90037db:.claude/open-source-readiness/agents/readiness-remediator.md#L73-L137
+- idea/git-guardrail-hooks: 90037db:.claude/skills/pocock-git-guardrails/SKILL.md#L1-L10
+- idea/go-public-remediation-order: 90037db:.claude/open-source-readiness/agents/readiness-aggregator.md#L28-L70
+- idea/governance-and-institutional-compliance-checklist: 90037db:.claude/open-source-readiness/agents/security-ci-reviewer.md#L61-L121
+- idea/grid-and-distributed-literature: 90037db:docs/theory-bridge.md#L184-L236
+- idea/haskell-comparison-trend-table: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L342-L400
+- idea/horner-as-g1-demo: 90037db:docs/demos/horner-g1-demonstration.md#L12-L130
+- idea/human-gate-before-remediation: 90037db:.claude/open-source-readiness/agents/readiness-orchestrator.md#L27-L73,L74-L112
+- idea/husky-lint-staged-pre-commit-setup: 90037db:.claude/skills/pocock-setup-pre-commit/SKILL.md#L1-L10,L11-L112
+- idea/isolated-parallel-reviewers: 90037db:.claude/open-source-readiness/agents/readiness-orchestrator.md#L27-L73,L74-L112
+- idea/lan-rtt-per-round-under-strict-bsp: 90037db:docs/benchmarks/phase-3-lan.md#L12-L52
+- idea/license-audit-report-format: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L175-L259,L260-L279
+- idea/license-auditor-skill-scope: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L1-L26,L27-L65,L260-L279
+- idea/license-choice-by-reciprocity-intent: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L66-L122,L260-L279
+- idea/license-gap-severity-scale: 90037db:.claude/open-source-readiness/agents/license-readiness-reviewer.md#L89-L111
+- idea/license-provenance-checklist: 90037db:.claude/open-source-readiness/agents/license-readiness-reviewer.md#L29-L88,L89-L111
+- idea/mmap-out-of-core-net: 90037db:docs/roadmap.md#L164-L196
+- idea/observability-slices-with-otel-lgtm: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L258-L277
+- idea/outline-approval-before-writing-docs: 90037db:.claude/skills/awesome-copilot-documentation-writer/SKILL.md#L1-L22,L23-L68
+- idea/pick-tdd-move-by-bar-state: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L71-L99
+- idea/prove-informative-check-with-seeded-weak-test: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L80-L108
+- idea/public-but-unlicensed-window: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L175-L259
+- idea/public-repo-is-not-licensed: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L27-L65,L260-L279
+- idea/readiness-audit-agent-run-contract: 90037db:.claude/open-source-readiness/agents/docs-readiness-reviewer.md#L1-L26; 90037db:.claude/open-source-readiness/agents/license-readiness-reviewer.md#L1-L28; 90037db:.claude/open-source-readiness/agents/readiness-aggregator.md#L1-L27; 90037db:.claude/open-source-readiness/agents/readiness-orchestrator.md#L1-L26
+- idea/readiness-audit-four-dimensions: 90037db:.claude/open-source-readiness/manifest.md#L17-L57
+- idea/readiness-finding-report-format: 90037db:.claude/open-source-readiness/agents/docs-readiness-reviewer.md#L27-L82,L83-L104; 90037db:.claude/open-source-readiness/agents/license-readiness-reviewer.md#L29-L88,L89-L111; 90037db:.claude/open-source-readiness/agents/security-ci-reviewer.md#L31-L60,L61-L121
+- idea/recipe-based-distributed-generation: 90037db:docs/roadmap.md#L164-L196
+- idea/reference-runtime-code-analyses: 90037db:docs/theory-bridge.md#L184-L236
+- idea/release-automation-and-distribution-slices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L298-L310
+- idea/relicense-copyright-holder-audit: 90037db:.claude/skills/license-and-attribution-auditor/SKILL.md#L175-L259,L260-L279
+- idea/remove-committed-secret: 90037db:.claude/open-source-readiness/agents/readiness-remediator.md#L73-L137
+- idea/reviewer-context-envelope-audit: 90037db:.claude/open-source-readiness/glue/reviewer-dispatch-template.md#L1-L59
+- idea/rpi-agent-tool-grants: 90037db:.claude/agents/implementer.md#L1-L6; 90037db:.claude/agents/planner.md#L1-L6; 90037db:.claude/agents/researcher.md#L1-L6
+- idea/rpi-context-reset-pack: 90037db:.claude/rpi-pipeline/manifest.md#L16-L46
+- idea/secret-exposure-severity-triage: 90037db:.claude/open-source-readiness/agents/secrets-git-reviewer.md#L1-L29,L60-L117
+- idea/section5-figures-for-honest-speedup: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L264-L280,L281-L341
+- idea/security-and-secrets-slices: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L386-L411
+- idea/security-ci-governance-reviewer: 90037db:.claude/open-source-readiness/agents/security-ci-reviewer.md#L1-L30,L122-L129; 90037db:.claude/skills/auth-hardening-best-practices/SKILL.md#L1-L6
+- idea/security-ci-readiness-checklist: 90037db:.claude/open-source-readiness/agents/security-ci-reviewer.md#L31-L60
+- idea/security-governance-gap-severity-scale: 90037db:.claude/open-source-readiness/agents/security-ci-reviewer.md#L31-L60,L61-L121
+- idea/shared-to-distributed-memory-dimensions: 90037db:docs/theory-bridge.md#L123-L149
+- idea/shrink-the-step-when-red: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L51-L70,L130-L151
+- idea/skip-merge-on-quiet-rounds: 90037db:docs/roadmap.md#L164-L196
+- idea/stride-network-threat-review: 90037db:.claude/skills/stride-threat-modeling/SKILL.md#L1-L15,L16-L84
+- idea/structured-findings-triage: 90037db:.claude/open-source-readiness/agents/readiness-aggregator.md#L28-L70,L71-L114
+- idea/target-delivery-pipeline: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L144-L172
+- idea/tdd-refactor-and-test-after-pitfalls: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L130-L151
+- idea/telemetry-contract-test-convention: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L258-L277
+- idea/trustworthy-tests-list-isolation-assert-first: 90037db:.claude/skills/beck-tdd-pattern-family/SKILL.md#L51-L70,L71-L99,L130-L151
+- idea/upstream-issues-and-projects: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L202-L225
+- idea/upstream-rpi-pack-prompts: 90037db:.claude/rpi-pipeline/agents/implementer-agent.md#L1-L7,L8-L25; 90037db:.claude/rpi-pipeline/agents/planner-agent.md#L1-L7,L8-L35; 90037db:.claude/rpi-pipeline/agents/researcher-agent.md#L1-L7,L8-L34; 90037db:.claude/rpi-pipeline/glue/README.md#L1-L25; 90037db:.claude/rpi-pipeline/manifest.md#L1-L15
+- idea/zero-copy-axis-expected-deltas: 90037db:docs/benchmarks/phase-3-lan.md#L527-L549
+- rule/adopt-before-building-harness: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L10-L63
+- rule/agent-change-hygiene: 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L1-L46
+- rule/autonomy-lanes-and-approval: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L173-L201
+- rule/branch-policy-gate: 90037db:docs/MAINTAINER-GITHUB-SETUP.md#L83-L146,L147-L201
+- rule/cap-church-numeral-input-size: 90037db:docs/demos/horner-g1-demonstration.md#L131-L218
+- rule/changes-keep-invariant-tests-green: 90037db:CONTRIBUTING.md#L115-L175
+- rule/check-must-report-what-it-examined: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L189-L225
+- rule/ci-lint-gate: 90037db:CONTRIBUTING.md#L115-L175
+- rule/cite-theory-ids-only-from-bridge: 90037db:docs/theory-bridge.md#L237-L265
+- rule/clarify-assumptions-before-spec: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L10-L63
+- rule/clippy-deny-print-and-unwrap-in-lib: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L144-L241
+- rule/code-cited-paths-must-exist: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L104-L152
+- rule/code-wins-over-docs-2: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- rule/code-wins-over-docs: 90037db:docs/README.md#L12-L55
+- rule/commit-gate-and-test-floor: 90037db:CLAUDE.md#L113-L121; 90037db:CODING_STANDARDS.md#L1-L56; 90037db:docs/superpowers/plans/2026-12-17-w0-repair-and-unblock.md#L1-L46
+- rule/conventional-commits-english: 90037db:CODING_STANDARDS.md#L57-L85
+- rule/core-layers-pure-one-way-dependencies: 90037db:CLAUDE.md#L1-L58
+- rule/core-layers-pure: 90037db:CODING_STANDARDS.md#L1-L56
+- rule/definition-of-ready: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L202-L225
+- rule/develop-first-branching: 90037db:CLAUDE.md#L59-L112,L113-L121
+- rule/distil-specs-into-nodes: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L344-L385
+- rule/do-not-headline-condup: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L86-L126,L141-L162
+- rule/doc-writing-style: 90037db:.claude/skills/doc-curator/SKILL.md#L1-L16,L17-L87
+- rule/docs-and-frozen-evidence-review: 90037db:.coderabbit.yaml#L1-L114
+- rule/docs-source-of-truth-order: 90037db:.claude/skills/doc-curator/SKILL.md#L1-L16,L17-L87
+- rule/empirical-chapter-framing: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L262-L290
+- rule/eval-task-internals-stay-private: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L168-L211
+- rule/eval-variant-leak-check: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L189-L225
+- rule/fmt-clippy-toolchain-gate: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L36-L56
+- rule/frozen-paths-ci-step: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L144-L241,L242-L267
+- rule/frozen-paths-release-pr-prerequisites: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L242-L267
+- rule/frozen-paths-stay-untouched: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L36-L56,L57-L73
+- rule/full-core-mutation-run-is-scheduled: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L93-L143
+- rule/g1-failure-stops-the-campaign: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L467-L590
+- rule/g1-preserved-by-distribution-changes: 90037db:CODING_STANDARDS.md#L57-L85; 90037db:CONTRIBUTING.md#L53-L114; 90037db:docs/TESTING.md#L12-L93
+- rule/github-actions-hardening: 90037db:.coderabbit.yaml#L1-L114; 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L34-L66
+- rule/harness-change-review-rejections: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L189-L225
+- rule/harness-hygiene: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L386-L411
+- rule/harness-packages-wait-for-eval-gate: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L353-L390
+- rule/how-work-arrives: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- rule/kb-gold-questions-fresh-and-blind: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L308-L352
+- rule/kb-tooling-constraints: 90037db:docs/adr/0001-kb-graph-adopt-or-build.md#L9-L43
+- rule/lib-tests-green-floor-and-tdd: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L36-L56
+- rule/live-doc-frontmatter-schema: 90037db:.claude/agents/doc-catalog.md#L1-L6,L7-L50; 90037db:.claude/skills/doc-curator/SKILL.md#L17-L87
+- rule/live-doc-links-must-resolve: 90037db:.claude/agents/doc-catalog.md#L1-L6,L7-L50; 90037db:.claude/skills/doc-curator/SKILL.md#L17-L87
+- rule/live-doc-must-have-a-current-reader: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L59-L103
+- rule/living-docs-catalog-bar: 90037db:.claude/agents/README.md#L1-L60,L61-L81
+- rule/log-only-through-tracing: 90037db:docs/operations/security-observability.md#L81-L159
+- rule/metrics-bounded-cardinality: 90037db:docs/operations/security-observability.md#L160-L215
+- rule/model-changes-need-an-issue-first: 90037db:GOVERNANCE.md#L1-L59; 90037db:docs/reference/next-steps.md#L59-L88
+- rule/module-map-and-catalog-stay-in-sync: 90037db:.claude/agents/doc-catalog.md#L7-L50; 90037db:.claude/skills/doc-curator/SKILL.md#L1-L16,L17-L87
+- rule/network-bytes-are-untrusted: 90037db:.coderabbit.yaml#L1-L114
+- rule/new-workflow-passes-zizmor: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L109-L124
+- rule/no-core-performance-regression: 90037db:CONTRIBUTING.md#L115-L175
+- rule/no-localhost-speedup-claim: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L141-L162,L179-L207,L224-L261
+- rule/no-secrets-in-tree-or-history: 90037db:.claude/open-source-readiness/agents/secrets-git-reviewer.md#L1-L29,L30-L59
+- rule/no-strong-scaling-headline: 90037db:docs/analysis/D011-final-baseline-analysis-2026-05-04.md#L12-L37,L179-L207
+- rule/plans-are-dated-records: 90037db:docs/current-phase.md#L12-L43
+- rule/pr-flow-admin-bypass-gap: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L36-L56
+- rule/pr-only-gitflow-lite: 90037db:CLAUDE.md#L1-L58
+- rule/pr-shows-evidence-person-merges: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L106-L135
+- rule/production-code-bans: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L57-L73
+- rule/public-repo-no-private-content: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L34-L66
+- rule/pure-core-and-dependency-direction: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L36-L56
+- rule/pure-core-determinism: 90037db:.coderabbit.yaml#L1-L114
+- rule/release-pat-limits: 90037db:docs/adr/0002-release-model.md#L112-L143,L144-L179
+- rule/report-vulnerabilities-privately: 90037db:SECURITY.md#L1-L63
+- rule/rpi-implementer-discipline: 90037db:.claude/agents/implementer.md#L7-L44
+- rule/rpi-loop: 90037db:CLAUDE.md#L59-L112,L113-L121; 90037db:CODING_STANDARDS.md#L1-L56
+- rule/run-tests-after-moving-paths: 90037db:docs/superpowers/specs/2026-06-26-llm-native-documentation-design.md#L104-L152
+- rule/rust-code-standards: 90037db:CLAUDE.md#L59-L112; 90037db:CODING_STANDARDS.md#L1-L56
+- rule/rust-production-code-review: 90037db:.coderabbit.yaml#L1-L114
+- rule/semgrep-pure-core-and-direction: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L144-L241
+- rule/spec-template-with-assumption-register: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L386-L411
+- rule/stop-fallbacks-and-conflicts: 90037db:docs/superpowers/specs/2026-12-24-agents-md-draft.md#L40-L105
+- rule/stop-on-unconfirmed-assumption: 90037db:docs/superpowers/specs/2026-12-17-padrao-profissional-design.md#L386-L411
+- rule/stress-curve-lock-only-after-sanity-checks: 90037db:docs/benchmarks/campaigns/stress-curve.md#L148-L211
+- rule/tcc-campaign-hard-criteria: 90037db:docs/benchmarks/DATA-COLLECTION-PLAN.md#L647-L677
+- rule/tdd-and-required-ci-gate: 90037db:CLAUDE.md#L1-L58
+- rule/tdd-failing-test-first-2: 90037db:CODING_STANDARDS.md#L57-L85; 90037db:CONTRIBUTING.md#L53-L114
+- rule/tdd-failing-test-first: 90037db:CLAUDE.md#L59-L112,L113-L121
+- rule/test-count-floor-job: 90037db:docs/superpowers/specs/2026-12-24-claude-md-rules-to-checks.md#L242-L267
+- rule/test-placement-decides-tier: 90037db:CODING_STANDARDS.md#L57-L85; 90037db:CONTRIBUTING.md#L53-L114; 90037db:docs/TESTING.md#L12-L93
+- rule/theory-before-code-and-english: 90037db:CLAUDE.md#L59-L112,L113-L121
+- rule/theory-bridge-is-read-only-from-relativist: 90037db:docs/theory-bridge.md#L12-L44,L237-L265
+- rule/tokens-constant-time-tls-no-fallback: 90037db:.coderabbit.yaml#L1-L114
+- rule/v1-and-benchmark-evidence-are-frozen: 90037db:CLAUDE.md#L1-L58
+- rule/w2-evals-work-constraints: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L34-L66
+- rule/w2-review-focus: 90037db:docs/superpowers/plans/2026-12-19-w2-evals-foundation.md#L34-L66
+- rule/w3-harness-work-constraints: 90037db:docs/superpowers/plans/2026-12-24-w3-first-harness-changes.md#L154-L188
+- rule/work-alone-until-merged: this repository, after the change that brought the note
+- rule/workflow-and-automation-constraints: 90037db:docs/superpowers/plans/2026-12-18-w1-upstream-and-paved-road.md#L1-L38
+
+## Open doubts (not verified)
+
+The reason of each doubt stays with the maintainer, because this repository is public.
+
+- decision/agents-use-separate-identity
+- decision/apache-2-license-must-stay-osi-open
+- decision/ci-gates-may-land-before-eval-baseline
+- decision/llm-native-docs-2026-06
+- decision/no-git-history-rewrite-for-large-binaries
+- decision/review-order-and-merge-rules-plan
+- decision/sdd-artifacts-frozen-in-docs-archive
+- decision/tcc-campaign-statistics
+- fact/claude-md-must-import-agents-md
+- fact/elastic-grid-experimental-over-tcp
+- fact/log-filter-defaults
+- fact/network-overhead-roadmap-status
+- fact/open-prs-2026-12-25
+- fact/security-tiers-from-cli-flags
+- fact/stress-curve-components
+- fact/v2-feature-map
+- fact/w0-repair-plan
+- guide/cut-a-release-manually
+- guide/eval-and-bench-slices-e1-e10
+- guide/lan-tcp-connect-register-failures
+- guide/phase3-lan-cluster-requirements
+- guide/run-by-security-tier
+- guide/run-locally-and-distributed
+- guide/troubleshoot-v1-campaign
+- guide/w3-p1-slim-harness
+- idea/skillfish-community-skill-sampling
+- rule/frozen-never-edit
+- rule/name-the-invariant-a-change-touches
+- rule/public-api-and-type-conventions
+- rule/semgrep-safety-comment-and-no-anyhow
+- rule/tls-flags-must-yield-tls
+- rule/update-must-verify-checksum

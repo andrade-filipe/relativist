@@ -123,9 +123,8 @@ Rationale: This separation enables (a) testing core logic without an async runti
 
 | Crate | Feature | Purpose |
 |-------|---------|---------|
-| `rustls` | `tls` | TLS 1.3 implementation (PESQ-017) |
+| `rustls` | `tls` | TLS 1.3 implementation (PESQ-017), and PEM parsing (`rustls::pki_types`) |
 | `tokio-rustls` | `tls` | Async TLS for tokio |
-| `rustls-pemfile` | `tls` | PEM file parsing |
 | `prometheus-client` | `metrics` | Prometheus metrics exposition (PESQ-016) |
 | `axum` | `metrics` | HTTP server for /metrics, /health endpoints |
 | `opentelemetry` | `otel` | OpenTelemetry core API (PESQ-014) |
@@ -521,7 +520,7 @@ Rationale: This is a direct consequence of the BSP model (R1-R2) and the star to
 ```toml
 [features]
 default = []
-tls = ["dep:rustls", "dep:tokio-rustls", "dep:rustls-pemfile"]
+tls = ["dep:rustls", "dep:tokio-rustls"]
 metrics = ["dep:prometheus-client", "dep:axum"]
 otel = ["dep:opentelemetry", "dep:opentelemetry-sdk", "dep:opentelemetry-otlp", "dep:tracing-opentelemetry"]
 full = ["tls", "metrics", "otel"]

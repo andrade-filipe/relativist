@@ -10,6 +10,7 @@
 //! same tree gives the same bytes. Tools report a status (`ok` / `empty`),
 //! never an empty graph as `ok`.
 
+pub mod catalog;
 mod frontmatter;
 mod ledger;
 mod links;
@@ -96,8 +97,11 @@ pub enum Status {
     Partial,
     /// No node file under the root (missing root, only templates/README).
     Empty,
-    /// The tool failed (exit 2); only ever written to `kb.json` as a marker.
+    /// The tool failed (exit 2), written to `kb.json` as a marker; for the
+    /// catalog, the target file has broken markers.
     Error,
+    /// `kb catalog --check`: the file differs from the generated catalog.
+    Stale,
 }
 
 impl Status {
@@ -107,6 +111,7 @@ impl Status {
             Status::Partial => "partial",
             Status::Empty => "empty",
             Status::Error => "error",
+            Status::Stale => "stale",
         }
     }
 }
@@ -954,17 +959,22 @@ fn assemble(
 
 // ----------------------------------------------------------------- output
 
+/// `<level>: <file>:<line>: [<rule>] <message>`
+fn finding_line(f: &Finding) -> String {
+    format!(
+        "{}: {}:{}: [{}] {}\n",
+        f.level.word(),
+        f.file,
+        f.line,
+        f.rule,
+        f.message
+    )
+}
+
 pub fn render_text(a: &Analysis) -> String {
     let mut s = String::new();
     for f in &a.findings {
-        s.push_str(&format!(
-            "{}: {}:{}: [{}] {}\n",
-            f.level.word(),
-            f.file,
-            f.line,
-            f.rule,
-            f.message
-        ));
+        s.push_str(&finding_line(f));
     }
     if let Some(note) = &a.note {
         s.push_str(&format!("note: {note}\n"));

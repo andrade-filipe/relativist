@@ -1,0 +1,45 @@
+# The core and the direction of dependencies (CODING_STANDARDS.md, "Architecture rules"):
+# net <- reduction <- partition <- merge <- protocol <- coordinator, worker.
+#
+# These rules match text, comments and tests included, and they block. They cover
+# what has no exception today. The direction of net/, partition/ and merge/ is not
+# here yet: some of their files still import a higher layer.
+rules:
+  - id: core-is-pure
+    languages: [regex]
+    severity: ERROR
+    message: The core (net, reduction, partition, merge) has no async, no tokio, no I/O, and does not use std::thread, std::process or std::env. Move this up to protocol/ or to the caller.
+    paths:
+      include:
+        - relativist-core/src/net/
+        - relativist-core/src/reduction/
+        - relativist-core/src/partition/
+        - relativist-core/src/merge/
+    pattern-either:
+      - pattern-regex: (?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+(?:::)?(?:tokio|async_trait|futures)\b
+      # Except the sample line in a test of merge/border_resolver.rs.
+      - pattern-regex: \btokio::(?!time::sleep;["`])\w
+      - pattern-regex: \b(?:futures|socket2)::\w
+      - pattern-regex: \basync\s+(?:fn|move|\{)|\.await\b
+      - pattern-regex: \bstd::(?:fs|io|net|os|process|env|thread)\b
+      - pattern-regex: \bstd::\{[^;]*?\b(?:fs|io|net|os|process|env|thread)\b
+      - pattern-regex: \b(?:e?print(?:ln)?|dbg)!
+
+  - id: direction-reduction
+    languages: [regex]
+    severity: ERROR
+    message: reduction/ must not import partition, merge, protocol, coordinator or worker.
+    paths:
+      include:
+        - relativist-core/src/reduction/
+    pattern-regex: \bcrate::(?:\{[^;]*?\b)?(?:partition|merge|protocol|coordinator|worker)\b
+
+  - id: direction-protocol
+    languages: [regex]
+    severity: ERROR
+    message: protocol/ must not import coordinator or worker.
+    paths:
+      include:
+        - relativist-core/src/protocol/
+    # protocol/ has a coordinator and a worker of its own, which are fine.
+    pattern-regex: \bcrate::(?:\{[^;]*?\b)?(?<!protocol::)(?:coordinator|worker)\b

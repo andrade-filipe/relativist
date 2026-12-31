@@ -7,8 +7,8 @@ frozen `docs/_archive/progress.md`. For future work, see
 
 The format is loosely inspired by [Keep a Changelog][1]. Historical
 entries below refer to the `D-NNN` bundles of the original Spec-Driven
-Development process (now retired in favour of the lighter **RPI**
-workflow — see `CONTRIBUTING.md`). Versioning follows
+Development process (now retired; how work flows today is in
+`CONTRIBUTING.md`). Versioning follows
 [Semantic Versioning][2] from v0.20.0-pre onward; earlier v0.x
 releases predate the formal version policy.
 
@@ -36,7 +36,9 @@ Future work tracked in `docs/reference/next-steps.md`.
   waiting on the OS default (#39).
 - **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
   free ports. One of them could be lost, because the search for the number to
-  print disconnected it before the net was saved.
+  print disconnected it before the net was saved. These files no longer have a
+  root set, unless the input already had one; `relativist decode` finds it by
+  itself, other readers call `discover_root` (#89).
 - **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
   absent, as the documentation and SPEC-10 R13 already said.
 - **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
@@ -56,6 +58,11 @@ Future work tracked in `docs/reference/next-steps.md`.
 
 ### Changed
 
+- **Contributing:** one command, `./check.sh`, judges a change on a developer
+  machine and in CI, in the place of `ci.yml` and the pre-push hook. Three
+  checks (`line / check`, `line / guard`, `line / review`) decide what enters
+  `develop`, which becomes the default branch. `AGENTS.md` replaces the long
+  `CLAUDE.md`, the agent files and the skills.
 - **CI:** full `cargo-deny` policy, and GitHub Actions pinned by SHA with
   least-privilege permissions (#48); `ci.yml` is now a thin caller of the
   organisation's shared `rust-ci` workflow (fmt, clippy, nextest, doctests,
@@ -69,22 +76,35 @@ Future work tracked in `docs/reference/next-steps.md`.
 - **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44); the unmaintained
   `rustls-pemfile` is gone, PEM files are read with `rustls-pki-types` (#37),
   and `security/tls.rs` no longer calls the constructors that rustls 0.23.49
-  deprecates (#41).
+  deprecates (#41). The errors for a bad certificate or key file have new
+  texts, which never quote the file.
+- **SPEC-09:** the memory gate that asked the sparse form to take less than 80%
+  of the dense one on `dual_tree` is withdrawn, because it can not hold there
+  (#85). The tests now measure the nets themselves.
 
 ### Added
 
+- **CI:** a `gate-tls` column runs the tests of the `tls` feature (#84).
+- **CI:** semgrep rules check that the core does no I/O and that `reduction/`
+  and `protocol/` do not import the layers above them (#91), that `unsafe` has
+  a `SAFETY` comment, that nothing uses `anyhow`, and that the library prints
+  only in the files that write command output and reports (#99).
+- **CI:** an error in the knowledge-base graph fails the check (#92).
+- **CI:** the knowledge base is built as a site; nothing is published (#100).
 - **CI, informative only:** coverage delta on pull requests (#71); mutation
   testing on the diff of a pull request and weekly on the core (#74).
 - **Tests:** the counters of `reduce_n` per category (annihilation,
   commutation, erasure, void) are pinned on a mixed net (#76).
 - **Benches:** Criterion benches over four net generators (#69).
 - **Tooling:** `cargo xtask kb build` and `cargo xtask kb check` for the
-  knowledge base (#73).
+  knowledge base (#73), and `cargo xtask kb catalog`, which builds the tables
+  of the documentation index from the frontmatter (#101).
 
 ### Documentation
 
 - ADR 0001: adopt or build the knowledge-base graph (#40).
 - ADR 0002: release model with release-plz, design only (#51).
+- Plan of the third wave, the first changes to the agent harness (#81).
 - Knowledge base: pilot migration of the net and reduction specs (#45); the
   SDD corpus is marked as retired and being migrated (#68).
 - Changelog backfilled for v0.11.0 and v0.20.0–v0.23.0 (#70).

@@ -30,25 +30,25 @@ Please also read [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
 1. Fork the repo.
 2. Branch from the active development branch (`develop`, **not** `main`):
    `git checkout -b feature/your-feature develop`.
-3. Develop using the **RPI workflow** (below).
-4. Keep the three gates green (below) with **zero test regressions**.
+3. Write the failing test, then the change (below).
+4. Keep `./check.sh` green (below) with **zero test regressions**.
 5. Commit with [Conventional Commits](https://www.conventionalcommits.org/):
    `type(scope): description` — e.g. `feat(partition): add topology-aware
-   strategy`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `perf`, `ci`,
-   `chore`. Scopes are module names (`net`, `reduction`, `partition`, `merge`,
-   `protocol`, `bench`, …).
+   strategy`. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `ci`,
+   `chore`, `build`, `revert`. Scopes are module names (`net`, `reduction`,
+   `partition`, `merge`, `protocol`, `bench`, …).
 6. Open a PR against `develop`. (`main` receives changes via the
    `develop → main` integration cadence.)
 
-### Branch model (GitFlow-lite — enforced)
+### Branch model (GitFlow-lite)
 
 - **`main`** — production/release. **`develop`** — integration. **`v1-feature-complete`** — frozen archive.
 - Branch names must be `<type>/<description>`: `feature/`, `fix/`, `chore/`, `docs/`,
   `refactor/`, `test/`, `perf/`, `ci/`, `build/` (and `release/`, `hotfix/` for maintainers).
 - Feature work PRs into **`develop`**. Only `develop`, `release/*`, or `hotfix/*` may PR into **`main`**.
-- This is **enforced by CI**: the `branch-policy` check rejects mis-named branches, PRs into
-  `main` from a feature branch, and non–Conventional-Commit PR titles. A PR can't merge until it
-  passes (plus the three gates and a maintainer review via `CODEOWNERS`).
+- The `branch-policy` check says when a branch name, a target branch or a PR title is off. (Dependabot
+  PRs are exempt.)
+- What GitHub requires before a PR enters `develop` is in [Review](#review).
 
 ## Test-Driven Development (required)
 
@@ -65,61 +65,46 @@ add new encoders, strategies, and transports, TDD is what keeps that claim true.
 
 - **Where the test goes** decides the tier (see [`docs/TESTING.md`](docs/TESTING.md)):
   core engine / distribution / invariant behavior → a **library unit test** in the
-  relevant `src/` module, so it runs in the required `cargo test --lib` gate. New
+  relevant `src/` module, so it runs in the required check. New
   example codecs, benchmarks, or e2e smokes → an integration test under `tests/`.
 - A PR that adds behavior without a test that would have failed before it is **not
   ready** — reviewers look for the test-first evidence.
-- For the *how* (Fake It / Triangulate / Obvious Implementation, Baby Steps, Test
-  List, …), use the **`beck-tdd-pattern-family`** skill.
 
-## The workflow: RPI (Research → Plan → Implement)
+## The pull request is the state of the work
 
-Relativist replaced its heavyweight Spec-Driven Development pipeline with **RPI**.
-It is lighter and keeps changes focused — and the Implement phase is **TDD**
-(above). The retired SDD process is archived, read-only, under
-[`docs/_archive/`](docs/_archive/).
+Open it early, as a draft. Its description says what changed, what you ran and what
+it answered, what nobody has checked yet, and what you decided alone. Whoever
+continues the work, a person or an agent, reads that text and the branch, and
+nothing else. The retired Spec-Driven Development process is archived, read-only,
+under [`docs/_archive/`](docs/_archive/).
 
-```
-1. RESEARCH   — map the affected code + the relevant specs/docs.        -> docs/rpi/RESEARCH.md
-2. PLAN       — write a surgical, testable plan (incl. how you verify). -> docs/rpi/PLAN.md
-3. IMPLEMENT  — make the change TDD-style; run all gates green.         -> src/, tests/
-   then update any living docs (a spec invariant, a reference page, ROADMAP).
-```
-
-You can run this manually, or use the three Claude Code agents in
-[`.claude/agents/`](.claude/agents/) (`researcher`, `planner`, `implementer`).
-Either way: research before planning, plan before coding, verify before opening
-the PR. `docs/rpi/RESEARCH.md` and `docs/rpi/PLAN.md` are disposable working
-notes (gitignored), not deliverables.
-
-## The required gate (CI enforces these)
-
-Every PR must pass the **essential** gate — fast, and the line CI defends:
+## The required check
 
 ```bash
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --lib                             # core engine + G1 (~1700 unit tests)
+./check.sh           # what CI requires; it passes before you open a pull request
+./check.sh clippy    # only one step
 ```
 
-`cargo test --lib` is the gate, not the full `cargo test`. The library unit tests
-cover the reduction engine, partition/merge, the SPEC-01 invariants, and the
-fundamental property G1. The **optional** integration suite (example codecs like
-Horner, the benchmark harness, end-to-end smokes) runs non-blocking via
-`extended-tests.yml` (weekly / manual) and with plain `cargo test` locally. The
-two-tier strategy and where to put a new test: [`docs/TESTING.md`](docs/TESTING.md).
+It runs formatting, clippy, the library tests in their three feature columns, the
+doctests, the project's semgrep rules, the dependency policy, the knowledge base
+and the release build. Exit 0 is pass, 1 is fail, 2 is "could not judge": a tool is
+missing, and the message says how to install it.
 
-Enable the [pre-push hook](#enable-the-local-lint-gate-recommended) to run this
-gate before every push. Full code rules: [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
+The library unit tests cover the reduction engine, partition/merge, the SPEC-01
+invariants, and the fundamental property G1. The **optional** integration suite
+(example codecs like Horner, the benchmark harness, end-to-end smokes) runs
+non-blocking via `extended-tests.yml` (weekly / manual). Do not run it whole on your
+machine: one of its tests asks for memory until the kernel kills something. Name the
+file instead, `cargo test --test <name>`. The tiers and where to put a new test:
+[`docs/TESTING.md`](docs/TESTING.md). Full code rules:
+[`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
 ## Development setup
 
 ```bash
-# Prerequisites: Rust (stable, via rustup); Docker optional for distributed tests
+# Prerequisites: rustup, which installs the version pinned in rust-toolchain.toml; Docker optional for distributed tests
 cargo build
-cargo test
-cargo clippy --all-features -- -D warnings
-cargo fmt --check
+./check.sh
 
 # Run locally (simulated distribution)
 cargo run --release -- local --workers 4 -i test.bin -o out.bin
@@ -129,28 +114,25 @@ cargo run --release -- coordinator --workers 2 --port 9000 -i test.bin -o out.bi
 cargo run --release -- worker --coordinator localhost:9000
 ```
 
-### Enable the local lint gate (recommended)
+### Check the formatting before each commit (recommended)
 
-The repo ships a `pre-push` hook that runs the same `cargo fmt --check` + `cargo
-clippy -- -D warnings` gate as CI, so a clippy failure is caught before it turns
-your PR red. Enable it once per clone:
+The repo ships a `pre-commit` hook with one line, `./check.sh fmt`. Enable it once
+per clone:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-(Emergency bypass: `git push --no-verify` — but CI still enforces it.)
-
 ## Specs and invariants
 
-The 28 specs in [`docs/specs/`](docs/specs/) document the design. Under RPI they are
+The 28 specs in [`docs/specs/`](docs/specs/) document the design. They are
 **reference**, not a per-change gate — but they remain the source of truth for
 the formal claims. The load-bearing invariants are in
 [`docs/specs/SPEC-01-invariantes.md`](docs/specs/SPEC-01-invariantes.md):
 
 - **T1–T7** — theoretical invariants from Interaction Combinator theory
 - **D1–D6** — distribution invariants for correct partitioned reduction
-- **I1–I5** — implementation invariants for data-structure correctness
+- **I1–I7** — implementation invariants for data-structure correctness
 - **G1** — the fundamental property: `reduce_all(net) ≅ run_grid(net, n)`
 
 Any change that can affect these must keep the tests that verify them green, and
@@ -164,9 +146,17 @@ to reproduce it live in [`reproduce_article/`](reproduce_article/).
 
 ## Review
 
-This is a solo-maintained project; reviews are best-effort. Bug fixes are looked
-at sooner than features. All PRs need green CI (the three gates above on every
-feature profile). Thank you for contributing!
+Three checks decide what enters `develop`, and GitHub merges when all of them are green:
+
+- **`line / check`** runs `./check.sh`.
+- **`line / guard`** is plain code: the target branch, the size of the change (up to 800 lines
+  of code), lost or silenced tests, secrets, and the files only the maintainer changes.
+- **`line / review`** is a model that did not write the change, reads it with a clean context and
+  tries to break what it promises.
+
+A pull request from a fork runs the first two, never merges by itself, and waits for the
+maintainer. This is a solo-maintained project, so that is best-effort; bug fixes are looked at
+sooner than features. Thank you for contributing!
 
 ## License of contributions
 

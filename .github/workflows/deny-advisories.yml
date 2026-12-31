@@ -1,6 +1,6 @@
 name: Dependency advisories
 
-# Weekly RustSec advisory scan (cargo-deny). Kept out of the PR gate in ci.yml on
+# Weekly RustSec advisory scan (cargo-deny). Kept out of ./check.sh on
 # purpose: a new upstream advisory is independent of a PR's code. On failure it
 # opens (or comments on) a single tracking issue instead of blocking anyone.
 #

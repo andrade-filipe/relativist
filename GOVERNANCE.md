@@ -10,8 +10,8 @@ practical artifact of a Computer Science thesis (TCC) at Universidade Tiradentes
 (UNIT), advised by Yuri Faro Dantas de Sant'Anna. As of the open-source launch
 (2026), Filipe is the sole maintainer and final decision-maker on:
 
-- what gets merged,
-- the roadmap and priorities (`docs/ROADMAP.md`),
+- the rules that decide what gets merged, and any change that touches them,
+- the roadmap and priorities (`docs/roadmap.md`),
 - releases and versioning,
 - the formal model and its invariants (the parts that make the research claim).
 
@@ -22,8 +22,8 @@ permanent.
 ## How decisions are made
 
 - **Small changes** (bug fixes, docs, tests, non-architectural improvements):
-  open a PR against `develop`. If it is correct, green on CI, and follows
-  `CODING_STANDARDS.md`, it gets merged.
+  open a PR against `develop`. When its three checks are green, GitHub merges it
+  (see [Review](CONTRIBUTING.md#review)). A PR from a fork waits for the maintainer.
 - **Architectural / model-affecting changes** (anything touching the six
   interaction rules, the partition/merge protocol, the SPEC-01 invariants, or
   the `reduce_all ≅ run_grid` contract): open an issue first to discuss. These
@@ -34,9 +34,8 @@ permanent.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the practical workflow (RPI:
-Research → Plan → Implement) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) for
-community expectations. Contributions are accepted under the project's license
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the practical workflow and
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) for community expectations. Contributions are accepted under the project's license
 (Apache-2.0); by contributing you agree your work is licensed under those terms.
 
 ## Evolving the governance

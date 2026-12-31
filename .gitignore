@@ -69,11 +69,14 @@ __pycache__/
 # Fresh reproduction runs (the frozen reference under results/locked/ stays tracked)
 /reproduce_article/results/reproduction/
 
-# RPI disposable working artifacts (RESEARCH.md / PLAN.md, regenerated each cycle)
-/docs/rpi/
-
 # Docker
 .docker/
 
 # Claude Code local settings (not shared)
 .claude/settings.local.json
+
+# Documentation site: dependencies, build output and the pages generated from docs/kb/
+site/node_modules/
+site/dist/
+site/.astro/
+site/src/content/docs/

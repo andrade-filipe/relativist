@@ -192,7 +192,7 @@ fn sparse_bytes(net: &SparseNet) -> usize {
 /// IT-0606-04 — the sparse form is the larger one on `dual_tree` and the smaller one on a net
 /// with many removed agents.
 ///
-/// SPEC-09 asks for less than 80% of the dense memory on `dual_tree`. That does not hold:
+/// SPEC-09 asked for less than 80% of the dense memory on `dual_tree`. That does not hold:
 /// `dual_tree` removes no agent, so the arena has no empty slot to save. The process peak
 /// (`VmHWM`) hid it, because the sparse path converts to a dense net before the probe (#85).
 /// The sizes come from the nets themselves, so the result does not depend on the machine.
