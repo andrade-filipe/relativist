@@ -11,9 +11,9 @@
 //! partition views plus a mutable `BorderGraph`.
 //!
 //! **pure-core invariant (R19 inherited from `merge/`):** NO `tokio`,
-//! NO `async_trait`, NO `crate::protocol::*` imports. The async
-//! wire-layer caller lives under `coordinator.rs` (item 2.26-C) and
-//! calls INTO this module — not the other way around.
+//! NO `async_trait`, NO `crate::protocol::*` imports. The caller,
+//! `run_grid_delta_inner` in `merge/grid.rs`, calls INTO this module —
+//! not the other way around.
 //!
 //! **Invariants preserved by the resolver:**
 //! - **T5 (interaction count budget):** every border-redex resolution
@@ -32,10 +32,10 @@
 //!   resolver is a pure function of the cache state at round
 //!   boundaries; cache maintenance (applying `BorderDelta`s,
 //!   registering `MintedAgent`s from `RoundResult`, and applying
-//!   `LocalReconnection`s to each worker's cached partition) is
-//!   2.26-C territory.
+//!   `LocalReconnection`s to each worker's cached partition) belongs
+//!   to `merge/grid.rs`.
 //! - **DC-B2** — `materialize_agent` keeps `Option` return; the
-//!   caller-side panic via `assert_agent` lives in TASK-0373. The
+//!   caller-side panic lives in `assert_agent`. The
 //!   helper's defensive `Option` never panics.
 //! - **DC-B4** — border-adjacent agents are pinned in the worker's
 //!   local `reduce_all` for the round in which they are
@@ -50,7 +50,7 @@
 //!   concrete `AgentId` endpoints only materialize in round N+2 after
 //!   `MintedAgent` echoes arrive. `new_borders: Vec<AddBorderEntry>`
 //!   stays EMPTY at resolver time; `graph.add_border_states` is NEVER
-//!   called from the resolver — finalization is owned by 2.26-C.
+//!   called from the resolver — finalization is owned by `BorderGraph`.
 //!   Intra-batch sibling wires are encoded with R48 slot markers
 //!   (`AgentPort(SLOT_MARKER_BASE + slot, port)`) inside
 //!   `CommutationBatch.local_wiring`.
@@ -58,19 +58,12 @@
 //!   When a consumed non-ERA agent had an auxiliary port connected
 //!   to an existing `FreePort(bid)` tracked in `graph.borders`, the
 //!   resolver reuses `bid` in a `PendingNewBorder` (rather than
-//!   allocating a fresh id). Round-N+2 finalization applies the
-//!   resulting endpoint change via `graph.apply_deltas` — NOT
-//!   `add_border_states` — so wire continuity (SPEC-03 R14) is
-//!   preserved through the reduction. Fresh `BorderIdAllocator` ids
+//!   allocating a fresh id). Round-N+2 finalization
+//!   (`BorderGraph::register_minted_agents`) replaces the entry under
+//!   the same id, so wire continuity (SPEC-03 R14) is preserved
+//!   through the reduction. Fresh `BorderIdAllocator` ids
 //!   are used ONLY for CON-DUP cross wires.
 
-// SPEC-19 §3.3 item 2.26-B — the resolver's public (pub(crate)) surface
-// is consumed by `package_resolutions` (TASK-0375) and the async
-// coordinator path (item 2.26-C). Until those ship, every name here
-// looks unused to `-D dead-code`. We tag each item with an
-// `#[allow(dead_code)]` + a line pointing to the follow-up task, the
-// same precedent used for `BorderGraph::worker_borders` in
-// `border_graph.rs` (line ~111, R23 reverse index).
 use crate::merge::border_graph::{
     AddBorderEntry, BorderDelta, BorderGraph, BorderState, LocalWiringHint, PendingCommutation,
 };
@@ -86,12 +79,9 @@ use crate::partition::types::{Partition, WorkerId};
 /// - `local_reconnections` — raw `(PortRef, PortRef)` pairs describing
 ///   connections between auxiliary-port targets that emerged from the
 ///   resolved redex. The pairs live at the resolver's abstraction level;
-///   `package_resolutions` (TASK-0375) translates each pair into the
-///   wire-level `LocalReconnection { agent_id, port, new_target }` or
-///   into `AddBorderEntry`s when the pair spans two partitions.
+///   `package_resolutions_with_pending` copies the pairs unchanged into
+///   the worker's `RoundStartDispatch`.
 #[derive(Debug, Clone, Default)]
-// Consumed by `package_resolutions` (TASK-0375).
-#[allow(dead_code)]
 pub(crate) struct WorkerDeltas {
     pub(crate) border_deltas: Vec<BorderDelta>,
     pub(crate) local_reconnections: Vec<(PortRef, PortRef)>,
@@ -99,18 +89,14 @@ pub(crate) struct WorkerDeltas {
 
 /// Coordinator's resolution output for ONE border redex (DC-B3 + DC-B7).
 ///
-/// TASK-0375's `package_resolutions` folds a stream of
-/// `BorderResolution`s into per-worker `RoundStartDispatch` structs
-/// that the async caller ships as `Message::RoundStart` frames.
+/// `package_resolutions_with_pending` folds a stream of
+/// `BorderResolution`s into per-worker `RoundStartDispatch` structs.
 #[derive(Debug, Clone, Default)]
-// Consumed by `package_resolutions` (TASK-0375) + async coordinator
-// (item 2.26-C).
-#[allow(dead_code)]
 pub(crate) struct BorderResolution {
     /// Deltas keyed by worker. Each entry is unique per worker id.
     pub(crate) worker_deltas: Vec<(WorkerId, WorkerDeltas)>,
     /// Resolved borders as `(border_id, worker_a, worker_b)` triples
-    /// (DC-B7). `package_resolutions` fans each triple into both
+    /// (DC-B7). `package_resolutions_with_pending` fans each triple into both
     /// workers' per-worker `resolved_borders` buckets so each worker
     /// clears its `free_port_index` entry for `border_id`.
     pub(crate) resolved_borders: Vec<(u32, WorkerId, WorkerId)>,
@@ -120,25 +106,24 @@ pub(crate) struct BorderResolution {
     /// round N+2). Empty for the three same-symbol rules.
     pub(crate) new_borders: Vec<AddBorderEntry>,
     /// Per-worker agent-mint requests for CON-DUP commutation
-    /// expansions and CON-ERA / DUP-ERA erasures (DC-B5 2-phase). The
-    /// `package_resolutions` pass (TASK-0375) fans each batch into the
-    /// wire-layer `crate::merge::PendingCommutation` (one entry per
-    /// requested agent) that ships on `Message::RoundStart`.
+    /// expansions and CON-ERA / DUP-ERA erasures (DC-B5 2-phase).
+    /// `package_resolutions_with_pending` hands each batch to the
+    /// addressed worker's `RoundStartDispatch`.
     pub(crate) pending_commutations: Vec<CommutationBatch>,
     /// Pending new cross-partition borders whose endpoints cannot yet
     /// be expressed as concrete `PortRef`s because they reference
     /// newly-minted agents whose `AgentId`s ship in `MintedAgent`
-    /// round N+1. `package_resolutions` keeps them opaque; 2.26-C's
-    /// coordinator loop substitutes concrete ports after
-    /// `minted_agents` arrives, then calls `add_border_states`.
+    /// round N+1. `package_resolutions_with_pending` returns them apart;
+    /// `BorderGraph::register_minted_agents` substitutes concrete ports
+    /// after `minted_agents` arrives.
     pub(crate) pending_new_borders: Vec<PendingNewBorder>,
 }
 
 /// Per-worker payload for the `RoundStart` wire message (SPEC-19
 /// §3.2 R15 part 1 + §3.3 R23). Pure-core mirror of the wire variant
-/// `Message::RoundStart` (2.26-A `protocol/messages.rs`); the
-/// coordinator's async dispatch path (2.26-C) converts this struct
-/// into the wire frame at send time. `package_resolutions` folds a
+/// `Message::RoundStart` (`protocol/messages.rs`); `run_grid_delta_inner`
+/// hands this struct to its `WorkerDispatch`.
+/// `package_resolutions_with_pending` folds a
 /// stream of `BorderResolution`s (one per border redex detected this
 /// round) into one `RoundStartDispatch` per worker.
 ///
@@ -159,8 +144,6 @@ pub(crate) struct BorderResolution {
 /// BOTH sides' dispatches so each worker can clear its `FreePort`
 /// entry for the consumed border.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-// Consumed by the async coordinator dispatch path (item 2.26-C).
-#[allow(dead_code)]
 pub(crate) struct RoundStartDispatch {
     pub(crate) border_deltas: Vec<BorderDelta>,
     pub(crate) local_reconnections: Vec<(PortRef, PortRef)>,
@@ -188,44 +171,15 @@ pub(crate) struct RoundStartDispatch {
 ///   `worker_b` (with the same self-border guard).
 /// - `pending_commutations` fans to exactly one worker per batch (the
 ///   `CommutationBatch.worker` field), never duplicated.
-/// - `pending_new_borders` is INTENTIONALLY dropped — those entries
-///   stay at coordinator state until round N+2 finalization (DC-B5).
+/// - `pending_new_borders` never reaches a dispatch. The second tuple
+///   element is their concatenation in input order; `run_grid_delta_inner`
+///   passes it to `BorderGraph::enqueue_pending_borders`, and they stay at
+///   coordinator state until round N+2 finalization (DC-B5).
 ///
 /// The input's iteration order inside each resolution is preserved
 /// in the output; the resolution-level order (outer `Vec`) determines
 /// per-worker insertion order. No sorting, no deduplication.
-#[allow(dead_code)]
-pub(crate) fn package_resolutions(
-    resolutions: Vec<BorderResolution>,
-    num_workers: usize,
-) -> Vec<(WorkerId, RoundStartDispatch)> {
-    let (dispatch, _dropped_pending) = package_resolutions_inner(resolutions, num_workers);
-    dispatch
-}
-
-/// Variant of [`package_resolutions`] that ALSO returns the
-/// `pending_new_borders` that the base function intentionally drops
-/// (DC-B5 round-N+2 finalization, D-004 TASK-0398 / TASK-0399).
-///
-/// The first tuple element is identical to the output of `package_resolutions`.
-/// The second element is the concatenation of every
-/// `BorderResolution.pending_new_borders` in input order. The coordinator
-/// (via `run_grid_delta_inner`, TASK-0399) passes this second element
-/// to `BorderGraph::enqueue_pending_borders` so that round-N+2
-/// finalization can later promote the entries to `AddBorderEntry`s once
-/// the matching `MintedAgent`s arrive.
-#[allow(dead_code)] // TASK-0399 consumes.
 pub(crate) fn package_resolutions_with_pending(
-    resolutions: Vec<BorderResolution>,
-    num_workers: usize,
-) -> (Vec<(WorkerId, RoundStartDispatch)>, Vec<PendingNewBorder>) {
-    package_resolutions_inner(resolutions, num_workers)
-}
-
-/// Shared body between `package_resolutions` and `package_resolutions_with_pending`.
-/// Always computes the pending-borders vector; callers that don't want it
-/// discard the second tuple element.
-fn package_resolutions_inner(
     resolutions: Vec<BorderResolution>,
     num_workers: usize,
 ) -> (Vec<(WorkerId, RoundStartDispatch)>, Vec<PendingNewBorder>) {
@@ -265,11 +219,9 @@ fn package_resolutions_inner(
                 .push(batch);
         }
 
-        // DC-B5 round-N+2 state (TASK-0398 / TASK-0399 D-004): preserve
-        // the resolver's `pending_new_borders` output for the coordinator
-        // to feed into `BorderGraph::enqueue_pending_borders`. The base
-        // `package_resolutions` drops this via the wrapping shim; the
-        // companion `package_resolutions_with_pending` returns it.
+        // DC-B5 round-N+2 state: preserve the resolver's
+        // `pending_new_borders` output for the coordinator to feed into
+        // `BorderGraph::enqueue_pending_borders`.
         pending_borders.extend(resolution.pending_new_borders);
     }
 
@@ -306,11 +258,10 @@ pub(crate) type CommutationId = u64;
 /// (matches `BorderIdAllocator`'s u32 capacity envelope). A `debug_assert`
 /// guards the boundary.
 ///
-/// Both sides of the wire contract (outbound: `LocalDeltaDispatch` or
-/// the eventual TCP binding converting `CommutationBatch → Vec<PendingCommutation>`;
-/// inbound: `BorderGraph::register_minted_agents` decoding the echo)
+/// Both sides of the wire contract (outbound: `commutation_batch_to_pending`
+/// and `apply_pending_commutation` in `worker.rs`; inbound:
+/// `BorderGraph::register_minted_agents` decoding the echo)
 /// MUST use these helpers to stay consistent.
-#[allow(dead_code)] // TASK-0399 wires production callers (LocalDeltaDispatch fan-out).
 pub(crate) fn encode_request_id(commutation_id: CommutationId, agent_slot: u8) -> u32 {
     debug_assert!(
         commutation_id < (1u64 << 28),
@@ -330,7 +281,6 @@ pub(crate) fn encode_request_id(commutation_id: CommutationId, agent_slot: u8) -
 /// the original `u64`; callers comparing against a known
 /// `CommutationBatch.commutation_id` therefore mask the candidate with
 /// `& 0x0FFF_FFFF` for equality (sound under the `< 2^28` assumption).
-#[allow(dead_code)] // Consumed by `BorderGraph::register_minted_agents`, which itself has no production callers until TASK-0399.
 pub(crate) fn decode_request_id(request_id: u32) -> (u32, u8) {
     let agent_slot = (request_id & 0xF) as u8;
     let commutation_id_low28 = (request_id >> 4) & 0x0FFF_FFFF;
@@ -352,7 +302,6 @@ pub(crate) fn decode_request_id(request_id: u32) -> (u32, u8) {
 /// auxiliary-port target; aux-port wiring is used for CON-DUP
 /// internal cross-pattern wires that live ENTIRELY on this worker.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)]
 pub(crate) struct CommutationBatch {
     pub(crate) commutation_id: CommutationId,
     pub(crate) worker: WorkerId,
@@ -364,11 +313,10 @@ pub(crate) struct CommutationBatch {
 /// to the wire-layer [`PendingCommutation`] (NF-001 Shape A).
 ///
 /// This is the single source of truth for the `CommutationBatch →
-/// PendingCommutation` transport; both the real TCP-send path (future
-/// work) and the in-process `LocalDeltaDispatch` test harness
-/// (`grid_delta_integration_tests.rs`, TASK-0403) MUST call this helper
-/// instead of inlining the conversion — Option A of TASK-0403's
-/// wire/test-path unification.
+/// PendingCommutation` transport. Today only tests call it, among them
+/// the `LocalDeltaDispatch` harness (`grid_delta_integration_tests.rs`);
+/// a `WorkerDispatch` that sends over the wire MUST call it too instead
+/// of inlining the conversion.
 ///
 /// Semantics:
 /// - Emits EXACTLY ONE `PendingCommutation` per batch (fan-out
@@ -383,7 +331,7 @@ pub(crate) struct CommutationBatch {
 ///   shape, preserving emission order (R23a determinism guarantee).
 ///   No filtering, no deduplication, no sorting — the worker's
 ///   pre-pass owns rejection (R33c, TASK-0402).
-#[allow(dead_code)] // Consumed by TASK-0403 (LocalDeltaDispatch) + the future TCP send path.
+#[allow(dead_code)] // Only tests call it: no production `WorkerDispatch` sends batches yet.
 pub(crate) fn commutation_batch_to_pending(batch: &CommutationBatch) -> PendingCommutation {
     // NF-004: the resolver is believed to never emit empty target_symbols
     // under G1-correct execution (R33c case 7 / ZeroArity is the worker
@@ -413,7 +361,6 @@ pub(crate) fn commutation_batch_to_pending(batch: &CommutationBatch) -> PendingC
 /// `Pending` is a handle into a not-yet-finalized
 /// `CommutationBatch.target_symbols` slot.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)]
 pub(crate) enum PendingPortRef {
     Concrete(PortRef),
     Pending {
@@ -432,10 +379,9 @@ pub(crate) enum PendingPortRef {
 /// `graph.borders`, the entry signals a DC-B6 "update existing
 /// border" (CON-ERA / DUP-ERA preserving an auxiliary border whose
 /// endpoint re-points to a newly-minted ERA's principal port). The
-/// coordinator's round-N+2 finalization step (item 2.26-C)
+/// coordinator's round-N+2 finalization step (`BorderGraph`)
 /// disambiguates by consulting `graph.borders.contains_key`.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub(crate) struct PendingNewBorder {
     pub(crate) border_id: u32,
     pub(crate) side_a: PendingPortRef,
@@ -450,12 +396,10 @@ pub(crate) struct PendingNewBorder {
 /// existing borders. Coordinator-owned; passed `&mut` through the
 /// resolver for back-to-back CON-DUP calls.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub(crate) struct BorderIdAllocator {
     next: u32,
 }
 
-#[allow(dead_code)]
 impl BorderIdAllocator {
     /// Seed from the graph's current `max(border_id) + 1`; uses `0`
     /// as the seed for an empty graph.
@@ -487,12 +431,10 @@ impl BorderIdAllocator {
 /// across many borders; each batch needs a distinct correlation
 /// handle so `PendingPortRef::Pending` tokens resolve unambiguously.
 #[derive(Debug, Clone, Default)]
-#[allow(dead_code)]
 pub(crate) struct CommutationIdAllocator {
     next: u64,
 }
 
-#[allow(dead_code)]
 impl CommutationIdAllocator {
     pub(crate) fn new() -> Self {
         Self { next: 0 }
@@ -517,10 +459,6 @@ impl CommutationIdAllocator {
 /// defensive so the dispatcher can surface a typed error instead of
 /// panicking. Per DC-B2, the panic policy is enforced at the caller
 /// (`assert_agent`), not in the helper.
-// Called by `assert_agent` below AND will be invoked directly by
-// `package_resolutions` (TASK-0375) / the async coordinator
-// (item 2.26-C). The tests in this file exercise it too.
-#[allow(dead_code)]
 pub(crate) fn materialize_agent(partition: &Partition, port: PortRef) -> Option<(AgentId, Symbol)> {
     match port {
         PortRef::AgentPort(id, 0) => partition
@@ -568,19 +506,12 @@ fn assert_agent(
 ///    via `materialize_agent` + `assert_agent` (DC-B2 panic format).
 /// 3. Dispatch on the symbol pair `(sym_a, sym_b)`:
 ///    - same-symbol rules (CON-CON, DUP-DUP, ERA-ERA) resolve here.
-///    - asymmetric pairs (CON-DUP / CON-ERA / DUP-ERA) are TASK-0374's
-///      territory; the dispatch arm invokes `todo!` so Stage 2 tests
-///      that only exercise the same-symbol matrix pass while the
-///      asymmetric path remains unimplemented.
-/// 4. Call `graph.remove_border(border_id)` — same-symbol rules
-///    annihilate the border unconditionally (R16). CON-DUP's
-///    `add_border_states` call lives in TASK-0374.
+///    - asymmetric pairs (CON-DUP / CON-ERA / DUP-ERA) resolve in
+///      `resolve_con_dup` and `resolve_non_era_era`.
+/// 4. Call `graph.remove_border(border_id)` — the redex border is
+///    consumed (R16). New borders are finalized later by `BorderGraph`.
 /// 5. Return the `BorderResolution`. Side-effect on `graph` is
 ///    the `remove_border` call in step 4.
-// Wired into the async coordinator in item 2.26-C (after
-// `package_resolutions` ships in TASK-0375). Tests cover the
-// dispatcher here.
-#[allow(dead_code)]
 pub(crate) fn resolve_border_redex(
     graph: &mut BorderGraph,
     partitions: &[Partition],
@@ -664,10 +595,8 @@ pub(crate) fn resolve_border_redex(
 ///
 /// Pair `(a.1 ↔ b.2, a.2 ↔ b.1)`. The pairs are emitted against
 /// `worker_a`'s bucket because the resolver treats the `side_a` worker
-/// as the canonical attribution point; `package_resolutions`
-/// (TASK-0375) re-fans each pair to the proper worker when one
-/// endpoint is purely local to that worker or when both endpoints
-/// cross partition boundaries.
+/// as the canonical attribution point; `package_resolutions_with_pending`
+/// keeps the pairs in that bucket.
 fn resolve_con_con(
     state: &BorderState,
     partition_a: &Partition,
@@ -736,8 +665,7 @@ fn resolve_era_era(state: &BorderState) -> BorderResolution {
 /// applying the wire. The range `u32::MAX - 10_000 .. u32::MAX` is
 /// reserved by SPEC-19 R48 so these markers never collide with a
 /// worker-allocated `AgentId`.
-// Consumed at the worker side by `run_grid_delta` (item 2.26-C).
-#[allow(dead_code)]
+// `worker.rs` decodes these markers with its own copy of the constant.
 pub(crate) const SLOT_MARKER_BASE: u32 = u32::MAX - 10_000;
 
 /// Encode a slot-relative sibling reference for intra-batch wiring.
@@ -775,7 +703,6 @@ fn slot_marker(slot: u8) -> AgentId {
 /// surface as fresh `PendingNewBorder`s. No `add_border_states` call
 /// at this stage — round N+2 finalizes once `MintedAgent` echoes
 /// arrive (see DC-B5 flow step 3).
-#[allow(dead_code)]
 #[allow(clippy::too_many_arguments)]
 fn resolve_con_dup(
     state: &BorderState,
@@ -983,16 +910,16 @@ fn emit_external_principal(
 /// the consumed non-ERA is a `FreePort(bid)` for an EXISTING border
 /// `bid` (tracked in `graph.borders`), the resolver does NOT allocate
 /// a fresh id. It emits a `PendingNewBorder { border_id: bid, ... }`
-/// that reuses `bid`; round-N+2 finalization (item 2.26-C) then calls
-/// `graph.apply_deltas` (not `add_border_states`) to update the
-/// existing entry's endpoint to the new ERA's principal. This
+/// that reuses `bid`; round-N+2 finalization
+/// (`BorderGraph::register_minted_agents`) then replaces the existing
+/// entry under the same id, with the new ERA's principal as its
+/// endpoint. This
 /// preserves wire continuity across the reduction (SPEC-03 R14
 /// connectivity preservation).
 ///
 /// Intra-worker neighbours (`AgentPort(_, _)`) surface as
 /// `CommutationBatch.local_wiring` hints — the new ERA's principal
 /// wires directly to the live agent on the same worker.
-#[allow(dead_code)]
 #[allow(clippy::too_many_arguments)]
 fn resolve_non_era_era(
     state: &BorderState,
@@ -1009,7 +936,7 @@ fn resolve_non_era_era(
         "resolve_non_era_era precondition: non_era_symbol must be CON or DUP, got {non_era_symbol:?}"
     );
     let _ = non_era_symbol; // arity is fixed at 2 for CON/DUP (SPEC-03).
-    let _ = worker_era; // carried for 2.26-C finalization symmetry.
+    let _ = worker_era; // carried for symmetry with `resolve_con_dup`.
 
     let t_1 = partition_non_era
         .subnet
@@ -2213,6 +2140,14 @@ mod tests {
     // -----------------------------------------------------------------
     // TEST-SPEC-0375 — RoundStartDispatch + package_resolutions
     // -----------------------------------------------------------------
+
+    /// The dispatch half of `package_resolutions_with_pending`.
+    fn package_resolutions(
+        resolutions: Vec<BorderResolution>,
+        num_workers: usize,
+    ) -> Vec<(WorkerId, RoundStartDispatch)> {
+        package_resolutions_with_pending(resolutions, num_workers).0
+    }
 
     #[test]
     fn package_resolutions_empty_produces_one_default_per_worker() {
