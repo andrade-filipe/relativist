@@ -4,7 +4,11 @@ description: "The Horner demos do not witness G1: `compute --codec` ignores `--w
 sources: [{ resource: "90037db:docs/demos/horner-g1-demonstration.md#L131-L218" }]
 generated: { by: author/claude-opus-5-6, at: "2026-12-31T15:14:17Z" }
 verified: { by: reviewer/claude-sonnet-5-6, at: "2026-12-31T15:26:11Z" }
+status: deprecated
+superseded_by: horner-demos-run-on-the-grid.md
 ---
+**True until #134 (2026-12-31).** Now `--workers` splits the net on this path.
+
 - proven-by: [check](../fonte/conferencia.md)
 
 What the demos in docs/demos/horner-g1-demonstration.md do and do not show:

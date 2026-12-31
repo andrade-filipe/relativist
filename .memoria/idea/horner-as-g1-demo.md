@@ -1,10 +1,10 @@
 ---
 type: idea
-description: "Horner's method looks strictly sequential, which makes it a sharp demo of G1, but `compute --codec horner --workers 4` ignores `--workers` and reduces sequentially; use the in-process grid test or encode → `local` → decode."
+description: "Horner's method looks strictly sequential, which makes it a sharp demo of G1, and `compute --codec horner --workers 4` runs it on the in-process grid: same value as the sequential run."
 serve_quando: ["I need to convince someone that a computation which looks strictly sequential gives the same result when distributed"]
-sources: [{ resource: "90037db:docs/demos/horner-g1-demonstration.md#L12-L130" }]
-generated: { by: author/claude-opus-5-6, at: "2026-12-31T15:14:18Z" }
-verified: { by: reviewer/claude-sonnet-5-6, at: "2026-12-31T15:26:11Z" }
+sources: [{ resource: "428c707:docs/demos/horner-g1-demonstration.md#L12-L132" }, { resource: "428c707:relativist-core/src/commands.rs#L738-L869" }]
+generated: { by: author/claude-opus-5-6, at: "2026-12-31T20:22:03Z" }
+verified: { by: reviewer/claude-sonnet-5-6, at: "2026-12-31T20:23:23Z" }
 ---
 - proven-by: [check](../fonte/conferencia.md)
 
@@ -22,14 +22,14 @@ relativist compute --codec horner --input '{"coeffs":[1,1],"x":5}' --workers 4
 |---|---|---|---|---|---|
 | constant 42 | 85 / 0 | 0 | "42" (x ignored; decoder reads the numeral) | 6 | 0.00 |
 | 1 + x, x=5, in-process | 35 / 2 | 11 | "6" | 3 | 1.90 |
-| same, `--workers 4` (ignored: also sequential) | 35 / 2 | 11 | "6" | 3 | 2.00 |
+| same, `--workers 4`, 1 round on the in-process grid | 35 / 2 | 11 | "6" | 3 | not measured again |
 
-The demo doc presents the third run as distributed over 4 sub-nets and as G1. The code does not do that: the `--codec`/`--encoder` path (`run_compute_with_encoder`, `relativist-core/src/commands.rs:823`) never receives `--workers` and always calls `reduce_all`. The last two rows are the same sequential reduction run twice, so their match proves nothing about G1.
+The last two rows compare a sequential run with a run on 4 workers. Until #134 (2026-12-31) `--codec` ignored `--workers`, and both were the same sequential run.
 
-What does compare the two:
+More evidence than one small input:
 
 - `relativist-core/tests/horner_distributed_g1.rs` reduces Horner nets with `reduce_all` and with the in-process `run_grid` at 2, 4 and 8 workers. It compares the decoded value or, when the readback fails, the kind of decode error. Its Docker TCP case is still an ignored placeholder.
-- From the CLI, encode without reducing, reduce on the grid, then decode (built from the code, not run here):
+- With the net in a file, encode without reducing, reduce, then decode (built from the code, not run here):
 
 ```bash
 relativist compute --codec horner --input '{"coeffs":[1,1],"x":5}' --encode-only -o horner.bin
