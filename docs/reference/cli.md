@@ -68,6 +68,7 @@ Core:
 | `--max-rounds <N>` | unlimited | Max grid rounds. |
 | `--strict-bsp` | `false` | Strict BSP mode (border cascades not reduced at coordinator). |
 | `--log-format <text\|json>` | TTY auto | Log output format. |
+| `--metrics-port <PORT>` | none (no port) | Serve `/health`, `/ready` and `/metrics` on the IP of `--bind` during the run, without authentication. Feature `metrics` only. `/metrics` carries the numbers of the run. |
 
 Security (SPEC-10):
 
@@ -75,8 +76,8 @@ Security (SPEC-10):
 |------|---------|-------------|
 | `--token <auto\|BASE64>` | none | `auto` to generate, or a base64 token. |
 | `--token-file <PATH>` | `./relativist-token` | Where to write the generated token. |
-| `--tls-cert <PATH>` | none | TLS cert (PEM); requires `--tls-key`. Feature `tls` only. |
-| `--tls-key <PATH>` | none | TLS key (PEM); requires `--tls-cert`. Feature `tls` only. |
+| `--tls-cert <PATH>` | none | TLS cert (PEM); requires `--tls-key`. Feature `tls` only; refused for now, no transport encrypts yet. |
+| `--tls-key <PATH>` | none | TLS key (PEM); requires `--tls-cert`. Feature `tls` only; refused for now. |
 
 Transport (SPEC-17/18):
 
@@ -138,7 +139,7 @@ relativist worker -c 192.168.1.100:9000 --token "<base64>"
 | `--keepalive <SECS>` | `30` | TCP keepalive idle; `0` disables. |
 | `--compression-threshold <BYTES>` | `1024` | LZ4 frame threshold; `0` compresses every frame. |
 | `--use-zero-copy` | `false` | rkyv archive (requires `--features zero-copy`). |
-| `--tls-ca <PATH>` | none | CA cert (PEM) verifying the coordinator. Feature `tls` only. |
+| `--tls-ca <PATH>` | none | CA cert (PEM) verifying the coordinator. Feature `tls` only; refused for now. |
 
 ## local
 
@@ -247,7 +248,7 @@ relativist compute --encoder horner --input '{...}' --encode-only -o encoded.bin
 | `--input <JSON>` | none | Encoder input as JSON; required with `--encoder`/`--codec`. |
 | `--workers <N>` | none (`>=1`) | Distributed reduction via grid; omit for local `reduce_all`. |
 | `-o, --output <PATH>` | none | Write the reduced net (or un-reduced net with `--encode-only`). |
-| `-m, --metrics <PATH>` | none | Write metrics JSON (legacy distributed path). |
+| `-m, --metrics <PATH>` | none | Write grid metrics; only with `--workers`. |
 | `--encode-only` | `false` | Stop after encode; write the un-reduced net. Requires `--output` and `--encoder`/`--codec`. |
 
 Notes: `compute exp` may not decode (cyclic DUP sharing yields a non-canonical

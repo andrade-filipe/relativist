@@ -33,7 +33,7 @@ address or environment). Tier is logged at `INFO` on startup. Source:
 |------|------|------|------------|-----------|--------------|----------|
 | 1 | `Development` | none | none | CRC32 (wire) | `127.0.0.1:9000` | local testing, single-host Docker Compose |
 | 2 | `PrivateNetwork` | token | none | CRC32 (wire) | explicit `--bind` | LAN, VPN, private cloud |
-| 3 | `Production` | token | TLS 1.3 | TLS (subsumes CRC32) | explicit `--bind` | untrusted network, cloud |
+| 3 | `Production` | token | TLS 1.3 | TLS (subsumes CRC32) | explicit `--bind` | untrusted network, cloud. **Not available yet:** the program refuses to start |
 
 Detection rule (`detect_tier(has_token, has_tls)`):
 
@@ -47,6 +47,10 @@ Tier 1 requires **zero** configuration: `relativist coordinator --workers 2
 TLS flags **without** `--token` are rejected at config-build time with a
 configuration error (`build_security_config`): TLS alone encrypts but lets any
 host that trusts the CA register as a worker.
+
+TLS flags **with** `--token` are refused too, because no transport does a TLS
+handshake yet: the token and the data would travel in clear. Until then, cross an
+untrusted network through a VPN or an SSH tunnel, with Tier 2 inside it.
 
 ### token-authentication
 
@@ -94,11 +98,14 @@ The coordinator **proceeds** in both cases (warn, never refuse).
 
 ### tls-1.3 (feature-gated: `tls`)
 
+> **Not wired into the transport yet.** This section describes the certificate
+> loading that exists and the design of the rest. The `--tls-*` flags are refused.
+
 Compiled only with `--features tls`. Without the feature, no dependency on
-`rustls` or `tokio-rustls` is built
+`rustls` is built
 (`security::tls` module is `#[cfg(feature = "tls")]`).
 
-- **Library:** `rustls` (pure Rust) + `tokio-rustls`, **TLS 1.3 only**
+- **Library:** `rustls` (pure Rust), **TLS 1.3 only**
   (`with_protocol_versions(&[&rustls::version::TLS13])`); no TLS 1.2
   fallback.
 - **Mode:** **Server TLS only** — coordinator presents a cert, workers verify
@@ -108,9 +115,9 @@ Compiled only with `--features tls`. Without the feature, no dependency on
 - **Worker side:** `TlsClientConfig::from_ca_pem(ca)` loads the CA used to
   verify the coordinator. Self-signed CAs are supported; no external PKI is
   required.
-- TLS wraps the existing wire framing transparently at the TCP-stream level;
-  framing, serialization, and the transport interface are unchanged. TLS
-  applies only to `TcpTransport` (not `ChannelTransport`).
+- By design, TLS will wrap the existing wire framing at the TCP-stream level;
+  framing, serialization, and the transport interface stay the same. It will
+  apply only to `TcpTransport` (not `ChannelTransport`).
 
 ### security-cli-flags
 
@@ -121,8 +128,8 @@ Coordinator (`CoordinatorArgs`):
 | `--bind`, `-b` | `127.0.0.1:9000` | bind address; `tailscale[:PORT]` shorthand supported |
 | `--token` | none | `auto` to generate, or a base64 token value |
 | `--token-file` | `./relativist-token` | path for the generated token |
-| `--tls-cert` | none | PEM cert path; **feature-gated `tls`**, requires `--tls-key` |
-| `--tls-key` | none | PEM private-key path; **feature-gated `tls`**, requires `--tls-cert` |
+| `--tls-cert` | none | PEM cert path; **feature-gated `tls`**, requires `--tls-key`; refused for now |
+| `--tls-key` | none | PEM private-key path; **feature-gated `tls`**, requires `--tls-cert`; refused for now |
 
 Worker (`WorkerArgs`):
 
@@ -130,7 +137,7 @@ Worker (`WorkerArgs`):
 |------|---------|-------|
 | `--coordinator`, `-c` | (required) | coordinator `HOST:PORT` |
 | `--token` | none | base64 token, or use `RELATIVIST_TOKEN` env var |
-| `--tls-ca` | none | PEM CA path; **feature-gated `tls`**; presence triggers a TLS handshake |
+| `--tls-ca` | none | PEM CA path; **feature-gated `tls`**; refused for now |
 
 Notes / current limitations:
 
@@ -230,21 +237,40 @@ oneshot signal.
 once it leaves `Init` (entering `WaitingForWorkers`..`Done`), `false` in `Init`
 or `Error`. The boolean flag avoids fragile enum-ordinal comparison.
 
-Note: `--metrics-port` is specified (SPEC-11 R20) but **not yet wired** in
-`config.rs` (marked for a later phase); the router and server helper exist and
-are exercised by tests.
+The server starts only with `coordinator --metrics-port <port>` (only in a
+build with `metrics`). It listens on the IP of `--bind`, starts before the wait
+for workers and stops with the run. Without the flag, no port opens. The
+endpoints have no authentication and no TLS, `--token` does not cover them.
 
-### distributed-tracing (feature-gated: `otel`)
+The grid loop updates `/metrics` after the workers register, at the end of each
+round and at the end of the run, from the same `GridMetrics` that
+`run_coordinator` returns. The server stops with the run, so a scraper that polls
+less often than a round lasts can miss the last values.
 
-Compiled only with `--features otel` (`opentelemetry`, `opentelemetry_sdk`).
-Intended to bridge `tracing` spans to OpenTelemetry and export via **OTLP over
-HTTP** (not gRPC), endpoint from `OTEL_EXPORTER_OTLP_ENDPOINT` (default
-`http://localhost:4318`), with resource attributes `service.name`
-(`relativist-coordinator`/`-worker`/`-local`), `service.version`, `host.name`.
+| Series | Type | Value |
+|--------|------|-------|
+| `relativist_rounds_total` | counter | rounds completed |
+| `relativist_partitions_dispatched_total` | counter | partitions of each round, the one the hybrid coordinator keeps included |
+| `relativist_dispatch_bytes_total` | counter | bytes sent to the workers |
+| `relativist_return_bytes_total` | counter | bytes received from the workers |
+| `relativist_interactions_by_rule_total{rule}` | counter | interactions by rule: `ConCon`, `ConDup`, `ConEra`, `DupDup`, `DupEra`, `EraEra` |
+| `relativist_active_workers` | gauge | remote workers connected; 0 after the run |
+| `relativist_border_redexes` | gauge | border redexes found by the last merge |
+| `relativist_round_duration_seconds` | histogram | one observation per round: from the split to the end of the join window |
+| `relativist_split_duration_seconds` | histogram | one observation per round |
+| `relativist_merge_duration_seconds` | histogram | one observation per round, border reduction not included |
+
+The message and heartbeat series of SPEC-11 R14 do not exist yet.
+
+### distributed-tracing (design only)
+
+Not in this build: there is no `otel` feature and nothing is exported. The
+design (SPEC-11 §3.4) is to bridge `tracing` spans to OpenTelemetry and export
+them via **OTLP over HTTP** (not gRPC), endpoint from
+`OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), with resource
+attributes `service.name` (`relativist-coordinator`/`-worker`/`-local`),
+`service.version`, `host.name`.
 OTel is used for **traces only**; all metrics flow through `prometheus-client`.
-Current code: the `otel` Cargo feature and its deps exist and `init_tracing`
-reports `otel_enabled`, but the `OpenTelemetryLayer` wiring is minimal — treat
-OTel export as spec-defined and not fully exercised in this build.
 
 ### feature-flag-summary
 
@@ -252,8 +278,7 @@ OTel export as spec-defined and not fully exercised in this build.
 |---------|------|----------|
 | (default) | `tracing`, `tracing-subscriber` | structured logging, `fmt::Layer`, `EnvFilter` |
 | `metrics` | `prometheus-client`, `axum` | `/metrics`, `/health`, `/ready` endpoints |
-| `otel` | `opentelemetry`, `opentelemetry_sdk` | distributed tracing export (OTLP/HTTP) |
-| `tls` | `rustls`, `tokio-rustls` | TLS 1.3 server-side transport (Tier 3) |
+| `tls` | `rustls` | certificate loading for Tier 3; the transport does not use it yet |
 
 ---
 
@@ -267,13 +292,12 @@ relativist coordinator --workers 2 --input net.bin
 relativist coordinator --workers 4 --bind 0.0.0.0:9000 --token auto --input net.bin
 RELATIVIST_TOKEN=<base64> relativist worker --coordinator HOST:9000
 
-# Tier 3 (token + TLS 1.3; build with --features tls)
-relativist coordinator --workers 4 --bind 0.0.0.0:9000 \
-  --token auto --tls-cert cert.pem --tls-key key.pem --input net.bin
-relativist worker --coordinator HOST:9000 --token <base64> --tls-ca ca.pem
+# Tier 3 (token + TLS 1.3) is not available yet: use Tier 2 inside a VPN or an SSH tunnel
 
 # Observability: JSON logs + raise reduction verbosity
 RUST_LOG=relativist_core::reduction=trace \
   relativist coordinator --workers 2 --log-format json --input net.bin
-# Build with metrics endpoints: cargo build --features metrics  ->  GET :9090/metrics
+# HTTP endpoints: build with the feature, then ask for the port
+cargo build --release --features metrics
+relativist coordinator --workers 2 --metrics-port 9090 --input net.bin   # GET 127.0.0.1:9090/metrics
 ```

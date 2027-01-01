@@ -1,40 +1,22 @@
-<!--
-GitFlow-lite: open this PR against `develop` (not `main`).
-Only `develop`, `release/*`, or `hotfix/*` may target `main`.
-The `branch-policy` check enforces this — a PR into `main` from a feature branch
-will be rejected automatically.
--->
+<!-- Aim at `develop`. Only `develop`, `release/*` and `hotfix/*` go into `main`. This text is the state of the work:
+     whoever continues it reads only this and the branch. -->
 
-## Summary
+## What changes, and why
 
-What does this change and why? (One or two sentences.)
+<!-- One or two sentences. `Closes #N` if there is an issue. -->
 
-## Target branch
+## Proof
 
-- [ ] This PR targets **`develop`** (feature/fix work), **or** it is a `release/*` / `hotfix/*` PR into `main`.
+<!-- The commands you ran and what they answered. For a fix or a new behaviour: the test that failed before it. -->
 
-## Workflow (RPI + TDD)
+## Not run, not covered
 
-- [ ] **TDD**: behavioral changes arrived test-first (a test that would have failed before this
-      change). Core/engine behavior is covered by a **library unit test** (the `cargo test --lib`
-      gate). N/A for docs/CI-only changes.
-- [ ] Followed Research → Plan → Implement (or it's a trivial change).
-- [ ] If this touches the model (the six interaction rules, partition/merge, the
-      SPEC-01 invariants, or the `reduce_all ≅ run_grid` contract), an issue was
-      opened to discuss first (see `GOVERNANCE.md`).
+<!-- What nobody has checked yet. "Nothing" is an answer. -->
 
-## Gates (CI enforces these)
+## Decided for you
 
-- [ ] `cargo test` passes — no regression in the test count.
-- [ ] `cargo clippy --all-features -- -D warnings` is clean.
-- [ ] `cargo fmt --check` passes.
+<!-- Choices you made alone that somebody can undo later, above all the ones users will see. -->
 
-## Docs
+## Open questions
 
-- [ ] Living docs updated for any behavior/flag/module change, per the
-      [`doc-curator`](../.claude/skills/doc-curator/SKILL.md) standard (frontmatter +
-      the catalog `docs/README.md` stay in sync). N/A if no behavior change.
-
-## Notes
-
-Anything reviewers should know (trade-offs, follow-ups, screenshots, …).
+<!-- Only what cannot be undone. Label the PR `needs-owner`. -->

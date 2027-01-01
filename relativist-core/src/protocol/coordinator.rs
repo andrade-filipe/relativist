@@ -13,19 +13,29 @@
 //! recovery path (reclaim state, remove worker from `W_active`). The default
 //! `elastic_departure = false` preserves v1 byte-identical behavior (TASK-0413).
 
+use std::io::ErrorKind;
 use std::time::{Duration, Instant};
 
 use super::transport::{Transport, TransportStream};
 use futures::future::join_all;
+use tokio::io::AsyncReadExt;
 
 use super::config::NodeConfig;
 use super::error::ProtocolError;
 use super::frame::{recv_frame, send_frame};
 use super::types::{Message, RegisterAckPayload, RegisterNackPayload};
 use crate::merge::{drain_stale_redexes, merge, GridConfig, GridMetrics, WorkerRoundStats};
+#[cfg(feature = "metrics")]
+use crate::observability::http::spawn_metrics_server;
+#[cfg(feature = "metrics")]
+use crate::observability::metrics::CoordinatorMetrics;
 use crate::partition::{split, Partition, PartitionStrategy, WorkerId};
-use crate::reduction::reduce_all;
+use crate::reduction::{reduce_all, reduce_border_once};
 use crate::security::AuthToken;
+#[cfg(feature = "metrics")]
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(feature = "metrics")]
+use std::sync::Arc;
 
 // ---------------------------------------------------------------------------
 // SPEC-06 R25 / SPEC-20 §3.8 A1 — elastic departure branching helpers
@@ -440,7 +450,23 @@ pub async fn process_join_request(
     Ok(Some(worker_id))
 }
 
+/// How long a new connection may take to send its `Register` (SPEC-10 R32).
+const REGISTER_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// True when the peer already closed, or sent more before its Ack. A worker that
+/// waits has nothing to read here, so the answer does not block.
+async fn left_or_did_not_wait(stream: &mut TransportStream) -> bool {
+    let mut byte = [0u8; 1];
+    tokio::time::timeout(Duration::ZERO, stream.read(&mut byte))
+        .await
+        .is_ok()
+}
+
 /// Accepts and authenticates workers (SPEC-06 R17, R24; SPEC-10 R14-R17).
+///
+/// A connection that sends no valid `Register` (a port scan, a client that gives
+/// up) is dropped with a warning. It never ends the wait for the other workers,
+/// whose limit is `worker_connect_timeout`.
 pub async fn accept_workers(
     config: &NodeConfig,
     token: Option<&AuthToken>,
@@ -456,10 +482,33 @@ pub async fn accept_workers(
 
     let accept_future = async {
         while streams.len() < config.num_workers as usize {
-            let mut stream = transport.accept().await?;
+            let mut stream = match transport.accept().await {
+                Ok(stream) => stream,
+                Err(ProtocolError::ConnectionLost(e))
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::ConnectionAborted | ErrorKind::ConnectionReset
+                    ) =>
+                {
+                    tracing::warn!("Dropped a connection that closed before accept: {}", e);
+                    continue;
+                }
+                Err(e) => return Err(e), // the listener itself failed
+            };
 
             // Read Register message from worker (SPEC-10 R14)
-            let (msg, _) = recv_frame(&mut stream, config.max_payload_size).await?;
+            let register = recv_frame(&mut stream, config.max_payload_size);
+            let msg = match tokio::time::timeout(REGISTER_TIMEOUT, register).await {
+                Ok(Ok((msg, _))) => msg,
+                Ok(Err(e)) => {
+                    tracing::warn!("Dropped a connection that did not register: {}", e);
+                    continue;
+                }
+                Err(_) => {
+                    tracing::warn!("Dropped a connection that sent nothing for 30 s");
+                    continue;
+                }
+            };
 
             match msg {
                 Message::Register(payload) => {
@@ -509,12 +558,22 @@ pub async fn accept_workers(
                         }
                     }
 
-                    // Assign worker ID and send Ack
-                    let worker_id = next_worker_id;
-                    next_worker_id += 1;
+                    // Over TCP, a write to a peer that has just closed still succeeds,
+                    // so ask the stream first. A worker that leaves later is not seen here.
+                    if left_or_did_not_wait(&mut stream).await {
+                        tracing::warn!("Dropped a worker that did not wait for its Ack");
+                        continue;
+                    }
 
+                    // Assign worker ID and send Ack. The id is taken only when the
+                    // Ack went out, so that the ids have no gap.
+                    let worker_id = next_worker_id;
                     let ack = Message::RegisterAck(RegisterAckPayload { worker_id });
-                    send_frame(&mut stream, &ack).await?;
+                    if let Err(e) = send_frame(&mut stream, &ack).await {
+                        tracing::warn!("Dropped a worker that left before its Ack: {}", e);
+                        continue;
+                    }
+                    next_worker_id += 1;
 
                     tracing::info!("Worker {} registered (id={})", streams.len() + 1, worker_id);
                     streams.push(stream);
@@ -682,8 +741,126 @@ pub async fn shutdown_workers(worker_streams: &mut [TransportStream]) {
 }
 
 // ---------------------------------------------------------------------------
+// HTTP endpoints of the run (SPEC-11 R19-R24a)
+// ---------------------------------------------------------------------------
+
+/// How long the end of a run waits for open HTTP requests.
+#[cfg(feature = "metrics")]
+const METRICS_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The `/health`, `/ready` and `/metrics` server of one coordinator run.
+#[cfg(feature = "metrics")]
+pub struct MetricsEndpoint {
+    addr: std::net::SocketAddr,
+    is_ready: Arc<AtomicBool>,
+    stop: tokio::sync::oneshot::Sender<()>,
+    server: tokio::task::JoinHandle<()>,
+    metrics: CoordinatorMetrics,
+    /// What `/metrics` encodes, for a test to read after the server stopped.
+    #[cfg(test)]
+    registry: Arc<prometheus_client::registry::Registry>,
+}
+
+#[cfg(feature = "metrics")]
+impl MetricsEndpoint {
+    /// Binds `addr` and starts to serve. `/ready` answers 503 until
+    /// [`Self::run_coordinator`] listens for workers.
+    pub async fn start(addr: std::net::SocketAddr) -> std::io::Result<Self> {
+        let is_ready = Arc::new(AtomicBool::new(false));
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        let mut registry = prometheus_client::registry::Registry::default();
+        let metrics = CoordinatorMetrics::register(&mut registry);
+        let registry = Arc::new(registry);
+        let (addr, server) =
+            spawn_metrics_server(addr, registry.clone(), is_ready.clone(), stopped).await?;
+        Ok(Self {
+            #[cfg(test)]
+            registry,
+            addr,
+            is_ready,
+            stop,
+            server,
+            metrics,
+        })
+    }
+
+    /// The address that was bound; it differs from the requested one for port 0.
+    pub fn local_addr(&self) -> std::net::SocketAddr {
+        self.addr
+    }
+
+    /// [`run_coordinator`], with the server up until the run ends and
+    /// `/metrics` updated at the end of each round.
+    pub async fn run_coordinator(
+        self,
+        net: crate::net::Net,
+        config: &NodeConfig,
+        grid_config: &GridConfig,
+        strategy: &dyn PartitionStrategy,
+        token: Option<&AuthToken>,
+        transport: &mut dyn Transport,
+    ) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
+        let mut transport = ReadyOnListen {
+            inner: transport,
+            is_ready: self.is_ready.clone(),
+        };
+        let metrics = self.metrics;
+        let result = run_observed(
+            net,
+            config,
+            grid_config,
+            strategy,
+            token,
+            &mut transport,
+            &mut |run, workers, round| metrics.record(run, workers, round),
+        )
+        .await;
+        if result.is_err() {
+            self.is_ready.store(false, Ordering::Relaxed);
+        }
+        let _ = self.stop.send(());
+        let mut server = self.server;
+        if tokio::time::timeout(METRICS_SHUTDOWN_TIMEOUT, &mut server)
+            .await
+            .is_err()
+        {
+            server.abort();
+        }
+        result
+    }
+}
+
+/// Marks the coordinator ready when it starts to listen, which is when it
+/// leaves `Init` for `WaitingForWorkers` (SPEC-11 R22a).
+#[cfg(feature = "metrics")]
+struct ReadyOnListen<'a> {
+    inner: &'a mut dyn Transport,
+    is_ready: Arc<AtomicBool>,
+}
+
+#[cfg(feature = "metrics")]
+#[async_trait::async_trait]
+impl Transport for ReadyOnListen<'_> {
+    async fn listen(&mut self) -> Result<(), ProtocolError> {
+        self.inner.listen().await?;
+        self.is_ready.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+    async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+        self.inner.accept().await
+    }
+    async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+        self.inner.connect().await
+    }
+}
+
+// ---------------------------------------------------------------------------
 // run_coordinator: distributed grid loop (TASK-0092)
 // ---------------------------------------------------------------------------
+
+/// Reads the numbers of a run while it goes: the totals so far, the remote
+/// workers connected, and the duration of the round that just ended, if one did.
+type RunObserver<'a> = dyn FnMut(&GridMetrics, usize, Option<Duration>) + Send + 'a;
 
 pub async fn run_coordinator(
     net: crate::net::Net,
@@ -692,6 +869,21 @@ pub async fn run_coordinator(
     strategy: &dyn PartitionStrategy,
     token: Option<&AuthToken>,
     transport: &mut dyn Transport,
+) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
+    let ignore = &mut |_: &GridMetrics, _: usize, _: Option<Duration>| {};
+    run_observed(net, config, grid_config, strategy, token, transport, ignore).await
+}
+
+/// [`run_coordinator`], showing its numbers to `observe` after the workers
+/// register, at the end of each round and at the end of the run.
+async fn run_observed(
+    net: crate::net::Net,
+    config: &NodeConfig,
+    grid_config: &GridConfig,
+    strategy: &dyn PartitionStrategy,
+    token: Option<&AuthToken>,
+    transport: &mut dyn Transport,
+    observe: &mut RunObserver<'_>,
 ) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
     // R7a: hybrid node acts as one worker (id 0).
     let remote_workers_needed = if grid_config.hybrid_coordinator {
@@ -769,6 +961,7 @@ pub async fn run_coordinator(
     let mut current_net = net;
     let mut metrics = GridMetrics::default();
     let start_time = Instant::now();
+    observe(&metrics, worker_streams.len(), None);
 
     loop {
         drain_stale_redexes(&mut current_net);
@@ -1498,8 +1691,11 @@ pub async fn run_coordinator(
         }
 
         let t_border_reduce = Instant::now();
+        // Strict mode reduces each border redex once, as `run_grid` does
+        // (SPEC-05 R30a). Leaving them all to the next round never ends when
+        // the partitions cut the same redex again.
         let border_stats = if grid_config.strict_bsp {
-            crate::reduction::ReductionStats::default()
+            reduce_border_once(&mut merged_net)
         } else {
             reduce_all(&mut merged_net)
         };
@@ -1714,10 +1910,14 @@ pub async fn run_coordinator(
                 .push(t_window_start.elapsed());
         }
         metrics.workers_joined_per_round.push(round_joined_count);
+        observe(&metrics, worker_streams.len(), Some(t_partition.elapsed()));
     }
 
     shutdown_workers(&mut worker_streams).await;
     metrics.total_time = start_time.elapsed();
+    // The workers were told to leave. SoloReducing may also have ended the run
+    // with interactions that no round counted.
+    observe(&metrics, 0, None);
 
     // D-012 REFACTOR (reviewer MF-001 / QA-D012-007): per-round Vec parity
     // invariant. After all early-return-tolerant pushes via
@@ -1765,7 +1965,7 @@ mod tests {
     use crate::protocol::tcp::TcpTransport;
     use crate::protocol::types::RegisterPayload;
     use std::time::Duration;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::io::AsyncWriteExt;
     use tokio::net::TcpListener;
 
     async fn send_register<W: AsyncWriteExt + Unpin>(stream: &mut W) {
@@ -1784,6 +1984,228 @@ mod tests {
             Message::RegisterAck(ack) => ack.worker_id,
             other => panic!("expected RegisterAck, got {:?}", other),
         }
+    }
+
+    /// Gives a worker one connection that is already open.
+    struct OneConnection(Option<TransportStream>);
+
+    #[async_trait::async_trait]
+    impl Transport for OneConnection {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            Ok(())
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            unreachable!("a worker does not accept connections")
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            Ok(self.0.take().expect("the worker connects once"))
+        }
+    }
+
+    /// SPEC-11 R20-R24a: `--metrics-port` serves HTTP while the coordinator
+    /// runs, and the port closes with the run.
+    #[cfg(feature = "metrics")]
+    #[tokio::test]
+    async fn test_metrics_port_serves_while_the_coordinator_runs() {
+        use crate::protocol::worker::run_worker;
+
+        async fn get(addr: std::net::SocketAddr, path: &str) -> String {
+            use tokio::io::AsyncReadExt;
+            let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let request = format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+            stream.write_all(request.as_bytes()).await.unwrap();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).await.unwrap();
+            response
+        }
+
+        let endpoint = MetricsEndpoint::start("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let addr = endpoint.local_addr();
+        // Before the coordinator listens, it is in `Init` (R22).
+        assert!(get(addr, "/ready").await.starts_with("HTTP/1.1 503"));
+
+        let (mut server, mut client) = ChannelTransport::pair(1, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            ..NodeConfig::default()
+        };
+        let worker_stream = client.connect().await.unwrap();
+        let grid_config = GridConfig {
+            num_workers: 1,
+            ..GridConfig::default()
+        };
+        let run = endpoint.run_coordinator(
+            crate::io::generators::erasure_propagation(3),
+            &config,
+            &grid_config,
+            &crate::partition::ContiguousIdStrategy,
+            None,
+            &mut server,
+        );
+        let scrape_then_work = async {
+            // No worker has registered yet, so the coordinator is still waiting.
+            tokio::time::timeout(Duration::from_secs(5), async {
+                while !get(addr, "/ready").await.starts_with("HTTP/1.1 200") {
+                    tokio::task::yield_now().await;
+                }
+            })
+            .await
+            .expect("the coordinator never became ready");
+            for path in ["/metrics", "/health"] {
+                let response = get(addr, path).await;
+                assert!(response.starts_with("HTTP/1.1 200"), "{path}: {response}");
+            }
+
+            let mut transport = OneConnection(Some(worker_stream));
+            run_worker(&config, None, &mut transport).await.unwrap();
+        };
+        let (result, ()) = tokio::join!(run, scrape_then_work);
+        assert!(result.unwrap().1.converged);
+        assert!(tokio::net::TcpStream::connect(addr).await.is_err());
+    }
+
+    /// SPEC-11 R12: after the run, each series agrees with the returned
+    /// `GridMetrics`. The hybrid coordinator keeps one partition for itself and
+    /// one remote worker takes the other, so the net has redexes on the border.
+    #[cfg(feature = "metrics")]
+    #[tokio::test]
+    async fn test_metrics_port_series_agree_with_grid_metrics() {
+        use crate::protocol::worker::run_worker;
+
+        let endpoint = MetricsEndpoint::start("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let registry = endpoint.registry.clone();
+
+        let (mut server, mut client) = ChannelTransport::pair(1, 65536);
+        let config = NodeConfig {
+            num_workers: 2,
+            ..NodeConfig::default()
+        };
+        let mut worker_transport = OneConnection(Some(client.connect().await.unwrap()));
+        let grid_config = GridConfig {
+            num_workers: 2,
+            hybrid_coordinator: true,
+            // One step on the border per round, so there are several rounds.
+            strict_bsp: true,
+            ..GridConfig::default()
+        };
+        let (result, worker) = tokio::join!(
+            endpoint.run_coordinator(
+                crate::io::generators::erasure_propagation(6),
+                &config,
+                &grid_config,
+                &crate::partition::ContiguousIdStrategy,
+                None,
+                &mut server,
+            ),
+            run_worker(&config, None, &mut worker_transport),
+        );
+        worker.unwrap();
+        let (_, run) = result.unwrap();
+        assert!(run.rounds > 1);
+        assert!(run.border_redexes_per_round.iter().sum::<u32>() > 0);
+
+        let mut text = String::new();
+        prometheus_client::encoding::text::encode(&mut text, &registry).unwrap();
+        let has = |line: String| {
+            assert!(
+                text.lines().any(|l| l == line),
+                "no line `{line}` in:\n{text}"
+            );
+        };
+        let sum = |v: &[usize]| v.iter().sum::<usize>();
+        has(format!("relativist_rounds_total {}", run.rounds));
+        has(format!(
+            "relativist_dispatch_bytes_total {}",
+            sum(&run.bytes_sent_per_round)
+        ));
+        has(format!(
+            "relativist_return_bytes_total {}",
+            sum(&run.bytes_received_per_round)
+        ));
+        has(format!(
+            "relativist_partitions_dispatched_total {}",
+            run.effective_slots_per_round.iter().sum::<u32>()
+        ));
+        has(format!(
+            "relativist_border_redexes {}",
+            run.border_redexes_per_round.last().unwrap()
+        ));
+        // The run is over and the workers were told to leave.
+        has("relativist_active_workers 0".to_string());
+        let rules = ["ConCon", "ConDup", "ConEra", "DupDup", "DupEra", "EraEra"];
+        for (rule, count) in rules.iter().zip(run.total_interactions_by_rule) {
+            has(format!(
+                "relativist_interactions_by_rule_total{{rule=\"{rule}\"}} {count}"
+            ));
+        }
+        for (name, observations) in [
+            ("split", run.partition_time_per_round.len()),
+            ("merge", run.merge_time_per_round.len()),
+            ("round", run.rounds as usize),
+        ] {
+            has(format!(
+                "relativist_{name}_duration_seconds_count {observations}"
+            ));
+        }
+    }
+
+    /// SPEC-05 R30a: the only redex of this net joins the first and the last
+    /// agent, so the partitions cut it in the first round.
+    #[tokio::test]
+    async fn strict_mode_ends_when_the_only_redex_is_on_the_border() {
+        use crate::partition::ContiguousIdStrategy;
+        use crate::protocol::worker::run_worker;
+
+        // Three interactions, so at most three rounds (SPEC-05, Property 3).
+        let net = crate::io::generators::erasure_propagation(3);
+        let mut sequential = net.clone();
+        let expected = reduce_all(&mut sequential).total_interactions;
+
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 2,
+            ..NodeConfig::default()
+        };
+        let mut workers = Vec::new();
+        for _ in 0..2 {
+            let mut transport = OneConnection(Some(client.connect().await.unwrap()));
+            let config = config.clone();
+            workers.push(tokio::spawn(async move {
+                run_worker(&config, None, &mut transport).await
+            }));
+        }
+        let grid_config = GridConfig {
+            num_workers: 2,
+            strict_bsp: true,
+            // Without the step on the border, the loop would only stop here.
+            max_rounds: Some(4),
+            ..GridConfig::default()
+        };
+        let (reduced, metrics) = run_coordinator(
+            net,
+            &config,
+            &grid_config,
+            &ContiguousIdStrategy,
+            None,
+            &mut server,
+        )
+        .await
+        .unwrap();
+        for worker in workers {
+            worker.await.unwrap().unwrap();
+        }
+
+        assert!(metrics.converged);
+        assert_eq!(metrics.total_interactions, expected);
+        assert!(metrics.border_interactions_per_round[0] > 0);
+        assert!(crate::bench::isomorphism::nets_isomorphic(
+            &sequential,
+            &reduced
+        ));
     }
 
     #[tokio::test]
@@ -1824,6 +2246,161 @@ mod tests {
         let mut transport = TcpTransport::new(addr, TransportConfig::default());
         let result = accept_workers(&config, None, &mut transport, false).await;
         assert!(matches!(result, Err(ProtocolError::Timeout { .. })));
+    }
+
+    /// One connection closes at once and one sends garbage. The worker that comes
+    /// after them still registers, with the first id.
+    #[tokio::test]
+    async fn test_accept_workers_survives_connections_that_never_register() {
+        let (mut server, mut client) = ChannelTransport::pair(3, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        drop(client.connect().await.unwrap());
+        let mut garbage = client.connect().await.unwrap();
+        garbage.write_all(&[0xFF; 64]).await.unwrap();
+
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
+    }
+
+    /// A worker that registers and leaves before its Ack takes no id.
+    #[tokio::test]
+    async fn test_accept_workers_gives_no_id_to_a_worker_that_left_before_its_ack() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = client.connect().await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+
+        let streams = accept_workers(&config, None, &mut server, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+    }
+
+    /// Accepts from a listener that was already bound, so that a test can leave
+    /// connections in its queue.
+    struct AlreadyListening(TcpListener);
+
+    #[async_trait::async_trait]
+    impl Transport for AlreadyListening {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            Ok(())
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            Ok(Box::pin(self.0.accept().await?.0))
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            unreachable!("the test connects by itself")
+        }
+    }
+
+    /// The same over TCP, where the Ack to a worker that has just left is written
+    /// with no error.
+    #[tokio::test]
+    async fn test_accept_workers_over_tcp_gives_no_id_to_a_worker_that_left() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        let mut gone = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut gone).await;
+        drop(gone);
+        let mut worker = tokio::net::TcpStream::connect(address).await.unwrap();
+        send_register(&mut worker).await;
+
+        let mut transport = AlreadyListening(listener);
+        let streams = accept_workers(&config, None, &mut transport, false)
+            .await
+            .unwrap();
+        assert_eq!(streams.len(), 1);
+        let ack = expect_register_ack(&mut worker);
+        let id = tokio::time::timeout(Duration::from_secs(5), ack).await;
+        assert_eq!(id.expect("the worker that stayed gets its Ack"), 0);
+    }
+
+    /// Fails its first `accept` with the given error, then behaves as the inner one.
+    struct FirstAcceptFails(Option<ErrorKind>, ChannelTransport);
+
+    #[async_trait::async_trait]
+    impl Transport for FirstAcceptFails {
+        async fn listen(&mut self) -> Result<(), ProtocolError> {
+            self.1.listen().await
+        }
+        async fn accept(&mut self) -> Result<TransportStream, ProtocolError> {
+            match self.0.take() {
+                Some(kind) => Err(ProtocolError::ConnectionLost(kind.into())),
+                None => self.1.accept().await,
+            }
+        }
+        async fn connect(&mut self) -> Result<TransportStream, ProtocolError> {
+            self.1.connect().await
+        }
+    }
+
+    /// A client that resets while it waits in the queue is skipped. An error of the
+    /// listener itself still ends the wait.
+    #[tokio::test]
+    async fn test_accept_workers_skips_only_a_reset_before_accept() {
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: Duration::from_secs(5),
+            ..NodeConfig::default()
+        };
+        for (kind, survives) in [
+            (ErrorKind::ConnectionAborted, true),
+            (ErrorKind::ConnectionReset, true),
+            (ErrorKind::PermissionDenied, false),
+        ] {
+            let (server, mut client) = ChannelTransport::pair(1, 65536);
+            let mut worker = client.connect().await.unwrap();
+            send_register(&mut worker).await;
+            let mut transport = FirstAcceptFails(Some(kind), server);
+            let result = accept_workers(&config, None, &mut transport, false).await;
+            assert_eq!(result.is_ok(), survives, "{kind:?}");
+        }
+    }
+
+    /// A connection that sends nothing holds the wait for `REGISTER_TIMEOUT`, not
+    /// until its end. The clock is a pretend one: it jumps when everybody waits.
+    #[tokio::test(start_paused = true)]
+    async fn test_accept_workers_drops_a_silent_connection() {
+        let (mut server, mut client) = ChannelTransport::pair(2, 65536);
+        let config = NodeConfig {
+            num_workers: 1,
+            worker_connect_timeout: REGISTER_TIMEOUT * 4,
+            ..NodeConfig::default()
+        };
+        let accept_handle = tokio::spawn({
+            let config = config.clone();
+            async move { accept_workers(&config, None, &mut server, false).await }
+        });
+
+        let _silent = client.connect().await.unwrap();
+        let mut worker = client.connect().await.unwrap();
+        send_register(&mut worker).await;
+        assert_eq!(expect_register_ack(&mut worker).await, 0);
+        assert_eq!(accept_handle.await.unwrap().unwrap().len(), 1);
     }
 
     #[tokio::test]

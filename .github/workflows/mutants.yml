@@ -2,7 +2,7 @@ name: Mutants
 
 # Q4: informative mutation testing (cargo-mutants). It never blocks a PR for a
 # finding; it fails only on its own breakage (a cargo-mutants usage or internal
-# error). It is NOT part of the required `Check, Lint, Test, Build` aggregator.
+# error). It is NOT one of the required checks.
 #
 # What is mutated: the `examine_globs` of .cargo/mutants.toml (reduction/,
 # partition/, net/ and merge/ of relativist-core), judged by the library tests.
@@ -76,7 +76,7 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-mutants@27.1.0
       - name: Diff of the PR against its base branch
@@ -200,7 +200,7 @@ jobs:
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-mutants@27.1.0
       - name: cargo mutants (reduction/ and partition/)

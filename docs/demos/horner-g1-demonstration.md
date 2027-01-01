@@ -6,7 +6,7 @@ modules: [encoding]
 specs: [SPEC-14, SPEC-27]
 audience: [user, llm]
 status: guide
-updated: 2026-06-26
+updated: 2026-12-31
 ---
 
 # Horner G1 demonstration
@@ -54,7 +54,8 @@ relativist compute --codec horner --input '{"coeffs":[c0,c1,c2,...],"x":value}'
 ```
 
 where `coeffs[i]` is the coefficient of `x^i`. Distribution is optional via
-`--workers N`. Confirm the codec is registered:
+`--workers N`, which runs the BSP grid (`run_grid`) inside one process: it splits
+the net, reduces each part and merges. It opens no network connection. Confirm the codec is registered:
 
 ```bash
 relativist encoders list
@@ -118,6 +119,8 @@ relativist compute --codec horner --input '{"coeffs":[1,1],"x":5}' --workers 4
 === Relativist Compute (encoder: horner) ===
 Encoding:    35 agents, 2 redexes
 Reduction:   11 interactions in 0.00s (2.00 MIPS)
+Workers:     4
+Rounds:      1
 Result:      {
   "bit_length": 3,
   "value": "6"
@@ -160,13 +163,15 @@ relativist compute --codec horner --input '{"coeffs":[100,1],"x":50}' --workers 
 === Relativist Compute (encoder: horner) ===
 Encoding:    323 agents, 2 redexes
 Reduction:   11 interactions in 0.00s (2.04 MIPS)
+Workers:     8
+Rounds:      1
 Result:      {
   "bit_length": 8,
   "value": "150"
 }
 ```
 
-**Identical to demo 4** with 8 parallel workers. The numerical result does not
+**Identical to demo 4** with 8 workers. The numerical result does not
 change even when the net is split into 8 independent fragments and merged at the
 end. G1 holds at scale.
 
@@ -182,6 +187,8 @@ relativist compute --codec horner --input '{"coeffs":[42,1],"x":10000}' --worker
 === Relativist Compute (encoder: horner) ===
 Encoding:    20107 agents, 2 redexes
 Reduction:   11 interactions in 0.00s (1.53 MIPS)
+Workers:     4
+Rounds:      1
 Result:      {
   "bit_length": 14,
   "value": "10042"

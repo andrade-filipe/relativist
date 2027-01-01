@@ -248,37 +248,60 @@ fn it_0591_02_cross_feature_isomorphism_strategy_b() {
 // IT-0591-04: CI matrix includes streaming-no-recycle column
 // ---------------------------------------------------------------------------
 
-/// The `test-args:` inputs `.github/workflows/ci.yml` passes to the shared
-/// `rust-ci.yml` reusable workflow, one per call (column), in file order.
+/// The arguments of each `cargo nextest run` that a pull request runs, one per
+/// column, in file order.
 ///
-/// `ci.yml` is a thin caller: the test commands live in the reusable workflow
-/// (`andrade-filipe/.github`), so the only thing this repo declares about which
-/// tests CI runs is the `with: test-args:` value of each call. IT-0591-04/05
-/// used to scan `run: cargo test` lines, which no longer exist there.
+/// CI runs `./check.sh` and nothing else on a pull request, and `check.sh` runs
+/// the steps named in `PULL_REQUEST=(...)`. A `step_<name>()` that is defined and
+/// not listed there runs nowhere, so it does not count.
 fn ci_test_args() -> Vec<String> {
-    let ci_yml = include_str!("../../.github/workflows/ci.yml");
-    ci_yml
+    ci_test_args_of(include_str!("../../check.sh"))
+}
+
+fn ci_test_args_of(script: &str) -> Vec<String> {
+    let listed: Vec<&str> = script
         .lines()
-        .map(str::trim)
-        .filter_map(|l| l.strip_prefix("test-args:"))
-        .map(|v| {
-            // Drop an optional trailing `# comment`, then the YAML quotes.
-            let v = v.split('#').next().unwrap_or("").trim();
-            v.trim_matches(|c| c == '"' || c == '\'').to_string()
+        .find_map(|l| l.strip_prefix("PULL_REQUEST=(")?.strip_suffix(')'))
+        .expect("check.sh must name the steps of a pull request in PULL_REQUEST=(...)")
+        .split_whitespace()
+        .collect();
+    script
+        .lines()
+        .filter_map(|l| l.split_once("cargo nextest run "))
+        .filter(|(head, _)| {
+            head.strip_prefix("step_")
+                .and_then(|h| h.split_once("()"))
+                .is_some_and(|(name, _)| listed.contains(&name))
         })
+        .map(|(_, args)| args.trim_end_matches([' ', ';', '}']).to_string())
         .collect()
 }
 
-/// IT-0591-04: `.github/workflows/ci.yml` calls the shared Rust workflow with a
-/// `test-args` input that enables the `streaming-no-recycle` feature (the
-/// feature column).
+/// A step that is defined and not listed in `PULL_REQUEST` runs nowhere.
+#[test]
+fn a_step_left_out_of_the_pull_request_list_does_not_count() {
+    let script = "PULL_REQUEST=(fmt test)
+step_test()            { cargo nextest run --workspace --lib; }
+step_test-streaming()  { cargo nextest run --lib --features streaming-no-recycle; }
+";
+    assert_eq!(ci_test_args_of(script), ["--workspace --lib"]);
+}
+
+#[test]
+#[should_panic(expected = "check.sh must name the steps of a pull request")]
+fn a_script_without_the_pull_request_list_is_rejected() {
+    ci_test_args_of("step_test() { cargo nextest run --workspace --lib; }\n");
+}
+
+/// IT-0591-04: `check.sh` has a `cargo nextest run` that enables the
+/// `streaming-no-recycle` feature (the feature column).
 #[test]
 fn it_0591_04_ci_matrix_includes_feature_column() {
     let args = ci_test_args();
     assert!(
         args.iter()
             .any(|a| a.contains("--features streaming-no-recycle")),
-        "IT-0591-04: ci.yml must call rust-ci.yml with a `test-args` that carries \
+        "IT-0591-04: check.sh must have a `cargo nextest run` with \
          `--features streaming-no-recycle` (found: {args:?})"
     );
 }
@@ -290,28 +313,28 @@ fn it_0591_04_ci_matrix_includes_feature_column() {
 /// IT-0591-05: The default CI job MUST NOT enable `streaming-no-recycle`
 /// (it ships disabled by default per TASK-0591 NOTE line 73-74).
 ///
-/// We verify this on the `test-args` inputs of the calls to `rust-ci.yml`: the
-/// default column (`--workspace`) must NOT carry the feature, and at least
-/// one (the feature column) must. This is independent of the other flags the
-/// default call uses (e.g. `--lib`).
+/// We verify this on the `cargo nextest run` lines of `check.sh`: the default
+/// column (`--workspace`) must NOT carry the feature, and at least one (the
+/// feature column) must. This is independent of the other flags the default
+/// column uses (e.g. `--lib`).
 #[test]
 fn it_0591_05_ci_matrix_default_does_not_include_feature_in_default_job() {
     let args = ci_test_args();
     // The default column is the one that tests the whole workspace. Other columns without the
-    // feature (gate-tls) must not stand in for it.
+    // feature (test-tls) must not stand in for it.
     let default = args
         .iter()
         .find(|a| a.contains("--workspace"))
         .unwrap_or_else(|| panic!("IT-0591-05: no default column (--workspace) in {args:?}"));
     assert!(
         !default.contains("streaming-no-recycle"),
-        "IT-0591-05: ci.yml default column must call rust-ci.yml with a `test-args` \
-         without streaming-no-recycle (found: {default:?})"
+        "IT-0591-05: the default column of check.sh must run without \
+         streaming-no-recycle (found: {default:?})"
     );
     assert!(
         args.iter().any(|a| a.contains("streaming-no-recycle")),
-        "IT-0591-05: ci.yml must have a `test-args` with streaming-no-recycle \
-         (feature column) (found: {args:?})"
+        "IT-0591-05: check.sh must have a column with streaming-no-recycle \
+         (found: {args:?})"
     );
 }
 

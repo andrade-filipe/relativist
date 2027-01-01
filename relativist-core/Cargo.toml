@@ -38,7 +38,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "io-uti
 crc32fast = "1"
 
 # Frame compression (SPEC-18 R9-R13, item 2.23 §3.3)
-lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 
 # Async utilities (SPEC-06 R21 — concurrent partition sends)
 futures = "0.3"
@@ -53,37 +53,29 @@ async-trait = "0.1"
 # 0.5 docs: `with_retries` is gated by `cfg(all(feature = "all", target_os …))`.
 socket2 = { version = "0.5", features = ["all"] }
 
-# Local parallelism (SPEC-07 R20 — rayon for fair comparison)
-rayon = "1"
-
 # Random number generation (SPEC-13 R11, SPEC-10 R9)
 rand = "0.9"
 
 # Arbitrary-precision unsigned integers (SPEC-27 v3 §2 BigUint definition).
 # Used by `horner_oracle::horner_serial` and `biguint_readback::decode_biguint`
 # to avoid overflow when polynomial evaluations exceed `u64::MAX`.
-num-bigint = "0.4"
+num-bigint = "0.5"
 
 # Compile-time type assertions (SPEC-22 §4.4 Send+Sync — TASK-0488)
 static_assertions = "1"
 
 # Security: token base64 encoding (SPEC-10 R10)
-base64 = "0.22"
+base64 = "0.23"
 
 # Security: constant-time comparison (SPEC-10 R15)
 subtle = "2"
 
 # TLS (SPEC-10 — optional, SPEC-13 R12/R37)
 rustls = { version = "0.23", optional = true }
-tokio-rustls = { version = "0.26", optional = true }
 
 # Metrics (SPEC-11 — optional, SPEC-13 R12/R37)
-prometheus-client = { version = "0.23", optional = true }
+prometheus-client = { version = "0.26", optional = true }
 axum = { version = "0.8", optional = true }
-
-# OpenTelemetry (SPEC-11 — optional, SPEC-13 R12/R37)
-opentelemetry = { version = "0.32", optional = true }
-opentelemetry_sdk = { version = "0.32", optional = true }
 
 # Zero-copy archive (SPEC-18 §3.5 R20-R27, item 2.24 — optional, opt-in)
 # `bytecheck` enables the safe `rkyv::access` validating API (R24 step 3 mandates it).
@@ -126,10 +118,9 @@ libc = "0.2"
 
 [features]
 default = []
-tls = ["dep:rustls", "dep:tokio-rustls"]
+tls = ["dep:rustls"]
 metrics = ["dep:prometheus-client", "dep:axum"]
-otel = ["dep:opentelemetry", "dep:opentelemetry_sdk"]
-full = ["tls", "metrics", "otel"]
+full = ["tls", "metrics"]
 # SPEC-18 R20: `zero-copy` MUST NOT be a default feature; `full` MUST NOT include it.
 # Opt-in via `cargo build --features zero-copy`. See SPEC-18 §3.5 (item 2.24).
 zero-copy = ["dep:rkyv"]

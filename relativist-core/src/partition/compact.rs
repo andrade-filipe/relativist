@@ -962,4 +962,36 @@ mod tests {
             "QA-D011-002: try_into_net MUST reject tampered free_list (duplicate id)"
         );
     }
+
+    // The first invalid id is the limit itself. The two limits differ here, so
+    // that each one is checked alone.
+    #[test]
+    fn into_net_drops_free_list_id_equal_to_arena_len() {
+        let mut compact = make_compact_with_free_list(10, vec![], vec![2, 4, 1]);
+        compact.agent_arena_len = 4;
+        assert_eq!(compact.into_net().free_list, vec![2, 1]);
+    }
+
+    #[test]
+    fn into_net_drops_free_list_id_equal_to_next_id() {
+        let mut compact = make_compact_with_free_list(4, vec![], vec![2, 4, 1]);
+        compact.agent_arena_len = 10;
+        assert_eq!(compact.into_net().free_list, vec![2, 1]);
+    }
+
+    #[test]
+    fn into_net_drops_live_agent_with_id_equal_to_arena_len() {
+        let agent = |id| {
+            let agent = Agent {
+                symbol: Symbol::Era,
+                id,
+            };
+            (id, agent, [DISCONNECTED; PORTS_PER_SLOT])
+        };
+        let net =
+            make_compact_with_free_list(4, vec![agent(0), agent(4), agent(3)], vec![]).into_net();
+        let kept: Vec<AgentId> = net.agents.iter().flatten().map(|a| a.id).collect();
+        assert_eq!(kept, vec![0, 3]);
+        assert_eq!(net.agents.len(), 4);
+    }
 }

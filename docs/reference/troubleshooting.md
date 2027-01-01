@@ -94,7 +94,7 @@ docker image prune -af      # free unused images
 
 **Symptom.** Worker log: `authentication failed` or `version mismatch`. Common causes:
 
-1. `--auth-token` mismatch between coordinator and worker.
+1. `--token` mismatch between coordinator and worker.
 2. Different binary versions (incompatible wire protocol). Run `relativist --version` on both sides.
 3. `--features zero-copy` enabled on only one side (see [v2-features.md](../guides/v2-features.md)).
 

@@ -68,21 +68,46 @@ pub fn detect_tier(has_token: bool, has_tls: bool) -> SecurityTier {
 
 /// Write the generated token to a file (SPEC-10 R12).
 ///
-/// On Unix, sets file permissions to 0600 (owner read/write only).
+/// The file is born under a temporary name, on Unix with mode 0600 (owner
+/// read/write only), and then takes the place of `path`. So nobody else can read
+/// it at any moment, and a link that waits at `path` is replaced, not followed.
+/// A device, a socket, a pipe or a folder at `path` is left there, with an error.
 /// On other platforms, uses default permissions.
 pub fn write_token_file(token: &AuthToken, path: &Path) -> Result<(), SecurityError> {
-    let encoded = token.to_base64();
-    std::fs::write(path, encoded.as_bytes()).map_err(|e| {
-        SecurityError::Config(format!("failed to write token file {:?}: {}", path, e))
-    })?;
+    use std::io::Write;
 
+    // `rename` would put a plain file in the place of `/dev/null`.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| !m.is_file() && !m.is_symlink()) {
+        return Err(SecurityError::Config(format!(
+            "token file {:?} exists and is not a regular file or a link",
+            path
+        )));
+    }
+
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{:016x}.tmp", rand::random::<u64>()));
+    let temporary = path.with_file_name(name);
+    let failed = |e: std::io::Error| {
+        SecurityError::Config(format!("failed to write token file {:?}: {}", path, e))
+    };
+
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        let perms = std::fs::Permissions::from_mode(0o600);
-        std::fs::set_permissions(path, perms).map_err(|e| {
-            SecurityError::Config(format!("failed to set permissions on {:?}: {}", path, e))
-        })?;
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    // If this fails, the file at `temporary` is not ours to remove.
+    let mut file = options.open(&temporary).map_err(failed)?;
+    let written = file.write_all(token.to_base64().as_bytes()).and_then(|()| {
+        drop(file);
+        std::fs::rename(&temporary, path)
+    });
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&temporary);
+        return Err(failed(e));
     }
 
     tracing::info!(path = ?path, "wrote token file");
@@ -106,6 +131,9 @@ pub fn check_bind_warnings(bind: &SocketAddr, has_token: bool) {
 }
 
 /// Build a SecurityConfig from CLI flags (SPEC-10 R1-R3, TASK-0138).
+///
+/// TLS flags are always refused: without a token by SPEC-10 R4, and with one
+/// because no transport encrypts yet.
 ///
 /// `token_flag`: value of --token (None = absent, Some("auto") = generate, Some(base64) = decode)
 /// `has_tls`: whether TLS flags were provided
@@ -135,6 +163,16 @@ pub fn build_security_config(
         return Err(SecurityError::Config(
             "TLS flags provided without --token. \
              TLS without token auth is insecure (any host can register)."
+                .into(),
+        ));
+    }
+
+    // No transport does a TLS handshake yet (#56), so Tier 3 would send the
+    // token and the data in clear under the name `Production`.
+    if tier == SecurityTier::Production {
+        return Err(SecurityError::TlsConfig(
+            "the TCP transport does not support TLS yet, so the connection would not be encrypted. \
+             Remove the --tls-* flags and use a private network, a VPN or an SSH tunnel."
                 .into(),
         ));
     }
@@ -220,10 +258,30 @@ mod tests {
         assert!(result.is_err());
     }
 
+    #[cfg(feature = "tls")]
     #[test]
-    fn test_build_security_config_tls_with_token() {
-        let config = build_security_config(Some("auto"), true).unwrap();
-        assert_eq!(config.tier, SecurityTier::Production);
+    fn test_coordinator_asks_for_tls_with_any_of_its_flags() {
+        use crate::config::{Cli, Command};
+        use clap::Parser;
+
+        let asks = |flags: &[&str]| {
+            let line = ["relativist", "coordinator", "-w", "1", "-i", "net.bin"];
+            let cli = Cli::try_parse_from(line.iter().chain(flags)).unwrap();
+            match cli.command {
+                Command::Coordinator(args) => args.asks_for_tls(),
+                _ => panic!("expected Coordinator"),
+            }
+        };
+        assert!(!asks(&[]));
+        assert!(asks(&["--tls-cert", "cert.pem"]));
+        assert!(asks(&["--tls-key", "key.pem"]));
+    }
+
+    #[test]
+    fn test_build_security_config_tls_with_token_refused_until_transport_has_tls() {
+        let error = build_security_config(Some("auto"), true).unwrap_err();
+        assert!(matches!(error, SecurityError::TlsConfig(_)), "{error}");
+        assert!(error.to_string().contains("not be encrypted"), "{error}");
     }
 
     #[test]
@@ -235,14 +293,68 @@ mod tests {
     #[test]
     fn test_write_token_file() {
         let token = AuthToken::generate();
-        let path = std::env::temp_dir().join("relativist_test_token");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("token");
         write_token_file(&token, &path).unwrap();
 
         let content = std::fs::read_to_string(&path).unwrap();
         let restored = AuthToken::from_base64(&content).unwrap();
         assert!(token.verify(&restored));
+    }
 
-        let _ = std::fs::remove_file(&path);
+    /// A link at the path of the token must not send it into the file behind, and
+    /// whatever was there before must not lend it its permissions.
+    #[cfg(unix)]
+    #[test]
+    fn test_write_token_file_replaces_a_link_and_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let (path, target) = (dir.path().join("token"), dir.path().join("target"));
+        std::fs::write(&target, "before").unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o644)).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+
+        let token = AuthToken::generate();
+        write_token_file(&token, &path).unwrap();
+
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "before");
+        let meta = std::fs::symlink_metadata(&path).unwrap();
+        assert!(meta.is_file());
+        assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+        let saved = std::fs::read_to_string(&path).unwrap();
+        assert!(token.verify(&AuthToken::from_base64(&saved).unwrap()));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2); // no temporary file stays
+    }
+
+    /// A file that is already beside the token belongs to somebody else.
+    #[test]
+    fn test_write_token_file_leaves_other_files_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = dir.path().join(format!("token.{}.tmp", std::process::id()));
+        std::fs::write(&other, "not ours").unwrap();
+
+        write_token_file(&AuthToken::generate(), &dir.path().join("token")).unwrap();
+
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "not ours");
+    }
+
+    /// A socket stands for any special file: a device needs root to create.
+    #[cfg(unix)]
+    #[test]
+    fn test_write_token_file_refuses_a_special_file() {
+        use std::os::unix::fs::FileTypeExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("token");
+        let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+
+        let error = write_token_file(&AuthToken::generate(), &path).unwrap_err();
+
+        assert!(error.to_string().contains("not a regular file"), "{error}");
+        let kind = std::fs::symlink_metadata(&path).unwrap().file_type();
+        assert!(kind.is_socket());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]

@@ -84,4 +84,4 @@ Pulled from `roadmap.md`; see it for status tags and complexity notes.
 1. Read [`../roadmap.md`](../roadmap.md) for the item's full context and status tag.
 2. Open an issue to discuss (especially for anything touching the model — see
    [`../../GOVERNANCE.md`](../../GOVERNANCE.md)).
-3. Use the [RPI workflow](../../CONTRIBUTING.md) and keep the three gates green.
+3. Follow [CONTRIBUTING.md](../../CONTRIBUTING.md) and keep `./check.sh` green.

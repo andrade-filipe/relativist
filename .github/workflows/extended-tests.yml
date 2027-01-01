@@ -11,8 +11,8 @@ name: Extended Tests
 #   - weekly, to catch integration regressions without slowing down PRs.
 # Do NOT add this as a required status check in branch protection.
 #
-# To run the same thing locally: `cargo test` (full), and
-# `cargo test -- --ignored` for the environment-fragile stress-curve smokes.
+# On your machine, one file at a time: `cargo test --test <name>`. The whole suite
+# has a test that asks for memory until the kernel kills something.
 # See docs/TESTING.md.
 
 on:
@@ -45,6 +45,20 @@ jobs:
           docker run --rm --entrypoint ls relativist:test -l /usr/local/bin/relativist
           docker run --rm relativist:test --version | tee version.txt
           grep -q '^relativist ' version.txt
+      # The commands are read from README.md, so the example there cannot go stale.
+      - name: Run the Docker example of the README
+        run: |
+          mkdir -p target/release
+          docker cp "$(docker create relativist:test):/usr/local/bin/relativist" target/release/relativist
+          ./target/release/relativist generate ep-annihilation -n 20 -o test.bin
+          awk '/^\*\*Docker:\*\*/ {here=1} here && /^```$/ {exit} code {print} here && /^```bash$/ {code=1}' README.md > example.sh
+          cat example.sh
+          grep -q 'docker compose up' example.sh
+          timeout 600 bash -e example.sh
+          docker compose ps -a --format '{{.Service}} exit={{.ExitCode}}' | sort | uniq -c | tee containers.txt
+          grep -q ' 1 coordinator exit=0$' containers.txt
+          grep -q ' 4 worker exit=0$' containers.txt
+          test -s data/output.bin
 
   full-suite:
     name: Full integration suite
@@ -56,14 +70,22 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: Full test suite (default features)
-        run: cargo test --no-fail-fast
+      - name: Full test suite, with and without streaming-no-recycle
+        run: ./check.sh suite suite-streaming
 
-      - name: Full test suite (streaming-no-recycle feature)
-        run: cargo test --no-fail-fast --features streaming-no-recycle
+      # Several ignored tests run the release program. Without it they skip and still report "ok".
+      - name: Release build for the ignored tests
+        run: cargo build --release --locked --bin relativist
 
       # Environment-fragile stress-curve smokes (wall/RAM budgets, python/bash).
       # Best-effort: informational only, never fails the job.
       - name: Environment-dependent smokes (--ignored, best-effort)
         continue-on-error: true
-        run: cargo test -- --ignored
+        run: cargo test --no-fail-fast -- --ignored --show-output
+
+      - name: Exit code and log of the Docker coordinator
+        if: always()
+        continue-on-error: true
+        run: |
+          docker ps -a --format '{{.Names}}: {{.Status}}'
+          docker logs --tail 40 relativist-coordinator-1 || true
