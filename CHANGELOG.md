@@ -27,46 +27,95 @@ releases predate the formal version policy.
 
 Future work tracked in `docs/reference/next-steps.md`.
 
+---
+
+## [v0.23.1] — 2027-01-01 — safer update and install, fixes, metrics over HTTP
+
+Security fixes and fixes found since v0.23.0, `/metrics` for the coordinator,
+and one command that judges every change. The wire protocol version is the same
+as in v0.23.0.
+
+### Security
+
+- **`relativist update`:** it downloaded into a fixed folder inside the system's
+  temp folder, so on a machine with a shared temp folder what was verified was
+  not guaranteed to be what got installed. The download now goes to a new
+  private folder next to the install folder (#146).
+  **Who is affected:** whoever runs `relativist update` on a Linux machine shared
+  with other users. The installed v0.23.0 or older keeps the old updater, so on
+  such a machine **move to this version with `scripts/install.sh`, not with
+  `relativist update`**:
+
+  ```bash
+  curl -sSfL https://raw.githubusercontent.com/andrade-filipe/relativist/main/scripts/install.sh | sh
+  ```
+
+  The script installs to another folder, and `relativist update` had put
+  `~/.relativist/bin` in front of the `PATH`: remove the old copy with
+  `rm -f ~/.relativist/bin/relativist`, open a new terminal and check
+  `relativist --version`.
+- **Checksums:** `relativist update` and `scripts/install.sh` install nothing
+  unless `SHA256SUMS` downloads and lists the file, under its exact name, with
+  the same hash. Before, they went on without the list (#111).
+- **Token file:** the file that `--token auto` writes is private from its first
+  byte, and a link at that path is replaced, not followed (#114). A device, a
+  socket, a pipe or a folder there is now an error and is left as it is, and
+  writing the token no longer removes a file it did not create (#118).
+- **TLS flags:** `--tls-cert`, `--tls-key` and `--tls-ca` (builds with
+  `--features tls`) now stop the program with an error, because no transport
+  encrypts yet. Use a private network, a VPN or an SSH tunnel (#112).
+- **Dependencies:** `Cargo.lock` refreshed to clear 12 advisories, 1 unsound and
+  2 yanked crates; `deny.toml` carries a time-boxed ignore for the unmaintained
+  `bincode` 2 (#42, #37).
+
 ### Added
 
 - **Observability:** in a build with `--features metrics`, `coordinator
   --metrics-port <PORT>` serves `/health`, `/ready` and `/metrics` during the
-  run. `/metrics` has no samples yet.
+  run (#136). `/metrics` carries the numbers of the run, updated after the
+  workers register, at the end of each round and at the end (#149).
+- **CI and tooling:** semgrep rules check that the core does no I/O and that
+  `reduction/` and `protocol/` do not import the layers above them (#91), that
+  `unsafe` has a `SAFETY` comment, that nothing uses `anyhow`, and that the
+  library prints only in the files that write command output and reports (#99);
+  an error in the knowledge-base graph fails the check (#92); the knowledge base
+  is built as a site, nothing is published (#100); coverage and mutation testing
+  inform, without blocking (#71, #74); the tests of the `tls` feature run on
+  every pull request (#84).
+- **Tooling:** `cargo xtask kb build`, `check` and `catalog` for the knowledge
+  base (#73, #101).
+- **Tests and benches:** the counters of `reduce_n` per category are pinned on a
+  mixed net (#76); Criterion benches over four net generators (#69).
 
 ### Fixed
 
 - **CLI:** `compute --codec` / `--encoder` with `--workers N` now reduces on the
   in-process grid and honours `--metrics`; it used to ignore both and reduce
-  with `reduce_all`.
+  with `reduce_all` (#134).
 - **Observability:** the default log filter now targets `relativist_core`
   (the crate split had left it matching nothing), and coordinator, worker and
   partition lifecycle INFO events are shown by default again (#36).
 - **Protocol:** TCP connects are bounded by a 10 s timeout instead of
   waiting on the OS default (#39).
+- **Protocol:** while the coordinator waits for its workers, a connection that
+  sends no valid `Register` is dropped and the wait goes on; before, it ended the
+  run (#113).
 - **CLI:** the net that `coordinator -o` and `local -o` write keeps all its
   free ports. One of them could be lost, because the search for the number to
   print disconnected it before the net was saved. These files no longer have a
   root set, unless the input already had one; `relativist decode` finds it by
   itself, other readers call `discover_root` (#89).
 - **CLI:** `worker` reads the token from `RELATIVIST_TOKEN` when `--token` is
-  absent, as the documentation and SPEC-10 R13 already said.
-- **Security advisories:** refreshed `Cargo.lock` to clear 12 advisories,
-  1 unsound and 2 yanked crates; `deny.toml` carries two time-boxed
-  ignores for the unmaintained `bincode` 2 and `rustls-pemfile` (#42); the
-  second is gone since #37.
-- **CI:** the Extended Tests workflow is green again (a lint test that
-  grepped `ci.yml` for a literal command line was fixed, and a
-  VmHWM-vs-VmRSS flake was quarantined) (#46).
-- **Benchmarks:** `MemoryProbe::peak_bytes` is never below a value that
-  `current_bytes` returned before in the same process, and the quarantined
-  test runs again (#47).
+  absent, as the documentation and SPEC-10 R13 already said (#88).
 - **Strict mode over TCP:** `coordinator --strict-bsp` now reduces each border
   redex once per round, as `local --strict-bsp` already did. Before, a redex
   that the partitions cut in every round was never reduced, and the run did
-  not end.
-- **Token file:** `coordinator --token-file` now fails, and leaves the path as it
-  is, when it is a device, a socket, a pipe or a folder. Writing the token no
-  longer removes a file it did not create.
+  not end (#95).
+- **Docker:** the image build could ship an empty program that answers nothing;
+  the sources are now compiled again and the build fails otherwise (#106).
+- **Benchmarks:** `MemoryProbe::peak_bytes` is never below a value that
+  `current_bytes` returned before in the same process (#87).
+- **CI:** the Extended Tests workflow is green again (#46).
 
 ### Removed
 
@@ -74,7 +123,7 @@ Future work tracked in `docs/reference/next-steps.md`.
   `otel_enabled` field of the first log line, which is gone too. It comes back
   with the OpenTelemetry export (SPEC-11 §3.4). Four dependencies that nothing
   used left with it: `opentelemetry`, `opentelemetry_sdk`, `tokio-rustls` and
-  `rayon`. `tls` stays (#56).
+  `rayon`. `tls` stays (#122).
 
 ### Changed
 
@@ -82,46 +131,26 @@ Future work tracked in `docs/reference/next-steps.md`.
   machine and in CI, in the place of `ci.yml` and the pre-push hook. Three
   checks (`line / check`, `line / guard`, `line / review`) decide what enters
   `develop`, which becomes the default branch. `AGENTS.md` replaces the long
-  `CLAUDE.md`, the agent files and the skills.
+  `CLAUDE.md`, the agent files and the skills (#110).
 - **CI:** full `cargo-deny` policy, and GitHub Actions pinned by SHA with
-  least-privilege permissions (#48); `ci.yml` is now a thin caller of the
-  organisation's shared `rust-ci` workflow (fmt, clippy, nextest, doctests,
-  semgrep, a `streaming-no-recycle` column), with nextest JUnit artifacts and
-  semgrep rules for SPEC-22 replacing the grep lints (#53).
-- **GitHub:** the repository uses the shared organisation issue forms (the
-  legacy Markdown templates moved to `docs/_archive/github-templates/`)
-  (#49) and a shared issue-intake gate that labels incomplete issues (#50).
+  least-privilege permissions (#48).
+- **GitHub:** the repository uses shared issue forms (#49) and a shared
+  issue-intake gate (#50).
 - **API:** `TransportConfig` has a new public field, `connect_timeout`; code
   that lists every field of the struct has to add it (#39).
-- **Dependencies:** `tokio-rustls` 0.26.4 → 0.26.6 (#44); the unmaintained
-  `rustls-pemfile` is gone, PEM files are read with `rustls-pki-types` (#37),
-  and `security/tls.rs` no longer calls the constructors that rustls 0.23.49
-  deprecates (#41). The errors for a bad certificate or key file have new
-  texts, which never quote the file.
+- **Dependencies:** `lz4_flex` 0.11 → 0.14, `base64` 0.22 → 0.23, `num-bigint`
+  0.4 → 0.5 and a group of patch and minor updates (#97, #98, #121, #123);
+  `rustls-pemfile` is gone, PEM files are read with `rustls-pki-types` (#84).
+  The errors for a bad certificate or key file have new texts, which never quote
+  the file.
 - **SPEC-09:** the memory gate that asked the sparse form to take less than 80%
   of the dense one on `dual_tree` is withdrawn, because it can not hold there
-  (#85). The tests now measure the nets themselves.
-
-### Added
-
-- **CI:** a `gate-tls` column runs the tests of the `tls` feature (#84).
-- **CI:** semgrep rules check that the core does no I/O and that `reduction/`
-  and `protocol/` do not import the layers above them (#91), that `unsafe` has
-  a `SAFETY` comment, that nothing uses `anyhow`, and that the library prints
-  only in the files that write command output and reports (#99).
-- **CI:** an error in the knowledge-base graph fails the check (#92).
-- **CI:** the knowledge base is built as a site; nothing is published (#100).
-- **CI, informative only:** coverage delta on pull requests (#71); mutation
-  testing on the diff of a pull request and weekly on the core (#74).
-- **Tests:** the counters of `reduce_n` per category (annihilation,
-  commutation, erasure, void) are pinned on a mixed net (#76).
-- **Benches:** Criterion benches over four net generators (#69).
-- **Tooling:** `cargo xtask kb build` and `cargo xtask kb check` for the
-  knowledge base (#73), and `cargo xtask kb catalog`, which builds the tables
-  of the documentation index from the frontmatter (#101).
+  (#86). The tests now measure the nets themselves.
 
 ### Documentation
 
+- The `coordinator` and `worker` commands in the documentation parse, and the
+  Docker example works (#104, #108, #131).
 - ADR 0001: adopt or build the knowledge-base graph (#40).
 - ADR 0002: release model with release-plz, design only (#51).
 - Plan of the third wave, the first changes to the agent harness (#81).

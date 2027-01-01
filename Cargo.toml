@@ -6,7 +6,7 @@ default-members = ["relativist-core", "relativist-cli"]
 resolver = "2"
 
 [workspace.package]
-version = "0.23.0"
+version = "0.23.1"
 edition = "2021"
 authors = ["Filipe Andrade Nascimento <filipeandrade.work@gmail.com>"]
 license = "Apache-2.0"
