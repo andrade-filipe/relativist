@@ -27,6 +27,8 @@ use super::types::{Message, RegisterAckPayload, RegisterNackPayload};
 use crate::merge::{drain_stale_redexes, merge, GridConfig, GridMetrics, WorkerRoundStats};
 #[cfg(feature = "metrics")]
 use crate::observability::http::spawn_metrics_server;
+#[cfg(feature = "metrics")]
+use crate::observability::metrics::CoordinatorMetrics;
 use crate::partition::{split, Partition, PartitionStrategy, WorkerId};
 use crate::reduction::{reduce_all, reduce_border_once};
 use crate::security::AuthToken;
@@ -753,6 +755,10 @@ pub struct MetricsEndpoint {
     is_ready: Arc<AtomicBool>,
     stop: tokio::sync::oneshot::Sender<()>,
     server: tokio::task::JoinHandle<()>,
+    metrics: CoordinatorMetrics,
+    /// What `/metrics` encodes, for a test to read after the server stopped.
+    #[cfg(test)]
+    registry: Arc<prometheus_client::registry::Registry>,
 }
 
 #[cfg(feature = "metrics")]
@@ -762,15 +768,19 @@ impl MetricsEndpoint {
     pub async fn start(addr: std::net::SocketAddr) -> std::io::Result<Self> {
         let is_ready = Arc::new(AtomicBool::new(false));
         let (stop, stopped) = tokio::sync::oneshot::channel();
-        // No metric is registered: nothing in the grid loop updates one yet,
-        // and a counter that stays at zero would be a false reading.
+        let mut registry = prometheus_client::registry::Registry::default();
+        let metrics = CoordinatorMetrics::register(&mut registry);
+        let registry = Arc::new(registry);
         let (addr, server) =
-            spawn_metrics_server(addr, Arc::default(), is_ready.clone(), stopped).await?;
+            spawn_metrics_server(addr, registry.clone(), is_ready.clone(), stopped).await?;
         Ok(Self {
+            #[cfg(test)]
+            registry,
             addr,
             is_ready,
             stop,
             server,
+            metrics,
         })
     }
 
@@ -779,7 +789,8 @@ impl MetricsEndpoint {
         self.addr
     }
 
-    /// [`run_coordinator`], with the server up until the run ends.
+    /// [`run_coordinator`], with the server up until the run ends and
+    /// `/metrics` updated at the end of each round.
     pub async fn run_coordinator(
         self,
         net: crate::net::Net,
@@ -793,8 +804,17 @@ impl MetricsEndpoint {
             inner: transport,
             is_ready: self.is_ready.clone(),
         };
-        let result =
-            run_coordinator(net, config, grid_config, strategy, token, &mut transport).await;
+        let metrics = self.metrics;
+        let result = run_observed(
+            net,
+            config,
+            grid_config,
+            strategy,
+            token,
+            &mut transport,
+            &mut |run, workers, round| metrics.record(run, workers, round),
+        )
+        .await;
         if result.is_err() {
             self.is_ready.store(false, Ordering::Relaxed);
         }
@@ -838,6 +858,10 @@ impl Transport for ReadyOnListen<'_> {
 // run_coordinator: distributed grid loop (TASK-0092)
 // ---------------------------------------------------------------------------
 
+/// Reads the numbers of a run while it goes: the totals so far, the remote
+/// workers connected, and the duration of the round that just ended, if one did.
+type RunObserver<'a> = dyn FnMut(&GridMetrics, usize, Option<Duration>) + Send + 'a;
+
 pub async fn run_coordinator(
     net: crate::net::Net,
     config: &NodeConfig,
@@ -845,6 +869,21 @@ pub async fn run_coordinator(
     strategy: &dyn PartitionStrategy,
     token: Option<&AuthToken>,
     transport: &mut dyn Transport,
+) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
+    let ignore = &mut |_: &GridMetrics, _: usize, _: Option<Duration>| {};
+    run_observed(net, config, grid_config, strategy, token, transport, ignore).await
+}
+
+/// [`run_coordinator`], showing its numbers to `observe` after the workers
+/// register, at the end of each round and at the end of the run.
+async fn run_observed(
+    net: crate::net::Net,
+    config: &NodeConfig,
+    grid_config: &GridConfig,
+    strategy: &dyn PartitionStrategy,
+    token: Option<&AuthToken>,
+    transport: &mut dyn Transport,
+    observe: &mut RunObserver<'_>,
 ) -> Result<(crate::net::Net, GridMetrics), ProtocolError> {
     // R7a: hybrid node acts as one worker (id 0).
     let remote_workers_needed = if grid_config.hybrid_coordinator {
@@ -922,6 +961,7 @@ pub async fn run_coordinator(
     let mut current_net = net;
     let mut metrics = GridMetrics::default();
     let start_time = Instant::now();
+    observe(&metrics, worker_streams.len(), None);
 
     loop {
         drain_stale_redexes(&mut current_net);
@@ -1870,10 +1910,14 @@ pub async fn run_coordinator(
                 .push(t_window_start.elapsed());
         }
         metrics.workers_joined_per_round.push(round_joined_count);
+        observe(&metrics, worker_streams.len(), Some(t_partition.elapsed()));
     }
 
     shutdown_workers(&mut worker_streams).await;
     metrics.total_time = start_time.elapsed();
+    // The workers were told to leave. SoloReducing may also have ended the run
+    // with interactions that no round counted.
+    observe(&metrics, 0, None);
 
     // D-012 REFACTOR (reviewer MF-001 / QA-D012-007): per-round Vec parity
     // invariant. After all early-return-tolerant pushes via
@@ -2020,6 +2064,93 @@ mod tests {
         let (result, ()) = tokio::join!(run, scrape_then_work);
         assert!(result.unwrap().1.converged);
         assert!(tokio::net::TcpStream::connect(addr).await.is_err());
+    }
+
+    /// SPEC-11 R12: after the run, each series agrees with the returned
+    /// `GridMetrics`. The hybrid coordinator keeps one partition for itself and
+    /// one remote worker takes the other, so the net has redexes on the border.
+    #[cfg(feature = "metrics")]
+    #[tokio::test]
+    async fn test_metrics_port_series_agree_with_grid_metrics() {
+        use crate::protocol::worker::run_worker;
+
+        let endpoint = MetricsEndpoint::start("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap();
+        let registry = endpoint.registry.clone();
+
+        let (mut server, mut client) = ChannelTransport::pair(1, 65536);
+        let config = NodeConfig {
+            num_workers: 2,
+            ..NodeConfig::default()
+        };
+        let mut worker_transport = OneConnection(Some(client.connect().await.unwrap()));
+        let grid_config = GridConfig {
+            num_workers: 2,
+            hybrid_coordinator: true,
+            // One step on the border per round, so there are several rounds.
+            strict_bsp: true,
+            ..GridConfig::default()
+        };
+        let (result, worker) = tokio::join!(
+            endpoint.run_coordinator(
+                crate::io::generators::erasure_propagation(6),
+                &config,
+                &grid_config,
+                &crate::partition::ContiguousIdStrategy,
+                None,
+                &mut server,
+            ),
+            run_worker(&config, None, &mut worker_transport),
+        );
+        worker.unwrap();
+        let (_, run) = result.unwrap();
+        assert!(run.rounds > 1);
+        assert!(run.border_redexes_per_round.iter().sum::<u32>() > 0);
+
+        let mut text = String::new();
+        prometheus_client::encoding::text::encode(&mut text, &registry).unwrap();
+        let has = |line: String| {
+            assert!(
+                text.lines().any(|l| l == line),
+                "no line `{line}` in:\n{text}"
+            );
+        };
+        let sum = |v: &[usize]| v.iter().sum::<usize>();
+        has(format!("relativist_rounds_total {}", run.rounds));
+        has(format!(
+            "relativist_dispatch_bytes_total {}",
+            sum(&run.bytes_sent_per_round)
+        ));
+        has(format!(
+            "relativist_return_bytes_total {}",
+            sum(&run.bytes_received_per_round)
+        ));
+        has(format!(
+            "relativist_partitions_dispatched_total {}",
+            run.effective_slots_per_round.iter().sum::<u32>()
+        ));
+        has(format!(
+            "relativist_border_redexes {}",
+            run.border_redexes_per_round.last().unwrap()
+        ));
+        // The run is over and the workers were told to leave.
+        has("relativist_active_workers 0".to_string());
+        let rules = ["ConCon", "ConDup", "ConEra", "DupDup", "DupEra", "EraEra"];
+        for (rule, count) in rules.iter().zip(run.total_interactions_by_rule) {
+            has(format!(
+                "relativist_interactions_by_rule_total{{rule=\"{rule}\"}} {count}"
+            ));
+        }
+        for (name, observations) in [
+            ("split", run.partition_time_per_round.len()),
+            ("merge", run.merge_time_per_round.len()),
+            ("round", run.rounds as usize),
+        ] {
+            has(format!(
+                "relativist_{name}_duration_seconds_count {observations}"
+            ));
+        }
     }
 
     /// SPEC-05 R30a: the only redex of this net joins the first and the last

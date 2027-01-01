@@ -10,6 +10,9 @@ use prometheus_client::metrics::gauge::Gauge;
 use prometheus_client::metrics::histogram::Histogram;
 use prometheus_client::registry::Registry;
 use std::sync::atomic::AtomicI64;
+use std::time::Duration;
+
+use crate::merge::GridMetrics;
 
 /// Label value for the `rule` dimension on `interactions_by_rule_total` (SPEC-11 R12, R16).
 ///
@@ -55,7 +58,8 @@ const HISTOGRAM_BUCKETS: [f64; 9] = [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1.0, 5.
 
 /// Coordinator-side Prometheus metrics (SPEC-11 R12).
 ///
-/// All metric names are prefixed with `relativist_` (R17).
+/// All metric names are prefixed with `relativist_` (R17). A counter is
+/// registered without `_total`: `prometheus-client` adds it when it encodes.
 /// Metrics are registered once via `register()` and updated
 /// directly by the coordinator during the grid cycle.
 #[derive(Debug)]
@@ -89,7 +93,7 @@ impl CoordinatorMetrics {
     pub fn register(registry: &mut Registry) -> Self {
         let rounds_total = Counter::default();
         registry.register(
-            "relativist_rounds_total",
+            "relativist_rounds",
             "Total BSP rounds completed",
             rounds_total.clone(),
         );
@@ -110,7 +114,7 @@ impl CoordinatorMetrics {
 
         let partitions_dispatched_total = Counter::default();
         registry.register(
-            "relativist_partitions_dispatched_total",
+            "relativist_partitions_dispatched",
             "Total partitions dispatched across all rounds",
             partitions_dispatched_total.clone(),
         );
@@ -138,21 +142,21 @@ impl CoordinatorMetrics {
 
         let dispatch_bytes_total = Counter::default();
         registry.register(
-            "relativist_dispatch_bytes_total",
+            "relativist_dispatch_bytes",
             "Total bytes dispatched to workers",
             dispatch_bytes_total.clone(),
         );
 
         let return_bytes_total = Counter::default();
         registry.register(
-            "relativist_return_bytes_total",
+            "relativist_return_bytes",
             "Total bytes received back from workers",
             return_bytes_total.clone(),
         );
 
         let interactions_by_rule_total = Family::<RuleLabel, Counter>::default();
         registry.register(
-            "relativist_interactions_by_rule_total",
+            "relativist_interactions_by_rule",
             "Total interactions by rule type across all workers and rounds",
             interactions_by_rule_total.clone(),
         );
@@ -168,6 +172,50 @@ impl CoordinatorMetrics {
             dispatch_bytes_total,
             return_bytes_total,
             interactions_by_rule_total,
+        }
+    }
+
+    /// Brings the series up to date with the numbers of the run.
+    ///
+    /// `round` is the duration of the round that just ended; it is `None`
+    /// before the first round and after the last one. Call it with `Some` once
+    /// for each round: the histograms take one observation per call.
+    pub(crate) fn record(&self, run: &GridMetrics, active_workers: usize, round: Option<Duration>) {
+        // The counters follow running totals, so a call may repeat them.
+        let raise = |counter: &Counter, total: u64| {
+            counter.inc_by(total.saturating_sub(counter.get()));
+        };
+        let sum = |bytes: &[usize]| bytes.iter().map(|&b| b as u64).sum::<u64>();
+
+        raise(&self.rounds_total, u64::from(run.rounds));
+        raise(&self.dispatch_bytes_total, sum(&run.bytes_sent_per_round));
+        raise(&self.return_bytes_total, sum(&run.bytes_received_per_round));
+        let slots = run.effective_slots_per_round.iter();
+        raise(
+            &self.partitions_dispatched_total,
+            slots.map(|&k| u64::from(k)).sum(),
+        );
+        for (rule, &total) in RULE_LABELS.iter().zip(&run.total_interactions_by_rule) {
+            let label = RuleLabel { rule: rule.clone() };
+            raise(
+                &self.interactions_by_rule_total.get_or_create(&label),
+                total,
+            );
+        }
+
+        self.active_workers.set(active_workers as i64);
+        if let Some(&redexes) = run.border_redexes_per_round.last() {
+            self.border_redexes.set(i64::from(redexes));
+        }
+
+        if let Some(duration) = round {
+            self.round_duration_seconds.observe(duration.as_secs_f64());
+            if let Some(split) = run.partition_time_per_round.last() {
+                self.split_duration_seconds.observe(split.as_secs_f64());
+            }
+            if let Some(merge) = run.merge_time_per_round.last() {
+                self.merge_duration_seconds.observe(merge.as_secs_f64());
+            }
         }
     }
 }
