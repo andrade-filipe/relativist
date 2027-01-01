@@ -6,7 +6,7 @@ modules: []
 specs: []
 audience: [contributor, llm, maintainer]
 status: reference
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Current phase
@@ -15,7 +15,7 @@ Relativist is the pilot for a professional way of building software with AI agen
 the [design](superpowers/specs/2026-12-17-padrao-profissional-design.md) says why, and §8 lists every wave.
 
 **On 2026-12-25 we were at the end of W2, and the part of W3 that agents do not read was going in.** Everything below is on
-`develop`, and on `main` since 2026-12-31 (#80). The last release is v0.23.0 (2026-06-26).
+`develop`, and on `main` since 2027-01-01 (#159). The last release is v0.23.1 (2027-01-01).
 
 | Wave | In | Missing |
 |---|---|---|
