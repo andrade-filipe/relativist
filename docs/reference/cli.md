@@ -68,7 +68,7 @@ Core:
 | `--max-rounds <N>` | unlimited | Max grid rounds. |
 | `--strict-bsp` | `false` | Strict BSP mode (border cascades not reduced at coordinator). |
 | `--log-format <text\|json>` | TTY auto | Log output format. |
-| `--metrics-port <PORT>` | none (no port) | Serve `/health`, `/ready` and `/metrics` on the IP of `--bind` during the run, without authentication. Feature `metrics` only. `/metrics` has no samples yet. |
+| `--metrics-port <PORT>` | none (no port) | Serve `/health`, `/ready` and `/metrics` on the IP of `--bind` during the run, without authentication. Feature `metrics` only. `/metrics` carries the numbers of the run. |
 
 Security (SPEC-10):
 
