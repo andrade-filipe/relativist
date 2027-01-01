@@ -596,4 +596,87 @@ mod tests {
             .sum();
         assert_eq!(total, 1);
     }
+
+    // -----------------------------------------------------------------------
+    // Root owner and the C1 / C3 checks (#61)
+    // -----------------------------------------------------------------------
+
+    /// Two agents joined by one wire: `split` with 2 workers puts the first on
+    /// worker 0, the second on worker 1, and makes the wire a border.
+    fn two_agents_net() -> (Net, AgentId, AgentId) {
+        let mut net = Net::new();
+        let a = net.create_agent(Symbol::Era);
+        let b = net.create_agent(Symbol::Era);
+        net.connect(PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0));
+        (net, a, b)
+    }
+
+    #[test]
+    fn test_propagate_root_only_to_owner() {
+        let (mut net, a, b) = two_agents_net();
+        net.root = Some(PortRef::AgentPort(b, 0));
+        let sigma = HashMap::from([(a, 0), (b, 1)]);
+
+        assert_eq!(propagate_root(&net, &sigma, 0), None);
+        assert_eq!(propagate_root(&net, &sigma, 1), net.root);
+    }
+
+    #[test]
+    fn test_split_root_only_in_owner_partition() {
+        let (mut net, _, b) = two_agents_net();
+        let root = Some(PortRef::AgentPort(b, 0));
+        net.root = root;
+
+        let plan = split(net, 2, &ContiguousIdStrategy);
+
+        assert_eq!(plan.partitions[0].subnet.root, None);
+        assert_eq!(plan.partitions[1].subnet.root, root);
+    }
+
+    // The checks below exist only with `debug_assertions`. Each test breaks a
+    // good plan in one way.
+
+    // Agent `a` is in both partitions and `b` in none, so the total still
+    // matches: only the duplicate check can fire.
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "C1 violated")]
+    fn test_c1_rejects_agent_in_two_partitions() {
+        let (net, _, _) = two_agents_net();
+        let mut plan = split(net.clone(), 2, &ContiguousIdStrategy);
+        plan.partitions[1].subnet = plan.partitions[0].subnet.clone();
+
+        assert_c1_coverage(&net, &plan.partitions);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "C1 violated")]
+    fn test_c1_rejects_agent_missing_from_all_partitions() {
+        let (net, _, _) = two_agents_net();
+        let plan = split(net.clone(), 2, &ContiguousIdStrategy);
+
+        assert_c1_coverage(&net, &plan.partitions[..1]);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "C3 violated")]
+    fn test_c3_rejects_border_in_one_partition() {
+        let (net, _, _) = two_agents_net();
+        let plan = split(net, 2, &ContiguousIdStrategy);
+
+        assert_c3_border_consistency(&plan.partitions[..1], &plan.borders);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "C3 violated")]
+    fn test_c3_rejects_border_twice_on_same_worker() {
+        let (net, _, _) = two_agents_net();
+        let mut plan = split(net, 2, &ContiguousIdStrategy);
+        plan.partitions[1].worker_id = plan.partitions[0].worker_id;
+
+        assert_c3_border_consistency(&plan.partitions, &plan.borders);
+    }
 }
