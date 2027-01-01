@@ -27,6 +27,15 @@ releases predate the formal version policy.
 
 Future work tracked in `docs/reference/next-steps.md`.
 
+### Security
+
+- **Default Unix socket:** with `--transport unix` and no `--socket-path`, the
+  socket is now `~/.relativist/run/relativist.sock`, in a folder that only you
+  can enter. It was `/tmp/relativist.sock`, a name that another user of the
+  machine could take first. **If something of yours expects the old path**, or
+  the coordinator and the worker run with different home folders (two users, two
+  containers), pass the same `--socket-path` to both.
+
 ---
 
 ## [v0.23.1] — 2027-01-01 — safer update and install, fixes, metrics over HTTP

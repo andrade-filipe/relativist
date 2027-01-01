@@ -25,6 +25,8 @@ use super::transport::{Transport, TransportStream};
 pub struct UnixTransport {
     /// Path to the Unix domain socket file.
     socket_path: PathBuf,
+    /// Whether `listen()` creates the folder of the socket.
+    creates_dir: bool,
     /// The listener, created on `listen()`.
     listener: Option<UnixListener>,
 }
@@ -35,7 +37,17 @@ impl UnixTransport {
     pub fn new(socket_path: PathBuf) -> Self {
         Self {
             socket_path,
+            creates_dir: false,
             listener: None,
+        }
+    }
+
+    /// Like [`new`](Self::new), but `listen()` creates the folder of the socket if it is missing,
+    /// and only the user can enter it (mode 0700). For the default path (R11).
+    pub(super) fn in_private_dir(socket_path: PathBuf) -> Self {
+        Self {
+            creates_dir: true,
+            ..Self::new(socket_path)
         }
     }
 }
@@ -44,6 +56,15 @@ impl UnixTransport {
 #[async_trait::async_trait]
 impl Transport for UnixTransport {
     async fn listen(&mut self) -> Result<(), ProtocolError> {
+        if let (true, Some(dir)) = (self.creates_dir, self.socket_path.parent()) {
+            use std::os::unix::fs::DirBuilderExt;
+            std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(dir)
+                .map_err(ProtocolError::ConnectionLost)?;
+        }
+
         // Remove stale socket file if it exists (R12, R44)
         if self.socket_path.exists() {
             tracing::warn!(
@@ -121,6 +142,35 @@ mod tests {
         assert!(matches!(msg, Message::Shutdown));
 
         connect_handle.await.unwrap();
+    }
+
+    // R11: the folder of the default socket is created on the first run, closed to other users
+    #[tokio::test]
+    async fn test_listen_creates_the_private_dir() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = tempfile::tempdir().unwrap();
+        let sock_path = home.path().join(".relativist/run/relativist.sock");
+
+        let mut server = UnixTransport::in_private_dir(sock_path.clone());
+        server.listen().await.unwrap();
+        let dir = std::fs::metadata(sock_path.parent().unwrap()).unwrap();
+        assert_eq!(dir.permissions().mode() & 0o777, 0o700);
+
+        // A second run finds the folder and the stale socket.
+        drop(server);
+        let mut server = UnixTransport::in_private_dir(sock_path.clone());
+        server.listen().await.unwrap();
+        UnixTransport::new(sock_path).connect().await.unwrap();
+    }
+
+    // A path given by the user is used as it is: a missing folder is an error, not a new folder
+    #[tokio::test]
+    async fn test_listen_does_not_create_the_dir_of_a_given_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("missing");
+        let mut server = UnixTransport::new(missing.join("a.sock"));
+        assert!(server.listen().await.is_err());
+        assert!(!missing.exists());
     }
 
     // TR3: Stale socket cleanup (R12, R44)

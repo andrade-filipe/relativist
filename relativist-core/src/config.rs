@@ -211,6 +211,7 @@ pub struct CoordinatorArgs {
     pub transport: String,
 
     /// Unix domain socket path (only with --transport=unix) (SPEC-17 R30).
+    /// Default: ~/.relativist/run/relativist.sock.
     #[arg(long)]
     pub socket_path: Option<PathBuf>,
 
@@ -368,6 +369,7 @@ pub struct WorkerArgs {
     pub transport: String,
 
     /// Unix domain socket path (only with --transport=unix) (SPEC-17 R30).
+    /// Default: ~/.relativist/run/relativist.sock.
     #[arg(long)]
     pub socket_path: Option<PathBuf>,
 
