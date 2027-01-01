@@ -242,9 +242,25 @@ build with `metrics`). It listens on the IP of `--bind`, starts before the wait
 for workers and stops with the run. Without the flag, no port opens. The
 endpoints have no authentication and no TLS, `--token` does not cover them.
 
-`/metrics` has **no samples yet**: the answer is an empty OpenMetrics document.
-`CoordinatorMetrics` exists, but the grid loop does not update it, so it is not
-registered.
+The grid loop updates `/metrics` after the workers register, at the end of each
+round and at the end of the run, from the same `GridMetrics` that
+`run_coordinator` returns. The server stops with the run, so a scraper that polls
+less often than a round lasts can miss the last values.
+
+| Series | Type | Value |
+|--------|------|-------|
+| `relativist_rounds_total` | counter | rounds completed |
+| `relativist_partitions_dispatched_total` | counter | partitions of each round, the one the hybrid coordinator keeps included |
+| `relativist_dispatch_bytes_total` | counter | bytes sent to the workers |
+| `relativist_return_bytes_total` | counter | bytes received from the workers |
+| `relativist_interactions_by_rule_total{rule}` | counter | interactions by rule: `ConCon`, `ConDup`, `ConEra`, `DupDup`, `DupEra`, `EraEra` |
+| `relativist_active_workers` | gauge | remote workers connected; 0 after the run |
+| `relativist_border_redexes` | gauge | border redexes found by the last merge |
+| `relativist_round_duration_seconds` | histogram | one observation per round: from the split to the end of the join window |
+| `relativist_split_duration_seconds` | histogram | one observation per round |
+| `relativist_merge_duration_seconds` | histogram | one observation per round, border reduction not included |
+
+The message and heartbeat series of SPEC-11 R14 do not exist yet.
 
 ### distributed-tracing (design only)
 
