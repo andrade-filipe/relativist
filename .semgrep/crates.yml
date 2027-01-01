@@ -55,15 +55,13 @@ rules:
     pattern-regex: \bdbg!
 
   # The temporary folder of the system is shared: another user can get to a name first (#55).
-  # A call counts however the name was imported. xtask/ stays out: its names carry the process id.
+  # The name itself is refused, so no import, alias or call gets through. xtask/ stays out: its names carry the process id.
   - id: no-shared-temp-dir
     languages: [regex]
     severity: ERROR
-    message: "The temporary folder of the system is shared. In a test, use tempfile::tempdir(); in the program, create a private folder of your own."
+    message: "The temporary folder of the system is shared. In a test, use tempfile::tempdir(); in the program, create a private folder of your own. A variable needs another name."
     paths:
       include:
         - relativist-core/
         - relativist-cli/
-    pattern-either:
-      - pattern-regex: \btemp_dir\s*\(\s*\)
-      - pattern-regex: \benv::temp_dir\b
+    pattern-regex: \btemp_dir\b
