@@ -76,12 +76,18 @@ run_step() {
     unjudged=1
     return
   fi
-  if "step_$name" >"$log" 2>&1; then
+  # The slow suites (CI only) print as they run: a job killed at its time limit keeps the output.
+  local live=0 code
+  case $name in suite | suite-streaming) live=1 ;; esac
+  if [ "$live" = 1 ]; then "step_$name" 2>&1 | tee "$log"; else "step_$name" >"$log" 2>&1; fi
+  code=$? # pipefail: a failing step fails the pipe
+  if [ "$code" -eq 0 ]; then
     echo "pass  $name ($((SECONDS - start))s)"
     return
   fi
   failed=1
   echo "FAIL  $name ($((SECONDS - start))s), log: $log"
+  [ "$live" = 1 ] && return
   if [ "${CI:-}" = true ]; then cat "$log"; else tail -n 60 "$log"; fi
 }
 
