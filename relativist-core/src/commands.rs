@@ -1084,10 +1084,11 @@ pub fn run_update_command(args: UpdateArgs) -> Result<(), RelativistError> {
         format!("relativist-{}-{}.tar.gz", tag, target)
     };
 
-    let tmp_dir = std::env::temp_dir().join("relativist-update");
-    let _ = std::fs::remove_dir_all(&tmp_dir);
-    std::fs::create_dir_all(&tmp_dir)
-        .map_err(|e| RelativistError::Config(format!("Failed to create temp dir: {}", e)))?;
+    // Next to the install folder, never in the shared temp folder: what is
+    // verified here has to be what is installed below.
+    let install_dir = canonical_install_dir()?;
+    let update_dir = UpdateDir::create(install_dir.parent().unwrap_or(&install_dir))?;
+    let tmp_dir = update_dir.path();
 
     let artifact_path = tmp_dir.join(&artifact_name);
     let checksums_path = tmp_dir.join("SHA256SUMS");
@@ -1107,8 +1108,7 @@ pub fn run_update_command(args: UpdateArgs) -> Result<(), RelativistError> {
     )?;
     println!("Checksum OK: {}", hash);
 
-    // Determine canonical install directory and install there
-    let install_dir = canonical_install_dir()?;
+    // Install in the canonical directory
     std::fs::create_dir_all(&install_dir).map_err(|e| {
         RelativistError::Config(format!(
             "Cannot create install dir {:?}: {}",
@@ -1169,9 +1169,6 @@ pub fn run_update_command(args: UpdateArgs) -> Result<(), RelativistError> {
     // Ensure canonical install dir is in PATH
     let path_added = ensure_in_path(&install_dir)?;
 
-    // Cleanup
-    let _ = std::fs::remove_dir_all(&tmp_dir);
-
     println!("\nrelativist updated: {} -> {}", current, latest);
     println!("Installed to: {}", install_path.display());
     if path_added {
@@ -1181,6 +1178,57 @@ pub fn run_update_command(args: UpdateArgs) -> Result<(), RelativistError> {
     println!("Verify: relativist --version");
 
     Ok(())
+}
+
+/// A new folder for the files of one update, removed on drop, also when the
+/// update fails.
+///
+/// The folder is always created here, never reused: a folder or a link that is
+/// already at a name is left alone and the next name is tried. On Unix only the
+/// owner can open it.
+struct UpdateDir(std::path::PathBuf);
+
+impl UpdateDir {
+    fn create(parent: &std::path::Path) -> Result<Self, RelativistError> {
+        let fail =
+            |e: std::io::Error| RelativistError::Config(format!("Cannot create update dir: {}", e));
+        std::fs::create_dir_all(parent).map_err(fail)?;
+
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+
+        for n in 0..100 {
+            let path = parent.join(Self::name(n));
+            match builder.create(&path) {
+                Ok(()) => return Ok(Self(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(fail(e)),
+            }
+        }
+        Err(RelativistError::Config(format!(
+            "Cannot create update dir: too many leftovers in {:?}",
+            parent
+        )))
+    }
+
+    fn name(n: u32) -> String {
+        format!("update-{}-{}", std::process::id(), n)
+    }
+
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+}
+
+impl Drop for UpdateDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 /// Return the canonical install directory for the relativist binary.
@@ -1613,6 +1661,10 @@ esac
         std::fs::create_dir_all(at(".relativist/bin")).unwrap();
         std::fs::write(&installed, "old").unwrap();
 
+        // Somebody else's folder, in the temp folder that everybody shares.
+        std::fs::create_dir(at("relativist-update")).unwrap();
+        std::fs::write(at("relativist-update/theirs"), "x").unwrap();
+
         let hash = compute_sha256(&at("archive.tar.gz")).unwrap();
         let sums = format!("{hash}  relativist-v9.9.9-x86_64-unknown-linux-gnu.tar.gz\n");
         let path = format!(
@@ -1645,7 +1697,49 @@ esac
             if !published {
                 assert!(said.contains("Failed to download SHA256SUMS"), "{said}");
             }
+
+            // That folder is neither used nor removed, and both the failed and
+            // the finished update clean up after themselves.
+            let theirs: Vec<_> = std::fs::read_dir(at("relativist-update"))
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect();
+            assert_eq!(theirs, ["theirs"]);
+            let left: Vec<_> = std::fs::read_dir(at(".relativist"))
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect();
+            assert_eq!(left, ["bin"]);
         }
+    }
+
+    /// What is already at a name, a folder or a link, is neither used nor
+    /// removed, and the new folder is closed to other users.
+    #[cfg(unix)]
+    #[test]
+    fn update_dir_is_new_and_private() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let parent = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let folder = parent.path().join(UpdateDir::name(0));
+        let link = parent.path().join(UpdateDir::name(1));
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("planted"), "x").unwrap();
+        symlink(elsewhere.path(), &link).unwrap();
+
+        let made = UpdateDir::create(parent.path()).unwrap();
+        let path = made.path().to_path_buf();
+        assert_eq!(path, parent.path().join(UpdateDir::name(2)));
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        std::fs::write(path.join("download"), "y").unwrap();
+
+        drop(made);
+        assert!(!path.exists());
+        assert!(folder.join("planted").exists());
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(std::fs::read_dir(elsewhere.path()).unwrap().count(), 0);
     }
 
     /// The numbers of the free ports that are wired to an agent.
