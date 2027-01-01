@@ -10,10 +10,6 @@ use relativist_core::config::LocalArgs;
 use relativist_core::io::{load_net_from_file, save_net_to_file};
 use relativist_core::net::{Net, PortRef, Symbol};
 
-fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("relativist_test_{}", name))
-}
-
 /// Create a small net with 2 CON agents connected via principal ports
 /// (one active pair = one annihilation).
 fn make_annihilation_net() -> Net {
@@ -34,9 +30,10 @@ fn test_local_mode_roundtrip() {
     assert_eq!(net.count_live_agents(), 2);
     assert_eq!(net.redex_queue.len(), 1);
 
-    let input_path = temp_path("local_input.bin");
-    let output_path = temp_path("local_output.bin");
-    let metrics_path = temp_path("local_metrics.json");
+    let dir = tempfile::tempdir().unwrap();
+    let input_path = dir.path().join("local_input.bin");
+    let output_path = dir.path().join("local_output.bin");
+    let metrics_path = dir.path().join("local_metrics.json");
 
     save_net_to_file(&net, &input_path).unwrap();
 
@@ -68,19 +65,15 @@ fn test_local_mode_roundtrip() {
     let metrics_content = std::fs::read_to_string(&metrics_path).unwrap();
     let json: serde_json::Value = serde_json::from_str(&metrics_content).unwrap();
     assert_eq!(json["converged"], true);
-
-    // Cleanup
-    let _ = std::fs::remove_file(&input_path);
-    let _ = std::fs::remove_file(&output_path);
-    let _ = std::fs::remove_file(&metrics_path);
 }
 
 #[test]
 fn test_local_mode_single_worker() {
     let net = make_annihilation_net();
 
-    let input_path = temp_path("local_single_input.bin");
-    let output_path = temp_path("local_single_output.bin");
+    let dir = tempfile::tempdir().unwrap();
+    let input_path = dir.path().join("local_single_input.bin");
+    let output_path = dir.path().join("local_single_output.bin");
 
     save_net_to_file(&net, &input_path).unwrap();
 
@@ -101,9 +94,6 @@ fn test_local_mode_single_worker() {
 
     let reduced = load_net_from_file(&output_path).unwrap();
     assert_eq!(reduced.count_live_agents(), 0);
-
-    let _ = std::fs::remove_file(&input_path);
-    let _ = std::fs::remove_file(&output_path);
 }
 
 #[test]
@@ -128,8 +118,9 @@ fn test_local_mode_nonexistent_file() {
 #[test]
 fn test_local_mode_csv_metrics() {
     let net = make_annihilation_net();
-    let input_path = temp_path("local_csv_input.bin");
-    let metrics_path = temp_path("local_metrics.csv");
+    let dir = tempfile::tempdir().unwrap();
+    let input_path = dir.path().join("local_csv_input.bin");
+    let metrics_path = dir.path().join("local_metrics.csv");
 
     save_net_to_file(&net, &input_path).unwrap();
 
@@ -153,7 +144,4 @@ fn test_local_mode_csv_metrics() {
         csv.starts_with("round,agents,"),
         "CSV should start with header"
     );
-
-    let _ = std::fs::remove_file(&input_path);
-    let _ = std::fs::remove_file(&metrics_path);
 }

@@ -288,10 +288,9 @@ fn bench_csv_summary_records_nonzero_mips() {
         BenchmarkId, BenchmarkSuiteConfig, Mode, NetRepresentation, RecyclePolicy,
     };
 
-    let tmpdir = tempdir_path("d012_mips_witness");
-    std::fs::create_dir_all(&tmpdir).expect("create tempdir");
-    let summary_path = tmpdir.join("summary.csv");
-    let detail_path = tmpdir.join("detail.csv");
+    let tmpdir = tempfile::tempdir().expect("create tempdir");
+    let summary_path = tmpdir.path().join("summary.csv");
+    let detail_path = tmpdir.path().join("detail.csv");
 
     let config = BenchmarkSuiteConfig {
         benchmarks: vec![BenchmarkId::EPAnnihilation],
@@ -373,18 +372,4 @@ fn bench_csv_summary_records_nonzero_mips() {
             csv_mips
         );
     }
-
-    // Best-effort cleanup.
-    let _ = std::fs::remove_dir_all(&tmpdir);
-}
-
-/// Construct a unique tempdir path under the OS tempdir. Avoids the
-/// `tempfile` crate dependency to keep this test free-standing.
-fn tempdir_path(prefix: &str) -> std::path::PathBuf {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    std::env::temp_dir().join(format!("{}_{}_{}", prefix, std::process::id(), nanos))
 }

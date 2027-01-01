@@ -293,14 +293,13 @@ mod tests {
     #[test]
     fn test_write_token_file() {
         let token = AuthToken::generate();
-        let path = std::env::temp_dir().join("relativist_test_token");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("token");
         write_token_file(&token, &path).unwrap();
 
         let content = std::fs::read_to_string(&path).unwrap();
         let restored = AuthToken::from_base64(&content).unwrap();
         assert!(token.verify(&restored));
-
-        let _ = std::fs::remove_file(&path);
     }
 
     /// A link at the path of the token must not send it into the file behind, and

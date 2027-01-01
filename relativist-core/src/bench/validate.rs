@@ -1074,11 +1074,10 @@ mod tests {
 
     #[test]
     fn test_all_checks_pass_minimal() {
-        let dir = std::env::temp_dir().join("validate_test_pass");
-        let _ = fs::create_dir_all(&dir);
-        let detail_path = dir.join("detail.csv");
-        let summary_path = dir.join("summary.csv");
-        let rounds_path = dir.join("rounds.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let detail_path = dir.path().join("detail.csv");
+        let summary_path = dir.path().join("summary.csv");
+        let rounds_path = dir.path().join("rounds.csv");
 
         write_test_detail(
             &detail_path,
@@ -1097,16 +1096,14 @@ mod tests {
 
         let report = validate_campaign(&detail_path, &summary_path, &rounds_path);
         assert!(report.all_hard_passed);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn test_h1_fails_on_incorrect_row() {
-        let dir = std::env::temp_dir().join("validate_test_h1");
-        let _ = fs::create_dir_all(&dir);
-        let detail_path = dir.join("detail.csv");
-        let summary_path = dir.join("summary.csv");
-        let rounds_path = dir.join("rounds.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let detail_path = dir.path().join("detail.csv");
+        let summary_path = dir.path().join("summary.csv");
+        let rounds_path = dir.path().join("rounds.csv");
 
         write_test_detail(
             &detail_path,
@@ -1123,31 +1120,27 @@ mod tests {
         let h1 = report.checks.iter().find(|c| c.id == "H1").unwrap();
         assert!(!h1.passed);
         assert!(h1.detail.contains("0/1"));
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn test_h2_fails_on_missing_file() {
-        let dir = std::env::temp_dir().join("validate_test_h2");
-        let _ = fs::create_dir_all(&dir);
-        let detail_path = dir.join("missing_detail.csv");
-        let summary_path = dir.join("missing_summary.csv");
-        let rounds_path = dir.join("missing_rounds.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let detail_path = dir.path().join("missing_detail.csv");
+        let summary_path = dir.path().join("missing_summary.csv");
+        let rounds_path = dir.path().join("missing_rounds.csv");
 
         let report = validate_campaign(&detail_path, &summary_path, &rounds_path);
         assert!(!report.all_hard_passed);
         let h2 = report.checks.iter().find(|c| c.id == "H2").unwrap();
         assert!(!h2.passed);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn test_h3_wrong_interaction_count() {
-        let dir = std::env::temp_dir().join("validate_test_h3");
-        let _ = fs::create_dir_all(&dir);
-        let detail_path = dir.join("detail.csv");
-        let summary_path = dir.join("summary.csv");
-        let rounds_path = dir.join("rounds.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let detail_path = dir.path().join("detail.csv");
+        let summary_path = dir.path().join("summary.csv");
+        let rounds_path = dir.path().join("rounds.csv");
 
         // ep_annihilation with size=100 should have 100 era_era, but we put 50
         write_test_detail(
@@ -1163,16 +1156,14 @@ mod tests {
         let report = validate_campaign(&detail_path, &summary_path, &rounds_path);
         let h3 = report.checks.iter().find(|c| c.id == "H3").unwrap();
         assert!(!h3.passed);
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn test_w1_detects_high_cv() {
-        let dir = std::env::temp_dir().join("validate_test_w1");
-        let _ = fs::create_dir_all(&dir);
-        let detail_path = dir.join("detail.csv");
-        let summary_path = dir.join("summary.csv");
-        let rounds_path = dir.join("rounds.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let detail_path = dir.path().join("detail.csv");
+        let summary_path = dir.path().join("summary.csv");
+        let rounds_path = dir.path().join("rounds.csv");
 
         write_test_detail(
             &detail_path,
@@ -1188,6 +1179,5 @@ mod tests {
         let w1 = report.checks.iter().find(|c| c.id == "W1").unwrap();
         assert!(!w1.passed);
         assert!(w1.detail.contains("CV > 10%"));
-        let _ = fs::remove_dir_all(&dir);
     }
 }
