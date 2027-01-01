@@ -103,8 +103,8 @@ mod tests {
     // TR2: UnixTransport round-trip (R10, R2)
     #[tokio::test]
     async fn test_unix_transport_round_trip() {
-        let sock_path = std::env::temp_dir().join("relativist_test_tr2.sock");
-        let _ = std::fs::remove_file(&sock_path);
+        let dir = tempfile::tempdir().unwrap();
+        let sock_path = dir.path().join("tr2.sock");
 
         let mut server = UnixTransport::new(sock_path.clone());
         server.listen().await.unwrap();
@@ -121,13 +121,13 @@ mod tests {
         assert!(matches!(msg, Message::Shutdown));
 
         connect_handle.await.unwrap();
-        let _ = std::fs::remove_file(&sock_path);
     }
 
     // TR3: Stale socket cleanup (R12, R44)
     #[tokio::test]
     async fn test_unix_transport_stale_socket() {
-        let sock_path = std::env::temp_dir().join("relativist_test_tr3.sock");
+        let dir = tempfile::tempdir().unwrap();
+        let sock_path = dir.path().join("tr3.sock");
         // Create a stale file
         std::fs::write(&sock_path, "stale").unwrap();
         assert!(sock_path.exists());
@@ -135,7 +135,5 @@ mod tests {
         let mut server = UnixTransport::new(sock_path.clone());
         // listen() should succeed despite stale file
         server.listen().await.unwrap();
-
-        let _ = std::fs::remove_file(&sock_path);
     }
 }

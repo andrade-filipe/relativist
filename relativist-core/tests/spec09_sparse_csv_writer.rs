@@ -81,8 +81,8 @@ fn full_run_emits_correct_rows_and_ratio() {
     use std::io::Read;
 
     let depth = 12u32;
-    let tmp =
-        std::env::temp_dir().join(format!("relativist_it_0607_02_{}.csv", std::process::id()));
+    let dir = tempfile::tempdir().unwrap();
+    let tmp = dir.path().join("relativist_it_0607_02.csv");
     let path = tmp.to_string_lossy().to_string();
 
     let cfg = make_suite_config(
@@ -186,8 +186,6 @@ fn full_run_emits_correct_rows_and_ratio() {
         sparse_ratio <= 1.05,
         "IT-0607-02: sparse_peak={sparse_peak} dense_peak={dense_peak}"
     );
-
-    let _ = std::fs::remove_file(&tmp);
 }
 
 // ---------------------------------------------------------------------------

@@ -66,10 +66,10 @@ mod tests {
     fn test_file_roundtrip() {
         let mut net = Net::new();
         net.create_agent(Symbol::Era);
-        let path = std::env::temp_dir().join("relativist_test_bin_io.bin");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bin_io.bin");
         save_bin(&net, &path).unwrap();
         let restored = load_bin(&path).unwrap();
         assert_eq!(restored.count_live_agents(), 1);
-        let _ = std::fs::remove_file(&path);
     }
 }

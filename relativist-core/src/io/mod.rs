@@ -261,24 +261,24 @@ mod tests {
     #[test]
     fn test_load_json_not_supported() {
         // Create a temporary file with .json extension
-        let path = std::env::temp_dir().join("relativist_test_unsupported.json");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("unsupported.json");
         std::fs::write(&path, "{}").unwrap();
         let result = load_net_from_file(&path);
         assert!(result.is_err());
         let msg = format!("{}", result.unwrap_err());
         assert!(msg.contains("JSON format not yet supported"));
-        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
     fn test_bin_file_roundtrip() {
         let mut net = Net::new();
         net.create_agent(Symbol::Era);
-        let path = std::env::temp_dir().join("relativist_test_dispatch.bin");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dispatch.bin");
         save_net_to_file(&net, &path).unwrap();
         let restored = load_net_from_file(&path).unwrap();
         assert_eq!(restored.count_live_agents(), 1);
-        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -290,11 +290,11 @@ mod tests {
         net.connect(PortRef::AgentPort(a, 1), PortRef::FreePort(0));
         net.connect(PortRef::AgentPort(a, 2), PortRef::FreePort(1));
 
-        let path = std::env::temp_dir().join("relativist_test_dispatch.ic");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dispatch.ic");
         save_net_to_file(&net, &path).unwrap();
         let restored = load_net_from_file(&path).unwrap();
         assert_eq!(restored.count_live_agents(), 2);
-        let _ = std::fs::remove_file(&path);
     }
 
     // === Metrics output tests ===
@@ -324,11 +324,11 @@ mod tests {
             ..GridMetrics::default()
         };
 
-        let path = std::env::temp_dir().join("relativist_test_metrics_p9.json");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("metrics_p9.json");
         write_metrics(&metrics, &path).unwrap();
         let content = std::fs::read_to_string(&path).unwrap();
         assert!(content.contains("\"rounds\": 2"));
-        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -354,13 +354,13 @@ mod tests {
             ..GridMetrics::default()
         };
 
-        let path = std::env::temp_dir().join("relativist_test_metrics_p9.csv");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("metrics_p9.csv");
         write_metrics(&metrics, &path).unwrap();
         let content = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = content.lines().collect();
         assert!(lines[0].starts_with("round,agents,"));
         assert_eq!(lines.len(), 3);
-        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
