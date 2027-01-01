@@ -3473,4 +3473,86 @@ mod tests {
             part2.subnet.next_id
         );
     }
+
+    // -----------------------------------------------------------------------
+    // FENNEL score: neighbour count and load of each worker
+    // -----------------------------------------------------------------------
+
+    /// Allocates one batch of ERA agents on two workers. Each wire is a
+    /// `(source agent, target agent)` pair; the ports do not change the score.
+    fn fennel_allocate(
+        strategy: &mut FennelStreamingStrategy,
+        ids: &[AgentId],
+        wires: &[(AgentId, AgentId)],
+    ) -> Vec<(AgentId, WorkerId)> {
+        let batch = AgentBatch {
+            agents: ids.iter().map(|&id| (id, Symbol::Era)).collect(),
+            connections: wires
+                .iter()
+                .map(|&(source, target)| ConnectionDirective::Resolved {
+                    source: (source, 0),
+                    target: (target, 0),
+                })
+                .collect(),
+        };
+        strategy.allocate_batch(&batch, 2)
+    }
+
+    #[test]
+    fn fennel_source_of_wire_follows_earlier_neighbor() {
+        let mut strategy = FennelStreamingStrategy::new(2, 0.1);
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[0, 1], &[]),
+            vec![(0, 0), (1, 1)]
+        );
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[2], &[(2, 1)]),
+            vec![(2, 1)]
+        );
+    }
+
+    #[test]
+    fn fennel_target_of_wire_follows_earlier_neighbor() {
+        let mut strategy = FennelStreamingStrategy::new(2, 0.1);
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[0, 1], &[]),
+            vec![(0, 0), (1, 1)]
+        );
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[2], &[(1, 2)]),
+            vec![(2, 1)]
+        );
+    }
+
+    #[test]
+    fn fennel_wire_inside_one_batch_counts_for_neither_end() {
+        let mut strategy = FennelStreamingStrategy::new(2, 0.1);
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[0, 1], &[(0, 1)]),
+            vec![(0, 0), (1, 1)]
+        );
+    }
+
+    #[test]
+    fn fennel_worker_with_more_neighbors_wins() {
+        let mut strategy = FennelStreamingStrategy::new(2, 0.1);
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[0, 1, 2, 3], &[]),
+            vec![(0, 0), (1, 1), (2, 0), (3, 1)]
+        );
+        // One neighbour (0) on worker 0, two (1 and 3) on worker 1.
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[4], &[(4, 0), (4, 1), (3, 4)]),
+            vec![(4, 1)]
+        );
+    }
+
+    #[test]
+    fn fennel_unwired_agents_spread_evenly() {
+        let mut strategy = FennelStreamingStrategy::new(2, 1.0);
+        assert_eq!(
+            fennel_allocate(&mut strategy, &[0, 1, 2, 3], &[]),
+            vec![(0, 0), (1, 1), (2, 0), (3, 1)]
+        );
+    }
 }
