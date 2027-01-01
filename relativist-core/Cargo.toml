@@ -74,7 +74,7 @@ subtle = "2"
 rustls = { version = "0.23", optional = true }
 
 # Metrics (SPEC-11 — optional, SPEC-13 R12/R37)
-prometheus-client = { version = "0.23", optional = true }
+prometheus-client = { version = "0.26", optional = true }
 axum = { version = "0.8", optional = true }
 
 # Zero-copy archive (SPEC-18 §3.5 R20-R27, item 2.24 — optional, opt-in)
