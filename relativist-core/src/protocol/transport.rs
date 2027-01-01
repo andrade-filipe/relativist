@@ -78,7 +78,7 @@ pub trait Transport: Send + Sync {
 /// - `Unix` → `UnixTransport` (cfg(unix) only; error on other platforms).
 /// - `Channel` → error: use `ChannelTransport::pair()` directly (R28).
 ///
-/// Default Unix socket path: `/tmp/relativist.sock` when `unix_socket_path` is `None`.
+/// When `unix_socket_path` is `None`, the socket is `~/.relativist/run/relativist.sock` (R11).
 pub fn create_transport(
     bind_addr: SocketAddr,
     config: &TransportConfig,
@@ -99,13 +99,31 @@ pub fn create_transport(
 #[cfg(unix)]
 fn create_unix_transport(config: &TransportConfig) -> Result<Box<dyn Transport>, ProtocolError> {
     use super::unix::UnixTransport;
-    use std::path::PathBuf;
 
-    let path = config
-        .unix_socket_path
-        .clone()
-        .unwrap_or_else(|| PathBuf::from("/tmp/relativist.sock"));
-    Ok(Box::new(UnixTransport::new(path)))
+    Ok(Box::new(match &config.unix_socket_path {
+        Some(path) => UnixTransport::new(path.clone()),
+        None => UnixTransport::in_private_dir(default_socket_path(std::env::var_os("HOME"))?),
+    }))
+}
+
+/// Default Unix socket path: `<home>/.relativist/run/relativist.sock` (SPEC-17 R11).
+///
+/// Not the shared temporary folder: there, another user of the machine can take a fixed name first.
+/// `XDG_RUNTIME_DIR` is not used: macOS does not have it, and a coordinator and a worker started in
+/// different ways (a login shell, cron) would look for the socket in different places.
+#[cfg(unix)]
+fn default_socket_path(
+    home: Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, ProtocolError> {
+    home.map(std::path::PathBuf::from)
+        .filter(|home| home.is_absolute())
+        .map(|home| home.join(".relativist/run/relativist.sock"))
+        .ok_or_else(|| {
+            ProtocolError::Fatal(
+                "no default Unix socket: HOME is not an absolute path; pass --socket-path"
+                    .to_string(),
+            )
+        })
 }
 
 /// Unix transport stub — returns error on non-Unix platforms (SPEC-17 R14).
@@ -169,6 +187,20 @@ mod tests {
         let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
         let result = create_transport(addr, &config);
         assert!(result.is_ok());
+    }
+
+    // R11: the default socket is in the user's home, and without a home there is no default
+    #[cfg(unix)]
+    #[test]
+    fn test_default_socket_is_in_the_home_of_the_user() {
+        assert_eq!(
+            default_socket_path(Some("/home/ana".into())).unwrap(),
+            std::path::Path::new("/home/ana/.relativist/run/relativist.sock")
+        );
+        for home in [None, Some("".into()), Some("relative".into())] {
+            let error = default_socket_path(home).unwrap_err().to_string();
+            assert!(error.contains("--socket-path"), "{error}");
+        }
     }
 
     // TS4: create_transport with Channel backend returns error (R28)

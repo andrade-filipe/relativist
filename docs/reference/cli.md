@@ -84,7 +84,7 @@ Transport (SPEC-17/18):
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--transport <tcp\|unix>` | `tcp` | Transport backend (`unix` = UDS, Unix only). |
-| `--socket-path <PATH>` | none | UDS path (only with `--transport unix`). |
+| `--socket-path <PATH>` | `~/.relativist/run/relativist.sock` | UDS path (only with `--transport unix`). |
 | `--no-tcp-nodelay` | off | Disable TCP_NODELAY (enable Nagle). NODELAY is on by default. |
 | `--send-buffer <BYTES>` | `4194304` | SO_SNDBUF. |
 | `--recv-buffer <BYTES>` | `4194304` | SO_RCVBUF. |
@@ -132,7 +132,7 @@ relativist worker -c 192.168.1.100:9000 --token "<base64>"
 | `--daemon` | `false` | Reconnect after each job (SPEC-16). |
 | `--log-format <text\|json>` | TTY auto | Log output format. |
 | `--transport <tcp\|unix>` | `tcp` | Transport backend. |
-| `--socket-path <PATH>` | none | UDS path (with `--transport unix`). |
+| `--socket-path <PATH>` | `~/.relativist/run/relativist.sock` | UDS path (with `--transport unix`). |
 | `--no-tcp-nodelay` | off | Disable TCP_NODELAY. |
 | `--send-buffer <BYTES>` | `4194304` | SO_SNDBUF. |
 | `--recv-buffer <BYTES>` | `4194304` | SO_RCVBUF. |

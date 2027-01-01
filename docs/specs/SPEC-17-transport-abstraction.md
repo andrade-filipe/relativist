@@ -60,7 +60,7 @@ Terms defined in SPEC-00 (Glossary) and SPEC-06 (Wire Protocol) are used without
 
 **R10.** Relativist MUST provide a `UnixTransport` implementation in `src/protocol/unix.rs` that uses `tokio::net::UnixListener` and `tokio::net::UnixStream` for same-host communication. **(MUST)**
 
-**R11.** `UnixTransport` MUST accept a configurable socket path. The default path MUST be `/tmp/relativist.sock` on Linux/macOS. **(MUST)**
+**R11.** `UnixTransport` MUST accept a configurable socket path. The default path MUST be `$HOME/.relativist/run/relativist.sock` on Linux/macOS; `listen()` MUST create that folder, if missing, with mode 0700, and without an absolute `HOME` the transport MUST fail with an error that names `--socket-path`. The default MUST NOT be in a shared temporary folder, where another user can take a fixed name first. **(MUST)**
 
 **R12.** `UnixTransport` MUST delete any stale socket file at the configured path before calling `bind()`, to handle unclean shutdowns. The deletion MUST be logged at `warn` level. **(MUST)**
 
@@ -142,7 +142,7 @@ pub enum TransportBackend {
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--transport` | `tcp` \| `unix` | `tcp` | Transport backend selection |
-| `--socket-path` | `PathBuf` | `/tmp/relativist.sock` | UDS path (only with `--transport=unix`) |
+| `--socket-path` | `PathBuf` | `$HOME/.relativist/run/relativist.sock` | UDS path (only with `--transport=unix`) |
 | `--tcp-nodelay` | `bool` | `true` | Enable/disable TCP_NODELAY |
 | `--send-buffer` | `usize` (bytes) | `4194304` | SO_SNDBUF size |
 | `--recv-buffer` | `usize` (bytes) | `4194304` | SO_RCVBUF size |
@@ -676,11 +676,11 @@ pub fn create_transport(
         }
         #[cfg(unix)]
         TransportBackend::Unix => {
-            let path = config
-                .unix_socket_path
-                .clone()
-                .unwrap_or_else(|| PathBuf::from("/tmp/relativist.sock"));
-            Ok(Box::new(UnixTransport::new(path)))
+            Ok(Box::new(match &config.unix_socket_path {
+                Some(path) => UnixTransport::new(path.clone()),
+                // R11: in the home of the user, in a folder that listen() creates
+                None => UnixTransport::in_private_dir(default_socket_path(std::env::var_os("HOME"))?),
+            }))
         }
         #[cfg(not(unix))]
         TransportBackend::Unix => {
