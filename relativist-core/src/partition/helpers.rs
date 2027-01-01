@@ -2126,4 +2126,82 @@ mod tests {
         result.assert_all_invariants();
         let _ = result; // suppress unused in release
     }
+
+    #[test]
+    fn id_ranges_clamp_a_start_past_u32_max() {
+        let base = u32::MAX - 5;
+        let starts: Vec<u32> = compute_id_ranges(3, base).iter().map(|r| r.start).collect();
+        assert_eq!(starts, vec![base, u32::MAX - 1, u32::MAX - 1]);
+    }
+
+    #[test]
+    fn classify_wires_puts_the_smaller_agent_first_in_a_border() {
+        let mut net = Net::new();
+        let a = net.create_agent(Symbol::Era);
+        let b = net.create_agent(Symbol::Era);
+        // Connected from the larger id, so the order cannot come from the call.
+        net.connect(PortRef::AgentPort(b, 0), PortRef::AgentPort(a, 0));
+
+        let result = classify_wires(&net, &make_sigma(&[(a, 0), (b, 1)]), 2);
+
+        assert_eq!(
+            result.borders[&0],
+            (PortRef::AgentPort(a, 0), PortRef::AgentPort(b, 0))
+        );
+    }
+
+    /// Active pairs of which worker 0 holds two, one or (for the last) both
+    /// agents. Every absent agent has an id below the largest present one,
+    /// so the dense arena has a slot to look at.
+    fn partly_present_pairs() -> (Net, Vec<AgentId>, HashMap<AgentId, WorkerId>) {
+        let mut net = Net::new();
+        let ids: Vec<AgentId> = (0..12).map(|_| net.create_agent(Symbol::Era)).collect();
+        for pair in ids.chunks(2) {
+            net.connect(
+                PortRef::AgentPort(pair[0], 0),
+                PortRef::AgentPort(pair[1], 0),
+            );
+        }
+        // (0,1): only the first is here. (2,3): only the second is here.
+        // (4,5) and (6,7): the same, but `sigma` also names worker 0 for the
+        // absent agent. (8,9): `sigma` names worker 0 for both, none is here.
+        // (10,11): both are here.
+        let here = vec![0, 3, 4, 7, 10, 11];
+        let mut sigma: HashMap<AgentId, WorkerId> = ids.iter().map(|&id| (id, 0)).collect();
+        sigma.insert(1, 1);
+        sigma.insert(2, 1);
+        (net, here, sigma)
+    }
+
+    #[test]
+    fn build_subnet_queues_only_pairs_with_both_agents_here() {
+        let (net, here, sigma) = partly_present_pairs();
+        let subnet = build_subnet(&net, &here, &sigma, &[], 0, 0..u32::MAX);
+        assert_eq!(subnet.redex_queue, [(10, 11)]);
+    }
+
+    #[test]
+    fn build_subnet_sparse_queues_only_pairs_with_both_agents_here() {
+        let (net, here, sigma) = partly_present_pairs();
+        let subnet = build_subnet_sparse(&net, &here, &sigma, &[], 0, 0..12);
+        assert_eq!(subnet.redex_queue, [(10, 11)]);
+    }
+
+    #[test]
+    fn build_subnet_sparse_accepts_ports_that_end_inside_the_last_agent() {
+        let mut net = Net::new();
+        let a = net.create_agent(Symbol::Con);
+        for port in 0..3 {
+            net.connect(PortRef::AgentPort(a, port), PortRef::FreePort(port.into()));
+        }
+        // Port 0 is the last entry left: port 1 is at index `ports.len()`.
+        net.ports.truncate(a as usize * PORTS_PER_SLOT + 1);
+
+        let subnet = build_subnet_sparse(&net, &[a], &make_sigma(&[(a, 0)]), &[], 0, 0..1);
+
+        let target = |port| subnet.get_target(PortRef::AgentPort(a, port));
+        assert_eq!(target(0), PortRef::FreePort(0));
+        assert_eq!(target(1), DISCONNECTED);
+        assert_eq!(target(2), DISCONNECTED);
+    }
 }
