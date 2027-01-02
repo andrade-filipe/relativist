@@ -15,8 +15,8 @@ depends_on: [concept/freeport-and-border]
 status: current
 ---
 
-**Statement.** In `split`, new border ids start at the highest free-port id in the net's port array + 1, or at 0, so they do not reuse an interface id. Each
-partition carries the range `[border_id_start, border_id_end)`, and `FreePort(id)` is a boundary sentinel **iff** the id is in that range
+**Statement.** In `split`, new border ids start at the highest free-port id of the net + 1, or at 0, so they do not reuse an interface id. The scan
+covers the port array and `freeport_redirects`, which alone holds free ports linked to each other. Each partition carries the range `[border_id_start, border_id_end)`, and `FreePort(id)` is a boundary sentinel **iff** the id is in that range
 and is not `u32::MAX` (`DISCONNECTED`).
 
 **Why it matters.** The two kinds of free port are one Rust variant. A border id reusing an interface id would make the merge wire
