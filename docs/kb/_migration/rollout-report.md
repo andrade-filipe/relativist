@@ -238,3 +238,83 @@ Questions asked to the old text and to the nodes, by the method and the rule des
 
 - **Found this way and put back:** where side effects live, that the hybrid coordinator reduces on a blocking thread, that a started batch runs to its end, and that the relay must not read or cache payloads.
   The last row was measured after that, so it proves less than the first.
+
+## Group: data
+
+Scope: `SPEC-12` (user I/O), `SPEC-14` (encoding), `SPEC-21` (streaming), `SPEC-22` (arena), `SPEC-23` (compact memory),
+`SPEC-27` (codec API). The old files were not touched.
+
+### Items by fate
+
+233 ledger rows, one per `**R...**`.
+
+| Fate | Count | SPEC-12 | SPEC-14 | SPEC-21 | SPEC-22 | SPEC-23 | SPEC-27 |
+|------|-------|---------|---------|---------|---------|---------|---------|
+| node | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| merged | 208 | 51 | 26 | 39 | 35 | 27 | 30 |
+| test | 8 | 6 | 0 | 1 | 1 | 0 | 0 |
+| dropped | 17 | 8 | 2 | 4 | 2 | 0 | 1 |
+
+Nodes written: 13 (1 concept, 6 contracts, 1 invariant, 5 decisions). Three existing nodes gained aliases.
+
+### Size
+
+| | Words |
+|---|---|
+| Old in-scope text (the six specs, whole) | 50,610 |
+| New nodes, whole files | 3,565 |
+| New nodes, body only | 2,861 |
+
+Whole-file ratio: 7% of the words.
+
+### Contradictions between text and code, resolved for the code
+
+1. **JSON nets** (SPEC-12 R2): refused with a message; there is no `--input-format` override (R50).
+2. **DSL validation** (SPEC-12 R11): the parser runs no invariant pass after parsing.
+3. **CLI** (SPEC-12 R20 to R32, R44): no `--metrics` or `--max-interactions` on `reduce`; `inspect` prints counts and the raw
+   queue length only; `generate` has no Church examples.
+4. **`dual_tree(0)`** (SPEC-12 R39): no agents, not two.
+5. **Church cap** (SPEC-14 R4): `encode_nat` panics above 1,000,000; 10,000 is the codec cap.
+6. **Application ports** (SPEC-14): p1 is the result and p2 the argument, the reverse of the spec tables.
+7. **Normal forms** (SPEC-14 R18): multiplication gives a shared form; exponentiation with exponent 2 or more is not decodable.
+8. **Church codec output** (SPEC-27 R8): `result` only, no interaction count.
+9. **Horner readback** (SPEC-27 R14'): exact only for constants, degree 1 with `a1 <= 1025` and degree 2 with `a2 == 1`.
+10. **Pipeline** (SPEC-27 R23): with `--workers` the codec path runs the grid, not `reduce_all`.
+11. **Streaming** (SPEC-21 R29, R29b): id ranges are not those of `split`; interface ids are skipped as they are observed.
+12. **Auto dispatch** (SPEC-21 R34): pull whenever chunking is on. The TCP runtime does not dispatch by pull at all.
+13. **Compact memory** (SPEC-23): not built.
+
+### Judgement calls
+
+- SPEC-23 is one decision node: nothing of it exists except a compact wire encoding of `PortRef`.
+- The CLI streaming and dispatch flags are described as not changing how `coordinator` and `local` partition.
+- `RecipeEncoder` is covered by one paragraph of the codec contract; recipes over the wire belong to the product group's subject.
+- The bitmap free list and the Church `generate` examples are recorded as not built.
+
+### Gaps in tests
+
+- No test compares `inspect` output with the net it reads.
+- The complexity claims of the arithmetic nets are untested.
+- Pull dispatch is not tested between real processes.
+- The readable envelope of Horner is checked on a subset; large inputs are only encoded and compared with the oracle.
+
+### Verification
+
+Done by an agent that did not write the nodes, reading the six specs against the code. Fixed in place:
+
+- Sentences that claimed more than the code does (7): which streaming entry points apply the pending limit; which interface ids border
+  ids skip; when the sparse build is chosen; how the default stream slices a net; which stream generators save memory; where the
+  compact-memory saving comes from; which readback reports `NotNormalForm`.
+- Lost reasons, refused alternatives, circumstances and limits (SPEC-12, 14, 21, 22, 23): added to seven nodes.
+- One `verified_by` entry that proved no sentence of its node: removed.
+
+Questions asked to the old text and to the nodes, by the method and the rule described in group 1:
+
+| | Facts | Full answers | Read |
+|---|---|---|---|
+| Old specs | 36 of 36 | 12 of 12 | 84,353 |
+| Nodes, first time | 32 of 36 | 8 of 12 | 20,538 |
+| Nodes, final text of all six groups | 36 of 36 | 12 of 12 | 27,684 |
+
+- **Found this way and put back:** the cost of the free list, the panic above the compact id limit, and that bad codec input returns an error.
+  The last row was measured after that, so it proves less than the first.

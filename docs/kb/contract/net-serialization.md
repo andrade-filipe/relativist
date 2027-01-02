@@ -2,7 +2,7 @@
 id: contract/net-serialization
 type: contract
 title: Net serialization and equality
-aliases: [SPEC-02/R24, SPEC-02/R25, SPEC-02/R26, SPEC-02/R26a]
+aliases: [SPEC-02/R24, SPEC-02/R25, SPEC-02/R26, SPEC-02/R26a, SPEC-22/R9a]
 modules: [relativist-core/src/net/core.rs, relativist-core/src/protocol/bincode_v2.rs]
 verified_by:
   - relativist-core/src/net/core.rs::test_net_serde_roundtrip

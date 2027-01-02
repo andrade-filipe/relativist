@@ -2,7 +2,7 @@
 id: invariant/agent-id-uniqueness
 type: invariant
 title: AgentId uniqueness (I3')
-aliases: [SPEC-01/I3', SPEC-03/R6]
+aliases: [SPEC-01/I3', SPEC-03/R6, SPEC-22/R24, SPEC-22/R25]
 modules: [relativist-core/src/net/core.rs, relativist-core/src/net/debug.rs]
 verified_by:
   - relativist-core/src/net/debug.rs::test_next_id_invalid_panics
