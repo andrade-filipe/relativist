@@ -351,7 +351,7 @@ Whole-file ratio: 11% of the words.
 
 1. **Subcommands** (SPEC-07 R1): more than seven.
 2. **No subcommand** (SPEC-07 R6): the argument parser exits with 2, not 1.
-3. **Exit codes** (SPEC-07 R43): file I/O errors are 2, not 1.
+3. **Exit codes** (SPEC-07 R43): file I/O errors are 2, not 1, except a CSV that `bench` can not write (1).
 4. **Largest payload** (SPEC-07 R12): 1 GiB, not 256 MiB.
 5. **Metrics port** (SPEC-07 R12, SPEC-11 R20): no default; no port opens without `--metrics-port`.
 6. **Log format** (SPEC-11 R3): the default is text; there is no terminal detection, although the CLI help says there is.
@@ -360,7 +360,7 @@ Whole-file ratio: 11% of the words.
 9. **Net formats** (SPEC-07 R22): commands pick `.bin` or `.ic` by extension (`decode` and codec `compute` are bincode only); `.json` is refused.
 10. **CSV summary file** (SPEC-07 R29): not written by `--metrics`.
 11. **Benchmark binary** (SPEC-09 R1): the `bench` subcommand; in every non-sequential mode it measures the in-process grid.
-12. **Verifiers** (SPEC-09 R37, R17a): emptiness for `cascade_cross`, isomorphism only for `church_add`.
+12. **Verifiers** (SPEC-09 R37, R17a): emptiness for `cascade_cross`, isomorphism alone, without decoding, for `church_add`.
 13. **TLS** (SPEC-10 §3.4): flags refused, no handshake in any transport.
 14. **Tree sum** (SPEC-09 R14, R15): Church addition, not the prototype's adder chain; the balanced variant builds the same net.
 15. **One-worker runs** (SPEC-09 R22): the in-process grid skips split and merge.
@@ -376,7 +376,7 @@ Whole-file ratio: 11% of the words.
 ### Gaps in tests
 
 - No random-net property test of confluence, split/merge identity or G1; no second reduction order; no D2 test.
-- Nothing compares a Docker run's result with a local one; no test shows `bench` halting on a wrong result.
+- One ignored test compares a Docker run with a local one, by the decoded Horner value, not by isomorphism; no test shows `bench` halting on a wrong result.
 - SPEC-08 rows dropped to a module are only partly covered there: no test for a border erased before merge (R16), for the
   linear-time ratio (R30) or for running `reduce` and `inspect` (R42).
 - No test captures log output to check format or `RUST_LOG` override end to end.

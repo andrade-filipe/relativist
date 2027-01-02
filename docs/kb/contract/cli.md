@@ -24,7 +24,8 @@ Configuration comes from flags only, no file. The environment only supplies `REL
 Promises scripts rely on:
 - Net files are chosen by extension: bincode `.bin` or text `.ic`, for input and output alike. `.json` is recognised and refused with
   an error (not implemented). The exceptions: `decode`, and `compute` with a codec, read or write bincode whatever the extension.
-  The design limited `coordinator` and `local` to `.bin`; the code does not. A `--output` file is valid `--input`, so runs chain. Without `--output` the reduced net is not written; the summary on
+  The design limited `coordinator` and `local` to `.bin`; the code does not. A `--output` file is valid `--input`, so runs chain;
+  name codec output `.bin`, because under `.ic` the next run reads the bincode as text and fails. Without `--output` the reduced net is not written; the summary on
   stdout is the output.
 - `--workers` (required, at least 1), `--input`, `--max-rounds` (default unlimited), `--strict-bsp`, `--metrics`, `--strategy`
   (only `round-robin`, which is contiguous chunks; any other name is an error).
@@ -36,4 +37,4 @@ relativist local --workers 4 --input net.bin --output out.bin --metrics m.csv
 ```
 
 Exit codes: `0` success, including a stop at `--max-rounds`; `1` configuration; `2` file I/O or protocol (the design put I/O under 1;
-the code wins); `3` anything else. Usage errors caught by the argument parser exit with the parser's own code, `2`.
+the code wins; a CSV that `bench` can not write is still a `1`); `3` anything else. Usage errors caught by the argument parser exit with the parser's own code, `2`.

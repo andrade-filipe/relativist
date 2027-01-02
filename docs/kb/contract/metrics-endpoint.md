@@ -20,7 +20,8 @@ Only with the `metrics` feature **and** `--metrics-port <port>`: without the fla
 listens on the `--bind` address, for the duration of the run, and is bound before waiting for workers so a busy port fails early.
 
 - `GET /health` 200 `ok`: the process answers.
-- `GET /ready` 503 until the coordinator listens for workers, then 200; 503 again if the run fails. An explicit flag (`is_ready`),
+- `GET /ready` 503 until the coordinator listens for workers, then 200; 503 again if the run fails, but the server
+  stops at once after that, so a probe may find the port closed. An explicit flag (`is_ready`),
   not a comparison on the order of the states, which would break silently when someone adds or reorders a state.
 - `GET /metrics` OpenMetrics text (`application/openmetrics-text; version=1.0.0`), updated at the end of each round.
 
@@ -32,5 +33,5 @@ Per-message-type counters and heartbeat latency were designed and not built.
 
 ```text
 relativist coordinator -w 2 -i net.bin --metrics-port 9090 &
-curl -s localhost:9090/metrics      # answers only while the run lasts
+curl -s --retry 20 --retry-delay 1 --retry-connrefused localhost:9090/metrics   # the port opens after the input loads, closes with the run
 ```

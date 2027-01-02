@@ -12,13 +12,14 @@ status: current
 **Context.** Opt-in paths (`--chunk-size`, `--representation sparse`; default eager and dense) claim to save memory. One peak taken
 after reduction mixes construction with reduction.
 
-**Outcome.** The detail CSV keeps separate columns: peak after construction and after reduction (the difference is what reduction
-added), agents built, a live-agent watermark, representation, chunk size and recycle policy. The watermark is the largest
+**Outcome.** The detail CSV keeps separate columns: peak after construction and after reduction (the difference is what came
+after construction: the reduction and, for streamed or sparse inputs, the eager net built to check them), agents built, a live-agent watermark, representation, chunk size and recycle policy. The watermark is the largest
 start-of-round count in a grid row and the count at the end in a sequential row. The construction sample is taken once the input
 net is whole: the bench assembles streamed chunks into one net before reducing, so these columns do not show a bound set by the
 chunk size. A forward reference may wait `--max-pending-lifetime` chunks (default 16) before the run fails. Sparse construction
 exists only for `dual_tree`; chunked plus sparse is refused, as is chunk 0. The peak is Linux `VmHWM` (blank in the CSV where
-unavailable), a process-lifetime maximum: a later row inherits the peak of an earlier one, so compare memory across fresh processes.
+unavailable), a process-lifetime maximum: a later row inherits the peak of an earlier one, so compare memory across fresh processes,
+with `--warmup 0`: a warmup builds and reduces an eager net before the construction sample.
 
 Acceptance gates, for post-processing (the binary enforces neither): streaming keeps the construction peak within a 2x envelope
 across input sizes 1x, 2x and 4x at a fixed chunk size; the eager path stays within the old baseline's confidence band and 10% of

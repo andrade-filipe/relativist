@@ -23,13 +23,14 @@ counts or one extracted number, ran no CON-DUP in the grid and distributed almos
 - anything needing Docker or several processes is `#[ignore]`d with a reason.
 
 **What runs today.** Unit tests sit inside the modules, integration tests are flat files in `relativist-core/tests/`, and `check.sh`
-runs the library tests only; the full and ignored suites run weekly in CI. A test that defends G1 or the core therefore belongs in
+runs the library tests only. CI runs the full suite weekly, then the ignored tests as best effort: a failure there does not fail
+the job, so a green weekly run says nothing about them. A test that defends G1 or the core therefore belongs in
 the library. Most `test_g1_*` there compare live-agent and interaction counts, not isomorphism
-([[invariant/fundamental-property-g1]]). In debug builds the invariant checker runs after every `reduce_step`, so a bad rule is caught
-at the step that broke the net. The four-folder layout and the global test labels of the design (`RE1`, `PB5`, `ENC-3`...) were not adopted.
+([[invariant/fundamental-property-g1]]). In debug builds the invariant checker runs after every `reduce_step`, so a rule that
+breaks the structure is caught at that step. Wrong wiring in a well-formed net passes: only a comparison of results catches it. The four-folder layout and the global test labels of the design (`RE1`, `PB5`, `ENC-3`...) were not adopted.
 
 **Designed, not built:** a `proptest` generator of random nets with weighted symbols (so no random-net check of confluence,
 split/merge identity or G1; property tests exist for codecs, encoders and streaming construction), reduction orders other than FIFO
 (the most direct check of confluence; T4/T7 have no direct test), the isolated D2 test, and an 80% coverage target as a gate.
 
-gap: see the list above; the debug invariant checks ([[invariant/port-linearity]]) are the main net for rule bugs.
+gap: see the list above; the debug invariant checks ([[invariant/port-linearity]]) are the main net for rules that break the structure.

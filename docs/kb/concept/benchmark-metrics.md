@@ -17,7 +17,7 @@ They answer one question: when does distribution pay off?
 - **Overhead ratio:** `1 - compute_time / elapsed`, the share of time not spent in local reduction.
 - **Break-even point:** the smallest net at which speedup passes 1 for a mode and worker count; measured, not predicted.
 
-Workload profiles, used to choose benchmarks and to read their results: **A**, independent redexes, one round, no borders (EP
-annihilation); **B**, expansion by CON-DUP then collapse, emergent border redexes and, in strict mode, several rounds (CON-DUP expansion, Church
+Workload profiles, used to choose benchmarks and to read their results: **A**, independent redexes, one round, no borders if no pair is split (EP
+annihilation); **B**, expansion by CON-DUP (Church multiplication then collapses, the CON-DUP pairs do not), emergent border redexes and, in strict mode, several rounds (CON-DUP expansion, Church
 multiplication); **C**, level-by-level dependency, many strict-mode rounds and little parallelism (dual tree). A and B are where a gain is
 plausible; C is the stress case.

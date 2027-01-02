@@ -23,4 +23,5 @@ form), with an isomorphism fallback; isomorphism for the rest. With `--chunk-siz
 or `--representation sparse`, the **input** net is also compared with the eagerly built one before reducing (counts only above 5,000
 agents): a builder that drops a wire can still end in the right empty net.
 
-gap: `--skip-g1` replaces the check by symbol counts, which is not proof of G1; no test shows the suite halting on a wrong result.
+gap: the suite test named above runs 9 of the 13 benchmarks, at size 5; not `tree_sum_balanced`, `church_mul`, `cascade_cross` or
+`church_sum_of_squares`. `--skip-g1` replaces the check by symbol counts, which is not proof of G1; no test shows the suite halting on a wrong result.

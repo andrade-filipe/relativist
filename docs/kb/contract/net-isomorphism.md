@@ -22,11 +22,14 @@ Three checks, strongest first:
 | `nets_graph_isomorphic(a, b)` | the same, but `FreePort` ids may also be renamed, consistently |
 | `nets_match_counts(a, b)` | symbol counts agree; necessary, **not** proof of G1 |
 
+None of them reads `freeport_redirects`, the wires that join two free ports: nets that differ only there compare as equal.
+
 Use the first for results (free ports are the net's interface), the second to compare two ways of building a net.
 
 ```text
 assert!(nets_isomorphic(&sequential, &distributed));
 ```
 
-The search is backtracking, exponential in the worst case. That is why large runs fall back to counts. A canonical-form check
+The search is backtracking, exponential in the worst case. So the check of a streamed or sparse **input** falls back to counts
+above 5,000 agents. The check of a result does not: it runs the benchmark's own verifier at any size, unless `--skip-g1`. A canonical-form check
 (Weisfeiler-Leman, 500 agents in 100 ms) was a wish of the design and was not built; the timed test covers 41 agents.

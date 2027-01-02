@@ -18,11 +18,11 @@ means what the benchmark says: pairs, tree depth, items or a number.
 
 | Id | Why it is there |
 |---|---|
-| `ep_annihilation`, `_con`, `_dup` | independent pairs, no borders; CON (crossed) and DUP (parallel) rewiring differ and both must be exercised |
-| `condup_expansion` | the net grows before it collapses: more work and also more communication |
+| `ep_annihilation`, `_con`, `_dup` | independent pairs; no border while every chunk holds whole pairs (an odd chunk, as 100 pairs on 8 workers, splits some); CON (crossed) and DUP (parallel) rewiring differ and both must be exercised |
+| `condup_expansion` | independent CON-DUP pairs on free ports: each pair becomes four agents and stays so. The net grows and does not shrink back: more work and also more communication |
 | `dual_tree` | two trees joined at the roots, level-by-level cascade: the adversarial case, kept for honest reporting |
 | `tree_sum`, `_balanced` | the prototype's sum of N ones, here `add(1, N-1)` on Church numerals and not its chain of adders, so not the same net. `_balanced` still builds the same net as `tree_sum` |
-| `mixed_net` | N pairs of each of the six rules at once; it ends as ERA agents on free ports |
+| `mixed_net` | N pairs of each of the six rules at once; it ends with the ERA agents of the erasures and the CON and DUP agents of the CON-DUP pairs, on free ports |
 | `erasure_propagation` | an ERA eating a chain, as when unused subterms are collected; the result is ERA agents, not an empty net |
 | `church_add`, `church_mul` | real arithmetic with a checkable value ([[concept/benchmark-metrics]] profile B) |
 | `cascade_cross` | built so that with 2 workers, strict mode needs at least 2 rounds from size 2; the only one guaranteed to tell strict from lenient ([[decision/lenient-and-strict-bsp]]) |

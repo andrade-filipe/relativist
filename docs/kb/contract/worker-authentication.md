@@ -21,13 +21,15 @@ status: current
 - `coordinator --token auto` generates 32 random bytes from the OS generator; `--token <base64>` uses yours (44 characters). It lasts
   until the coordinator exits: no rotation or expiry, because there is one coordinator, one job and one operator.
 - The coordinator shows how to connect and writes the token to `--token-file` (default `./relativist-token`), created with mode 0600
-  on Unix (platform default elsewhere) under a temporary name and renamed into place, so it is never readable by others and a link at the path is not followed.
+  on Unix (platform default elsewhere) under a temporary name and renamed into place, so a link at the path is not followed and, on
+  Unix, no other user can read it. Elsewhere, check the permissions of the folder.
 - The worker takes `--token`, else `RELATIVIST_TOKEN`, and presents it in its registration message.
 - The first message is `Register { protocol_version, auth_token }`, the token as raw bytes. Reply: `RegisterAck { worker_id }` or
   `RegisterNack { reason }`. The version comes first to reject strangers and old builds early.
 - A bad or missing token gets only `"authentication failed"` (no hint why), the connection is dropped and the coordinator keeps
   waiting for other workers. With no token configured, a token sent by a worker is ignored.
-- Comparison is constant-time (`subtle`); the token type has no `==`, and `Debug` prints `[REDACTED]` so panics and logs do not leak it.
+- Comparison is constant-time (`subtle`); the token type has no `==`, and its `Debug` prints `[REDACTED]`. That covers
+  the token type only: the registration messages carry raw bytes, which their own `Debug` prints. Do not log those messages.
 - By design the token is for the operator's eyes at startup only: never write it to metrics, errors, health answers or later logs.
 
 ```text

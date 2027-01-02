@@ -13,7 +13,9 @@ status: current
 ---
 
 The extension picks the format: `.csv` gives CSV, anything else (including `.json`) gives JSON, the whole `GridMetrics`
-([[contract/grid-metrics]]). The metrics must be enough to redo every table of the experimental evaluation.
+([[contract/grid-metrics]]). The design asked that the metrics be enough to redo every table of the experimental
+evaluation. This file is not: it has no sequential time and no peak memory. The detail CSV of `bench` has both
+([[contract/bench-cli-and-csv]]).
 
 CSV is one row per round, numbered from 1:
 
