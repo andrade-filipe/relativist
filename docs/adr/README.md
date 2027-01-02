@@ -28,7 +28,7 @@ the round-2 spec defenses. Most of the archive has still not been read.
 | The border graph computes `is_redex` | `spec-reviews/archive/SPEC-19-section-3.2-design-choices-2026-04-17.md` | recorded in `relativist-core/src/merge/border_graph.rs` |
 | Archived frames are told apart by trying both types | `spec-reviews/archive/SPEC-18-section-3.5-design-choices-2026-04-16.md` | new ADR 0005 |
 | `rkyv` send errors reuse `ArchiveValidationFailed` | `spec-reviews/archive/SPEC-18-section-3.5-design-choices-2026-04-16.md` | new ADR 0006 |
-| `BorderDelta` stays in `merge/`, re-exported by `protocol/` | `spec-reviews/archive/SPEC-19-section-3.4-design-choices-2026-04-17.md` | recorded in `.memoria/rule/core-layers-pure-one-way-dependencies.md` (states the layering reason, not this placement) |
+| `BorderDelta` stays in `merge/`, re-exported by `protocol/` | `spec-reviews/archive/SPEC-19-section-3.4-design-choices-2026-04-17.md` | recorded in `relativist-core/src/protocol/mod.rs` |
 | `has_border_activity` is duplicated; the stats field is canonical | `spec-reviews/archive/SPEC-19-section-3.4-design-choices-2026-04-17.md` | recorded in `relativist-core/src/protocol/types.rs` |
 | `DISCONNECTED` is the `FreePort(u32::MAX)` sentinel | `spec-reviews/archive/SPEC-19-section-3.2-design-choices-2026-04-17.md` | belongs to #63 (SPEC-19) |
 | `BorderGraph` ships `worker_borders` with the struct | `spec-reviews/archive/SPEC-19-section-3.2-design-choices-2026-04-17.md` | belongs to #63 (SPEC-19) |
@@ -58,7 +58,7 @@ the round-2 spec defenses. Most of the archive has still not been read.
 | A codec may skip the one-redex check for inputs already in normal form | `qa/D-015-spec27-horner-qa.md` | recorded in `relativist-core/src/encoding/traits.rs` |
 | Dense or sparse is chosen by `max_live_id + 1` | `plans/archive/2026-05-04-d011-partition-perf-fix.md` | recorded in `.memoria/decision/arena-size-is-max-live-id.md` |
 | No id recycling under delta or streaming | `spec-reviews/archive/SPEC-REVIEW-22-round-1-2026-04-24.md` | recorded in `.memoria/decision/recycling-off-under-delta-and-streaming.md` |
-| Per-round network and compute time take the maximum over workers | `handoffs/archive/2026-05-05-D012-instrumentation-restore-handoff.md` | recorded in `.memoria/fact/network-and-compute-time-zero-bug.md` |
+| Per-round compute time takes the maximum over workers | `handoffs/archive/2026-05-05-D012-instrumentation-restore-handoff.md` | recorded in `.memoria/fact/network-and-compute-time-zero-bug.md` |
 | Debug counters are always fields; only writes are debug-only | `backlog/archive/TASK-0598-debug-assertions-abi-drift.md` | recorded in `relativist-core/src/net/core.rs` |
 | Bench streaming path assembles through `SparseNet`, not `merge` | `reviews/archive/REVIEW-PHASE-D011-tier3-hardening-bench-2026-04-30.md` | recorded in `relativist-core/src/bench/suite.rs` |
 | Legacy `Pull*` coordinator states are kept as a projection | `reviews/archive/REVIEW-PHASE-D011-tier3-hardening-bench-2026-04-30.md` | recorded in `relativist-core/src/coordinator.rs` |

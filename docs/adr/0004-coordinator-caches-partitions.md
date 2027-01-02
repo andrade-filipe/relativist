@@ -28,8 +28,9 @@ takes `&[Partition]` and does not mutate it; `merge/grid.rs` maintains the cache
 
 - No agent-request message exists in the protocol.
 - The coordinator pays the memory of all partitions.
-- The cache must follow the workers (border deltas, minted agents, local reconnections). A missing agent is a
-  coordinator bug and panics.
+- The cache is not a full mirror of the workers: the agents that they mint never enter it. What each round applies to
+  it is in `run_grid_delta` (`merge/grid.rs`).
+- An agent that is missing from the cache when a border is resolved panics.
 - This holds for the delta loop in `merge/grid.rs`, which no command runs yet
   (`.memoria/decision/delta-mode-stays-opt-in.md`).
 
