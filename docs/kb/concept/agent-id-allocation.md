@@ -24,8 +24,7 @@ and comments that still say it are stale. Uniqueness among live agents, not mono
 Rules for the allocator:
 
 - **Fresh vs recycled.** Creating `k` agents of which `r` come from the free list increments `next_id` by
-  exactly `k - r`. A recycled slot is fully cleared first (ports `DISCONNECTED`, `agents[id] == None`,
-  `freeport_redirects` entry purged), so a stale redirect can never point at a different agent.
+  exactly `k - r`. A recycled slot is fully cleared first (ports `DISCONNECTED`, `agents[id] == None`).
 - **One rule may receive any mix of ids.** CON-DUP creates 4 agents and may get recycled (small) and fresh
   (large) ids in any order. Rule code and debug assertions must not assume the returned ids increase, nor form a contiguous block.
   Allowed assertions on a freshly created id: `debug_assert!(agents[new_id].is_some())` (uniqueness/post-create) and

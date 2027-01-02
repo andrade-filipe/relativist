@@ -36,6 +36,13 @@ Future work tracked in `docs/reference/next-steps.md`.
   the coordinator and the worker run with different home folders (two users, two
   containers), pass the same `--socket-path` to both.
 
+### Fixed
+
+- **Partitioning:** removing an agent also erased the link between two borders
+  when one of them had the number of the agent, and the merge lost the wire:
+  agents stayed behind and interactions were missing, with no error (since
+  0.20.0-pre).
+
 ---
 
 ## [v0.23.1] — 2027-01-01 — safer update and install, fixes, metrics over HTTP

@@ -668,11 +668,12 @@ impl Net {
     /// Disconnects all of the agent's ports (based on its symbol's
     /// `total_ports`), then marks the slot as `None`.
     ///
-    /// SPEC-22 R2 / §4.3: after clearing the slot, purges any
-    /// `freeport_redirects` entry keyed by this agent's ID (closes SC-001
-    /// second surface — prevents stale redirects referencing a recycled slot),
-    /// then pushes the ID onto `free_list` UNLESS `is_border_protected(id)`
-    /// returns `true` (R10b/R10c protected-tombstone path).
+    /// SPEC-22 R2 / §4.3: after clearing the slot, pushes the ID onto
+    /// `free_list` UNLESS `is_border_protected(id)` returns `true` (R10b/R10c
+    /// protected-tombstone path).
+    ///
+    /// Leaves `freeport_redirects` alone: its keys are FreePort ids, and one
+    /// that equals this agent's ID is a wire of other agents.
     ///
     /// No-op if the slot is already `None` or out of bounds.
     ///
@@ -690,9 +691,6 @@ impl Net {
                     self.disconnect(PortRef::AgentPort(id, p));
                 }
                 self.agents[idx] = None;
-
-                // SPEC-22 §4.1 / SC-001 second surface: purge stale freeport_redirects entry.
-                self.freeport_redirects.remove(&id);
 
                 // SPEC-22 R2 + R10b/R10c: push to free-list unless border-protected.
                 if !self.is_border_protected(id) {
@@ -2344,38 +2342,26 @@ mod tests {
         );
     }
 
-    /// UT-0473-04: freeport_redirects purged on recycle (SC-001 second surface).
+    /// The keys of `freeport_redirects` are FreePort ids. An agent with the same
+    /// number has nothing to do with the wire.
     #[test]
-    fn freeport_redirects_purged_on_recycle() {
+    fn removing_an_agent_keeps_the_links_between_free_ports() {
         let mut net = Net::new();
         net.create_agent(Symbol::Con); // id=0
         net.create_agent(Symbol::Con); // id=1
-                                       // Manually insert a freeport_redirects entry keyed by 1
-        net.freeport_redirects.insert(1, PortRef::AgentPort(0, 1));
+        net.connect(PortRef::FreePort(0), PortRef::FreePort(1));
+        net.remove_agent(0);
         net.remove_agent(1);
-        assert!(
-            !net.freeport_redirects.contains_key(&1),
-            "SC-001: freeport_redirects entry keyed by removed id must be purged"
+        assert_eq!(
+            net.freeport_redirects.get(&0),
+            Some(&PortRef::FreePort(1)),
+            "the wire of FreePort 0 is lost"
         );
-    }
-
-    /// UT-0473-05: only the removed id's freeport_redirects entry is purged.
-    #[test]
-    fn freeport_redirects_only_keyed_by_removed_id_purged() {
-        let mut net = Net::new();
-        net.create_agent(Symbol::Con); // id=0
-        net.create_agent(Symbol::Con); // id=1
-        net.create_agent(Symbol::Con); // id=2
-        net.freeport_redirects.insert(0, PortRef::AgentPort(2, 1));
-        net.freeport_redirects.insert(1, PortRef::AgentPort(0, 1));
-        net.freeport_redirects.insert(2, PortRef::AgentPort(0, 2));
-        net.remove_agent(1);
-        assert!(
-            !net.freeport_redirects.contains_key(&1),
-            "id 1 must be purged"
+        assert_eq!(
+            net.freeport_redirects.get(&1),
+            Some(&PortRef::FreePort(0)),
+            "the wire of FreePort 1 is lost"
         );
-        assert!(net.freeport_redirects.contains_key(&0), "id 0 must remain");
-        assert!(net.freeport_redirects.contains_key(&2), "id 2 must remain");
     }
 
     /// UT-0473-06: remove_agent on already-removed ID is idempotent.

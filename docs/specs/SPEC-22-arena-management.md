@@ -259,7 +259,7 @@ SPEC-22 amends the following requirements of predecessor specs. The amendments a
 
 **A2. SPEC-02 R2 amendment.**
 - *Old text (SPEC-02 R2, line 37):* "The `AgentId` type MUST be `u32`, monotonically increasing, never reused within an execution (cf. SPEC-01, I3). **(MUST)**"
-- *New text:* "The `AgentId` type MUST be `u32`. IDs MUST be unique among live agents (cf. SPEC-01, I3'). IDs MAY be reused via the free-list mechanism (SPEC-22 R1-R10c), under the constraints that (a) the recycled slot is fully cleared (port slots `DISCONNECTED`, `agents[id] == None`, `freeport_redirects` entry purged) before reuse, and (b) the recycled ID is NOT a protected tombstone (R10c) at the moment of reuse. **(MUST)**"
+- *New text:* "The `AgentId` type MUST be `u32`. IDs MUST be unique among live agents (cf. SPEC-01, I3'). IDs MAY be reused via the free-list mechanism (SPEC-22 R1-R10c), under the constraints that (a) the recycled slot is fully cleared (port slots `DISCONNECTED`, `agents[id] == None`) before reuse, and (b) the recycled ID is NOT a protected tombstone (R10c) at the moment of reuse. **(MUST)**"
 - *Rationale:* "Never reused" was a sufficiency condition for I3; under I3' it is replaced by a uniqueness condition with explicit clearing protocol. Closes SC-002 part 1.
 
 **A3. SPEC-02 R10 amendment.**
@@ -274,8 +274,9 @@ SPEC-22 amends the following requirements of predecessor specs. The amendments a
 
 **A5. SPEC-02 R12 amendment.**
 - *Old text (SPEC-02 R12):* "MUST mark the agent's slot as `None`, disconnect all its ports from the port array, and NOT reuse the ID."
-- *New text:* "MUST mark the agent's slot as `None`, disconnect all its ports from the port array, purge any `freeport_redirects` entry keyed by the agent's ID, and (if the ID is NOT a protected tombstone per R10c) push the ID onto `free_list` (SPEC-22 R2/R6). The ID MAY be reused on a subsequent `create_agent` call per A2/A4."
-- *Rationale:* Lifts the no-reuse clause and threads the `freeport_redirects` cleanup. Originally declared in this spec's frontmatter; now formalized with target-spec text.
+- *New text:* "MUST mark the agent's slot as `None`, disconnect all its ports from the port array, and (if the ID is NOT a protected tombstone per R10c) push the ID onto `free_list` (SPEC-22 R2/R6). It MUST NOT touch `freeport_redirects`, whose keys are FreePort ids. The ID MAY be reused on a subsequent `create_agent` call per A2/A4."
+- *Rationale:* Lifts the no-reuse clause. Originally declared in this spec's frontmatter; now formalized with target-spec text.
+- *Correction:* This amendment used to ask for a purge of the `freeport_redirects` entry keyed by the agent's ID (SC-001). The keys are not agent IDs. The purge erased the wire of a border that had the same number, and the merge lost it.
 
 **A6. SPEC-03 §4.3 amendment (debug assertion language).**
 - *Old text (SPEC-03 §4.3 — generic prose, no specific R-number):* Rule implementations MAY contain `debug_assert!(new_id > old_max_id)` or equivalent monotonicity assertions on `create_agent` return values.
@@ -361,7 +362,7 @@ pub struct Net {
 }
 ```
 
-**Note on `freeport_redirects` × free-list interaction.** When `remove_agent(id)` is called and `id` is recycled to the free-list, the worker MUST also remove any entry `(id, _)` from `freeport_redirects` (because the entry's `u32` key is the AgentId of a port endpoint that no longer exists). Failure to do so would leave a stale redirect that, after the slot is recycled, references a *different* agent than the redirect was authored against. This closes the `freeport_redirects` × recycle interaction implied by SC-001. The implementation MUST add this to the `remove_agent` body (§4.3 below).
+**Note on `freeport_redirects` × free-list interaction.** There is none. The keys and the targets of `freeport_redirects` are FreePort ids, so no entry can refer to an agent, removed or recycled. `remove_agent` MUST NOT touch the map (§3.8 A5).
 
 ### 4.2 Modified `create_agent`
 
@@ -441,10 +442,6 @@ impl Net {
                 self.disconnect(port);
             }
             self.agents[id as usize] = None;
-
-            // Remove any stale freeport_redirects entry keyed by this id
-            // (closes SC-001 freeport_redirects × recycle interaction).
-            self.freeport_redirects.remove(&(id as u32));
 
             // Push the freed slot onto the free-list for recycling, UNLESS
             // the id is border-referenced under delta mode (R10b/R10c).
@@ -879,7 +876,7 @@ Closure of all 21 findings from `SPEC-REVIEW-22-round-1-2026-04-24.md` (verdict 
 
 | Finding | Severity | Verdict | Where addressed |
 |---------|----------|---------|-----------------|
-| SC-001 | CRITICAL | CLOSED | §4.1 Net struct now includes `freeport_redirects` (full struct definition, with rkyv attrs). §4.6 `to_dense()` and `to_sparse()` preserve the field. §4.3 `remove_agent` purges the entry on recycle. |
+| SC-001 | CRITICAL | CLOSED | §4.1 Net struct now includes `freeport_redirects` (full struct definition, with rkyv attrs). §4.6 `to_dense()` and `to_sparse()` preserve the field. §4.3 `remove_agent` purged the entry on recycle; that was wrong and is gone (§3.8 A5). |
 | SC-002 | CRITICAL | CLOSED | Frontmatter `Amends:` extended; §3.8 A2 (SPEC-02 R2) and A3 (SPEC-02 R10) author the structured Old/New text triples. |
 | SC-003 | CRITICAL | CLOSED | Frontmatter `Depends on:` now lists SPEC-04, SPEC-05, SPEC-18, SPEC-19. |
 | SC-004 | CRITICAL | CLOSED | §3.8 Amendments to Predecessor Specs block authored, populated with A1-A10 (10 amendments) following the SPEC-20 §3.8 / SPEC-19 §3.8 canonical pattern. |
@@ -910,7 +907,7 @@ Closure of all 21 findings from `SPEC-REVIEW-22-round-1-2026-04-24.md` (verdict 
 - §3.8 Amendments to Predecessor Specs (A1-A10) — new section (SPEC-19/SPEC-20 canonical pattern).
 - §4.6 `to_dense` signature change: `to_dense(&self) -> Net` → `to_dense(&self, id_range: Option<Range<AgentId>>) -> Net`. Call-site migration is documented at the end of §4.6.
 - §4.4 `SparseNet` struct extended with `freeport_redirects` field.
-- §4.3 `remove_agent` extended with `is_border_protected` guard and `freeport_redirects` purge.
+- §4.3 `remove_agent` extended with `is_border_protected` guard.
 
 ### D-011 Amendment — 2026-05-04 — `effective_arena_size` threshold metric (closes BLOCKER 2026-05-04)
 

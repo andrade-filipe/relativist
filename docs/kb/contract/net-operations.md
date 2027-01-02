@@ -11,7 +11,7 @@ verified_by:
   - relativist-core/src/net/core.rs::test_disconnect_both_sides
   - relativist-core/src/net/core.rs::test_remove_agent_already_removed
   - relativist-core/src/net/core.rs::remove_agent_pushes_id_to_free_list
-  - relativist-core/src/net/core.rs::freeport_redirects_purged_on_recycle
+  - relativist-core/src/net/core.rs::removing_an_agent_keeps_the_links_between_free_ports
   - relativist-core/src/net/core.rs::create_agent_recycle_re_initializes_port_slots
   - relativist-core/src/net/core.rs::test_get_target_out_of_bounds
   - relativist-core/src/net/core.rs::test_get_target_freeport
@@ -34,8 +34,9 @@ All mutation goes through four operations; everything is O(1) (amortized for `cr
   debug assertion ([[invariant/port-linearity]]). `FreePort` ends are one-sided ([[concept/freeport-and-border]]).
 - **`disconnect(port)`**: sets the port and its peer to `DISCONNECTED`; a no-op on an already disconnected
   port; never touches the redex queue or any external border map (stale entries are by design).
-- **`remove_agent(id)`**: disconnects all ports, sets the slot to `None`, purges `freeport_redirects[id]`, and
-  pushes `id` on the free list unless it is a protected tombstone. Removing an absent or out-of-range id is a no-op.
+- **`remove_agent(id)`**: disconnects all ports, sets the slot to `None`, and pushes `id` on the free list
+  unless it is a protected tombstone. Removing an absent or out-of-range id is a no-op. It leaves
+  `freeport_redirects` alone: its keys are `FreePort` ids, not agent ids.
 - **`get_target(port) -> PortRef`** reads the peer in O(1). `AgentPort` out of range (index past the port array, e.g. an id never
   created) returns `DISCONNECTED`, it does not panic; `FreePort(_)` always returns `DISCONNECTED` (no slot; the reverse of a border
   wire lives in the border map). It does not check that the agent is live: a freed id's slots read as `DISCONNECTED` only because
