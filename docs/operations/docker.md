@@ -50,8 +50,9 @@ docker compose up coordinator worker
 NUM_WORKERS=4 docker compose up coordinator worker
 ```
 
-The coordinator binds `0.0.0.0:9000` (published as `9000:9000`); workers connect
-to `coordinator:9000` via Compose DNS and declare `depends_on: coordinator`.
+The coordinator binds `0.0.0.0:9000` inside its container; workers connect to
+`coordinator:9000` via Compose DNS and declare `depends_on: coordinator`. The
+port is published as `127.0.0.1:9000:9000`, so only this machine reaches it.
 
 I/O paths are parametrised (D-017 / TASK-0730) so multi-run demos can target
 per-run files without colliding:
@@ -79,6 +80,21 @@ always set it (not `--scale`) so the coordinator waits for the right number:
 ```bash
 NUM_WORKERS=8 docker compose up coordinator worker
 ```
+
+### join-from-another-machine
+
+The Compose file sets no token, so it publishes the port on the loopback only. To
+accept workers from your network, change `docker-compose.yml`:
+
+1. Make a token: `openssl rand -base64 32`.
+2. Add `- --token=<TOKEN>` to the `command` of `coordinator` and of `worker`.
+3. Publish on the address of this machine in that network, for example
+   `"192.168.1.100:9000:9000"` in the place of `"127.0.0.1:9000:9000"`.
+
+On each other machine: `relativist worker -c <ADDRESS>:9000 --token <TOKEN>`.
+`NUM_WORKERS` counts all workers the coordinator waits for; to run them all on
+other machines, start only the coordinator (`docker compose up coordinator`).
+The token does not encrypt the traffic: keep it in a private network or a VPN.
 
 ## hybrid-coordinator-cpu-budget
 

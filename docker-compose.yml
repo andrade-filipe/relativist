@@ -21,8 +21,11 @@ services:
       # bench_docker_v2.sh and ad-hoc experiments to sweep different values.
       - --chunk-size=${CHUNK_SIZE:-10000}
       - --max-pending-lifetime=${MAX_PENDING_LIFETIME:-16}
+    # Published on this machine only: the coordinator has no token here. The
+    # workers below reach it over the Compose network. To accept workers from
+    # other machines, see docs/operations/docker.md (join-from-another-machine).
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - ./data:/data
 
