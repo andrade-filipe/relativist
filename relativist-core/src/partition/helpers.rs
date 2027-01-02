@@ -8,27 +8,32 @@ use crate::net::{total_ports, AgentId, Net, PortId, PortRef, DISCONNECTED, PORTS
 
 use super::types::{IdRange, WorkerId};
 
-/// Returns the maximum FreePort ID in the net's port array, or `None` if
-/// there are no FreePort entries (excluding DISCONNECTED sentinels).
+/// Returns the maximum FreePort ID in the net, or `None` if it has none
+/// (excluding DISCONNECTED sentinels).
 ///
 /// Used by the split function (SPEC-04 R12) to compute the starting border
-/// ID: `border_id_start = max_freeport_id(net).unwrap_or(0) + 1`, ensuring
-/// that new border IDs never collide with pre-existing (Lafont) FreePort IDs.
+/// ID: one more than this maximum, or 0 without FreePorts, so that new border
+/// IDs never collide with pre-existing (Lafont) FreePort IDs.
 ///
-/// Complexity: O(P) where P is the size of the port array.
+/// Counts the FreePorts linked to each other too. No agent holds them, but
+/// `freeport_redirects` does, and every partition gets a copy of it: with the
+/// ID of a new border there, a partition would answer for a border of others.
+///
+/// Complexity: O(P + F) for the port array and the linked FreePorts.
 pub fn max_freeport_id(net: &Net) -> Option<u32> {
-    let mut max_id: Option<u32> = None;
-    for &port_ref in &net.ports {
-        if let PortRef::FreePort(id) = port_ref {
-            if port_ref != DISCONNECTED {
-                max_id = Some(match max_id {
-                    Some(current) => current.max(id),
-                    None => id,
-                });
-            }
-        }
-    }
-    max_id
+    let linked = net
+        .freeport_redirects
+        .iter()
+        .flat_map(|(&id, &target)| [PortRef::FreePort(id), target]);
+    net.ports
+        .iter()
+        .copied()
+        .chain(linked)
+        .filter_map(|port_ref| match port_ref {
+            PortRef::FreePort(id) if port_ref != DISCONNECTED => Some(id),
+            _ => None,
+        })
+        .max()
 }
 
 /// Computes the static ID space ranges for `num_workers` workers (SPEC-04 Section 4.7).

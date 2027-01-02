@@ -84,7 +84,7 @@ where `bid` is a unique border ID. The border map MUST record `bid -> (AgentPort
 
 **R12.** Border IDs MUST be globally unique and MUST NOT collide with pre-existing FreePort IDs in the net. Border ID allocation depends on the partitioning entry point:
 
-- **Batch path (`split()` when `chunk_size = u32::MAX`):** New border IDs MUST start from `max_existing_freeport_id + 1` (AC-002: `borderStart = maxFreePortId(netWires) + 1`). This requires a single global scan of the full net before partitioning.
+- **Batch path (`split()` when `chunk_size = u32::MAX`):** New border IDs MUST start from `max_existing_freeport_id + 1` (AC-002: `borderStart = maxFreePortId(netWires) + 1`). This requires a single global scan of the full net before partitioning. The scan MUST include the FreePorts linked to each other, which only `freeport_redirects` holds.
 - **Streaming path (`generate_and_partition_chunked`, SPEC-21 §3.3 R17):** Border IDs MUST start at 0 and increment monotonically when no Lafont FreePorts are present in any batch, OR at `max_lafont_freeport_id_in_first_batch + 1` when the first batch carries Lafont FreePorts. Generators that emit Lafont FreePorts SHOULD emit ALL of them in the first batch to simplify the discovery scan (SPEC-21 R29b). The `Partition.border_id_start` and `Partition.border_id_end` (R15a) MUST be set to the global range `[0, border_id_counter)` (or shifted by `max_lafont_freeport_id + 1` when Lafont FreePorts exist).
 
 The two paths produce non-overlapping but distinct border-id ranges; tests that exercise both `split()` and `generate_and_partition_chunked` MUST account for this (different absolute integers, same internal C3-bijectivity guarantee). **(MUST)**
