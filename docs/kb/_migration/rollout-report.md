@@ -318,3 +318,88 @@ Questions asked to the old text and to the nodes, by the method and the rule des
 
 - **Found this way and put back:** the cost of the free list, the panic above the compact id limit, and that bad codec input returns an error.
   The last row was measured after that, so it proves less than the first.
+
+## Group: ops
+
+Scope: `SPEC-07-deployment.md`, `SPEC-08-test-strategy.md`, `SPEC-09-benchmarks.md`, `SPEC-10-security.md`,
+`SPEC-11-observability.md`. The old files were not touched.
+
+### Items by fate
+
+256 ledger rows: one per `**R...**`, plus the `**T...**` test requirements of SPEC-10 and SPEC-11.
+
+| Fate | Count | SPEC-07 | SPEC-08 | SPEC-09 | SPEC-10 | SPEC-11 |
+|------|-------|---------|---------|---------|---------|---------|
+| node | 0 | 0 | 0 | 0 | 0 | 0 |
+| merged | 186 | 34 | 17 | 62 | 35 | 38 |
+| test | 16 | 1 | 0 | 0 | 10 | 5 |
+| dropped | 54 | 9 | 27 | 7 | 3 | 8 |
+
+Nodes written: 18 (4 concepts, 7 contracts, 1 invariant, 5 decisions, 1 guide).
+
+### Size
+
+| | Words |
+|---|---|
+| Old in-scope text (the five specs, whole) | 40,772 |
+| New nodes, whole files | 4,536 |
+| New nodes, body only | 3,781 |
+
+Whole-file ratio: 11% of the words.
+
+### Contradictions between text and code, resolved for the code
+
+1. **Subcommands** (SPEC-07 R1): more than seven.
+2. **No subcommand** (SPEC-07 R6): the argument parser exits with 2, not 1.
+3. **Exit codes** (SPEC-07 R43): file I/O errors are 2, not 1.
+4. **Largest payload** (SPEC-07 R12): 1 GiB, not 256 MiB.
+5. **Metrics port** (SPEC-07 R12, SPEC-11 R20): no default; no port opens without `--metrics-port`.
+6. **Log format** (SPEC-11 R3): the default is text; there is no terminal detection, although the CLI help says there is.
+7. **Log targets** (SPEC-11 R5): `relativist_core::...`, not `relativist::...`.
+8. **Local mode** (SPEC-07 R20): partitions are reduced one after another; no rayon.
+9. **Net formats** (SPEC-07 R22): commands pick `.bin` or `.ic` by extension (`decode` and codec `compute` are bincode only); `.json` is refused.
+10. **CSV summary file** (SPEC-07 R29): not written by `--metrics`.
+11. **Benchmark binary** (SPEC-09 R1): the `bench` subcommand; in every non-sequential mode it measures the in-process grid.
+12. **Verifiers** (SPEC-09 R37, R17a): emptiness for `cascade_cross`, isomorphism only for `church_add`.
+13. **TLS** (SPEC-10 §3.4): flags refused, no handshake in any transport.
+14. **Tree sum** (SPEC-09 R14, R15): Church addition, not the prototype's adder chain; the balanced variant builds the same net.
+15. **One-worker runs** (SPEC-09 R22): the in-process grid skips split and merge.
+16. **OpenTelemetry, spans, per-message series** (SPEC-11): not built.
+
+### Judgement calls
+
+- SPEC-08 unit-test tables are `dropped` to the module that holds the tests: the tests are the spec.
+- Designs never built are one sentence in the node that would have held them, not a node each.
+- SPEC-07 R19 (G1) is `dropped` to the core node instead of editing it.
+- Generators (SPEC-07 R8, R32, R33) are left to the SPEC-12 group.
+
+### Gaps in tests
+
+- No random-net property test of confluence, split/merge identity or G1; no second reduction order; no D2 test.
+- Nothing compares a Docker run's result with a local one; no test shows `bench` halting on a wrong result.
+- SPEC-08 rows dropped to a module are only partly covered there: no test for a border erased before merge (R16), for the
+  linear-time ratio (R30) or for running `reduce` and `inspect` (R42).
+- No test captures log output to check format or `RUST_LOG` override end to end.
+
+### Verification
+
+A second agent, which did not write the nodes, read them against the five specs and the code (2027-01-02). Fixed: false or
+overstated sentences (the tree-sum benchmarks, what a one-worker run measures, the construction-memory sample and its streaming
+gate, the live-agent watermark, the prototype's throughput, the parameters and arguments behind the CLI decision, the net-file
+extensions, the Docker test gap, the metrics example); lost facts and reasons (TLS library and version, the rejected HMAC's cost,
+pending-reference limit, sparse scope, checker after each step, efficiency); `verified_by` and ledger rows that claimed a test
+that does not prove them. The SPEC-08 dropped rows were matched by script against the test names: most have an equivalent under
+another name; the exceptions are under "Gaps in tests".
+
+Questions asked to the old text and to the nodes, by the method and the rule described in group 1:
+
+| | Facts | Full answers | Read |
+|---|---|---|---|
+| Old specs | 34 of 35 | 11 of 12 | 64,157 |
+| Nodes, first time | 29 of 35 | 7 of 12 | 24,126 |
+| Nodes, final text of all six groups | 34 of 35 | 11 of 12 | 29,144 |
+
+- **Found this way and put back:** how timing variation is defined and that it only warns, where the token may be shown and when a worker sends it, why readiness is a flag, and that equal counts do not prove an equal net.
+  The last row was measured after that, so it proves less than the first.
+- **One fact left out of every row:** SPEC-07 asks for exit code 1 when the input file cannot be read. The code returns 2, with a test, and the
+  node says so.

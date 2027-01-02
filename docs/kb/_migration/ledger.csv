@@ -824,3 +824,259 @@ SPEC-27,R25,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Di
 SPEC-27,R26,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
 SPEC-27,R27,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
 SPEC-27,R28,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
+SPEC-07,R1,single binary with subcommands,merged,contract/cli,Code has more subcommands than the seven of the text.
+SPEC-07,R2,clap derive parsing,dropped,relativist-core/src/config.rs,The code states it.
+SPEC-07,R3,coordinator flags,merged,contract/cli,Folded into the node.
+SPEC-07,R4,worker flags,merged,contract/cli,Folded into the node.
+SPEC-07,R5,local flags,merged,contract/cli,Folded into the node.
+SPEC-07,R6,no subcommand prints help,merged,contract/cli,"Code exits 2 (parser), not 1."
+SPEC-07,R7,flags documented in --help,dropped,relativist-core/src/config.rs,The code states it.
+SPEC-07,R8,generate subcommand,dropped,relativist-core/src/io/generators.rs,Generators belong to SPEC-12.
+SPEC-07,R9,generate writes the grid format,merged,contract/cli,Folded into the node.
+SPEC-07,R10,no configuration file,merged,decision/single-binary-cli-configuration,Folded into the node.
+SPEC-07,R11,flags map to config structs,dropped,relativist-core/src/config.rs,The code states it.
+SPEC-07,R12,defaults of optional settings,merged,contract/run-lifecycle,"Code: payload 1 GiB, metrics port off by default."
+SPEC-07,R13,coordinator lifecycle,merged,contract/run-lifecycle,Folded into the node.
+SPEC-07,R14,bad input file ends with diagnostic,merged,contract/run-lifecycle,Folded into the node.
+SPEC-07,R15,printed summary,dropped,relativist-core/src/io/mod.rs,The code states it.
+SPEC-07,R16,worker lifecycle,merged,contract/run-lifecycle,Folded into the node.
+SPEC-07,R17,worker gives up after 10 attempts,merged,contract/run-lifecycle,Folded into the node.
+SPEC-07,R18,local mode runs in process,merged,contract/run-lifecycle,Folded into the node.
+SPEC-07,R19,local equals distributed equals sequential,dropped,invariant/fundamental-property-g1,This is G1.
+SPEC-07,R20,local mode may reduce partitions in parallel,merged,contract/run-lifecycle,Never built.
+SPEC-07,R21,no network metrics in local mode,merged,contract/metrics-file,Folded into the node.
+SPEC-07,R22,grid input is bincode,merged,contract/cli,Folded into the node.
+SPEC-07,R23,self-contained net file,dropped,contract/net-serialization,Serialization contract.
+SPEC-07,R24,output chains as input,merged,contract/cli,Folded into the node.
+SPEC-07,R25,--output writes the net,merged,contract/cli,Folded into the node.
+SPEC-07,R26,no --output writes nothing,merged,contract/cli,Folded into the node.
+SPEC-07,R27,--metrics writes metrics,merged,contract/metrics-file,Folded into the node.
+SPEC-07,R28,format by extension,merged,contract/metrics-file,Folded into the node.
+SPEC-07,R29,CSV columns and summary file,merged,contract/metrics-file,Summary file not built.
+SPEC-07,R30,JSON holds the whole GridMetrics,test,relativist-core/src/io/mod.rs::test_write_metrics_json,
+SPEC-07,R31,metrics suffice for the evaluation,merged,contract/metrics-file,Folded into the node.
+SPEC-07,R32,minimum workload generators,dropped,relativist-core/src/io/generators.rs,Generators belong to SPEC-12.
+SPEC-07,R33,deterministic generators,dropped,relativist-core/src/io/generators.rs,The code states it.
+SPEC-07,R34,verification per workload,merged,invariant/every-datapoint-correct,Replaced by Benchmark::verify.
+SPEC-07,R35,tracing with RUST_LOG,merged,concept/observability,Folded into the node.
+SPEC-07,R36,meaning of log levels,merged,concept/observability,Folded into the node.
+SPEC-07,R37,multi-stage Dockerfile,merged,guide/deploy-a-grid,Folded into the guide.
+SPEC-07,R38,compose file,merged,guide/deploy-a-grid,Folded into the guide.
+SPEC-07,R39,Docker does not change results,merged,guide/deploy-a-grid,Folded into the guide.
+SPEC-07,R40,compose invocation,merged,guide/deploy-a-grid,Folded into the guide.
+SPEC-07,R41,manual bare-metal deployment,merged,guide/deploy-a-grid,Folded into the guide.
+SPEC-07,R42,deploy script,merged,guide/deploy-a-grid,Script never written.
+SPEC-07,R43,exit codes,merged,contract/cli,"Code puts I/O errors under 2, not 1."
+SPEC-07,R44,scope exclusions of v1,merged,decision/single-binary-cli-configuration,Folded into the node.
+SPEC-08,R1,four test tiers in folders,merged,concept/test-strategy,Folder layout not adopted.
+SPEC-08,R2,test naming convention,dropped,relativist-core/tests,Visible in the tests; not a design reason.
+SPEC-08,R3,"cargo test, infrastructure tests ignored",merged,concept/test-strategy,Folded into the node.
+SPEC-08,R4,proptest for property tests,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R5,tests in CI,dropped,check.sh,check.sh and the workflows are the statement.
+SPEC-08,R6,coverage tooling and 80% target,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R7,net unit tests,dropped,relativist-core/src/net,The tests themselves are the spec.
+SPEC-08,R8,rule unit tests,dropped,relativist-core/src/reduction,The tests themselves are the spec.
+SPEC-08,R9,dispatch tests,dropped,relativist-core/src/reduction,The tests themselves are the spec.
+SPEC-08,R10,reduction loop tests,dropped,relativist-core/src/reduction,The tests themselves are the spec.
+SPEC-08,R11,incremental redex tests,dropped,relativist-core/src/reduction,The tests themselves are the spec.
+SPEC-08,R12,per-rule counter tests,dropped,relativist-core/src/reduction,The tests themselves are the spec.
+SPEC-08,R13,partition condition tests,dropped,relativist-core/src/partition,The tests themselves are the spec.
+SPEC-08,R14,border wire tests,dropped,relativist-core/src/partition,The tests themselves are the spec.
+SPEC-08,R15,id range tests,dropped,relativist-core/src/partition,The tests themselves are the spec.
+SPEC-08,R16,merge tests,dropped,relativist-core/src/merge,The tests themselves are the spec.
+SPEC-08,R17,round-robin strategy tests,dropped,relativist-core/src/partition,The tests themselves are the spec.
+SPEC-08,R18,free-port index tests,dropped,relativist-core/src/merge/helpers.rs,The tests themselves are the spec.
+SPEC-08,R19,grid loop tests,dropped,relativist-core/src/merge/grid.rs,The tests themselves are the spec.
+SPEC-08,R20,wire framing tests,dropped,relativist-core/src/protocol/frame.rs,The tests themselves are the spec.
+SPEC-08,R21,CLI and generator tests,dropped,relativist-core/src/config.rs,The tests themselves are the spec.
+SPEC-08,R22,local pipeline integration tests,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R23,G1 tested by isomorphism,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R24,isomorphism helper,merged,contract/net-isomorphism,Folded into the node.
+SPEC-08,R25,property tests over random nets,merged,concept/test-strategy,Random-net generator not built; reason kept.
+SPEC-08,R26,generators exercise all six rules,merged,concept/test-strategy,Random-net generator not built; reason kept.
+SPEC-08,R27,configurable symbol weights,merged,concept/test-strategy,Random-net generator not built; reason kept.
+SPEC-08,R28,non-termination guard,merged,concept/test-strategy,Random-net generator not built; reason kept.
+SPEC-08,R29,CON-DUP distributed tests,merged,concept/test-strategy,Reason kept.
+SPEC-08,R30,edge case tests,dropped,relativist-core/tests,The tests themselves are the spec.
+SPEC-08,R31,end-to-end tests over TCP and Docker,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R32,how to run end-to-end tests,merged,concept/test-strategy,Folded into the node.
+SPEC-08,R33,runtime invariant checker,dropped,relativist-core/src/net/debug.rs,The checker is the code.
+SPEC-08,R34,cost of each check,dropped,relativist-core/src/net/debug.rs,The checker is the code.
+SPEC-08,R35,checker after each step,dropped,relativist-core/src/net/debug.rs,The checker is the code.
+SPEC-08,R36,checker off in release,dropped,relativist-core/src/net/debug.rs,The checker is the code.
+SPEC-08,R37,three reduction strategies,merged,concept/test-strategy,Never built.
+SPEC-08,R38,strategies only in test builds,merged,concept/test-strategy,Never built.
+SPEC-08,R39,encoding tests,dropped,relativist-core/src/encoding,The tests themselves are the spec.
+SPEC-08,R40,security tests,dropped,relativist-core/src/security,The tests themselves are the spec.
+SPEC-08,R41,observability tests,dropped,relativist-core/src/observability,The tests themselves are the spec.
+SPEC-08,R42,user I/O tests,dropped,relativist-core/src/io,The tests themselves are the spec.
+SPEC-08,R43,FSM tests,dropped,relativist-core/src/coordinator.rs,The tests themselves are the spec.
+SPEC-08,R44,isolated D2 test,merged,concept/test-strategy,Never built.
+SPEC-09,R1,benchmark framework binary,merged,contract/bench-cli-and-csv,Code: a subcommand.
+SPEC-09,R2,Benchmark trait,merged,concept/benchmark-suite,Folded into the node.
+SPEC-09,R3,sequential baseline first,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R4,verify G1 on every datapoint,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R5,any failure invalidates the suite,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R6,CLI parameters,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R7,criterion and Instant,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R8,mandatory benchmark set,merged,concept/benchmark-suite,Folded into the node.
+SPEC-09,R9,EP annihilation,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R10,EP annihilation CON,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R11,EP annihilation DUP,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R12,CON-DUP expansion,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R13,dual tree,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R14,tree sum,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R15,balanced tree sum,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R16,mixed net,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R17,erasure propagation,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R17a,Church add,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R17b,Church mul,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R17c,cascade cross,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R17d,sum of squares demonstration,merged,concept/benchmark-suite,Why it exists; shape and sizes are in the generator.
+SPEC-09,R18,BenchmarkResult fields,dropped,relativist-core/src/bench/mod.rs,The code states it.
+SPEC-09,R18a,peak memory after construction,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18b,peak memory after reduction,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18c,agents at construction,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18d,live agent watermark,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18e,representation column,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18f,chunk size column,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R18g,recycle policy column,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R19,metrics reported per datapoint,dropped,relativist-core/src/bench/mod.rs,The code states it.
+SPEC-09,R20,derived metric formulas,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R21,variables to sweep,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R22,"1, 2, 4, 8 workers",merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R23,zero-worker baseline,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R24,five sizes on a log scale,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R25,default sizes per benchmark,dropped,relativist-core/src/bench/benchmarks,The code states it.
+SPEC-09,R26,four execution modes,merged,contract/bench-cli-and-csv,TCP runs are driven by the Docker scripts.
+SPEC-09,R27,runs on physical machines,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R28,baseline partitioning strategy,dropped,decision/contiguous-baseline-partitioner,Decided there.
+SPEC-09,R29,other strategies optional,dropped,relativist-core/src/partition/strategy.rs,The code states it.
+SPEC-09,R29a,chunk size variable,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R29b,recycle policy variable,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R29c,representation variable,merged,decision/construction-memory-measurement,Folded into the node.
+SPEC-09,R30,warmup and repetitions,merged,decision/benchmark-methodology,Folded into the methodology.
+SPEC-09,R31,number of repetitions,merged,decision/benchmark-methodology,Folded into the methodology.
+SPEC-09,R32,aggregate statistics,merged,decision/benchmark-methodology,Folded into the methodology.
+SPEC-09,R32a,bootstrap intervals,merged,decision/benchmark-methodology,Bootstrap not built.
+SPEC-09,R34,high variance warning,merged,decision/benchmark-methodology,Folded into the methodology.
+SPEC-09,R35,criterion for fast cases,merged,decision/benchmark-methodology,Folded into the methodology.
+SPEC-09,R33,statistics per metric,merged,contract/bench-cli-and-csv,Summary CSV has fewer than listed.
+SPEC-09,R36,correctness on every repetition,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R37,verifier per benchmark,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R37a,lightweight isomorphism,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R37b,sequential runs agree,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R37c,construction isomorphism gate,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R38,halt on first failure,merged,invariant/every-datapoint-correct,Folded into the node.
+SPEC-09,R39,three CSV files,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R39a,detail schema,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R39b,rounds schema,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R40,summary file,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R41,terminal table,dropped,relativist-core/src/commands.rs,The code states it.
+SPEC-09,R42,CSV format,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-09,R43,prototype sizes,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R44,qualitative comparison only,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R45,comparison table for the paper,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R46,break-even data,merged,decision/benchmark-methodology,Folded into the node.
+SPEC-09,R47,report break-even size,merged,contract/bench-cli-and-csv,Not built.
+SPEC-09,R48,time per phase,dropped,contract/grid-metrics,Metric meanings are there.
+SPEC-09,R49,per-round overhead data,merged,contract/bench-cli-and-csv,Folded into the node.
+SPEC-10,R1,three tiers,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R2,tier 1 needs no setup,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R3,tier from flags only,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R4,TLS without token rejected,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R5,localhost default bind,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R6,other addresses need --bind,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R7,warn on 0.0.0.0,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R8,warn without token,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R9,token generation,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R10,base64 encoding,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R11,token display,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R12,token file 0600,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R13,worker token sources,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R14,token in Register,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R15,constant-time comparison,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R16,rejection behaviour,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R17,acceptance,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R18,per-session token,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R19,Register messages,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R20,tls feature gate,merged,concept/security-tiers,TLS transport not built.
+SPEC-10,R21,rustls,merged,concept/security-tiers,TLS transport not built.
+SPEC-10,R22,TLS 1.3 only,merged,concept/security-tiers,TLS transport not built.
+SPEC-10,R23,server-only TLS,merged,decision/token-auth-without-mtls,Folded into the node.
+SPEC-10,R24,TLS below framing,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R25,coordinator TLS flags,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R26,worker --tls-ca,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R27,self-signed certificates,merged,decision/token-auth-without-mtls,Folded into the node.
+SPEC-10,R28,handshake before protocol,merged,concept/security-tiers,Not built.
+SPEC-10,R28a,TLS only on TCP,merged,concept/security-tiers,Not built.
+SPEC-10,R29,size limit as defence,merged,concept/security-tiers,Folded into the node.
+SPEC-10,R30,oversized frame rejected,test,relativist-core/src/protocol/frame.rs::test_payload_too_large,
+SPEC-10,R31,connection cap,dropped,relativist-core/src/security/mod.rs,The default value is stated in SecurityConfig.
+SPEC-10,R32,idle timeout,merged,concept/security-tiers,The wait for Register.
+SPEC-10,R33,registration rate limit,dropped,relativist-core/src/security/mod.rs,Optional (MAY) in the design.
+SPEC-10,R34,token never leaks through Debug or errors,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R35,generic error to strangers,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R36,version in Register,merged,contract/worker-authentication,Folded into the node.
+SPEC-10,R37,features excluded from v1,merged,decision/token-auth-without-mtls,Folded into the node.
+SPEC-10,T1,token uniqueness test,test,relativist-core/src/security/token.rs::test_generate_is_random,
+SPEC-10,T2,token round trip,test,relativist-core/src/security/token.rs::test_base64_roundtrip,
+SPEC-10,T3,token validation,test,relativist-core/src/protocol/coordinator.rs::test_accept_workers_token_auth_success,
+SPEC-10,T4,TLS handshake test,dropped,relativist-core/src/security/tls.rs,No transport does a handshake.
+SPEC-10,T5,size limit test,test,relativist-core/src/protocol/frame.rs::test_payload_too_large,
+SPEC-10,T6,idle timeout test,test,relativist-core/src/protocol/coordinator.rs::test_accept_workers_drops_a_silent_connection,
+SPEC-10,T7,unauthorized worker rejected,test,relativist-core/src/protocol/coordinator.rs::test_accept_workers_token_auth_rejected,
+SPEC-10,T8,localhost default test,test,relativist-core/src/config.rs::test_parse_coordinator_minimal,
+SPEC-10,T9,tier detection,test,relativist-core/src/security/mod.rs::test_detect_tier_private_network,
+SPEC-10,T10,Debug is redacted,test,relativist-core/src/security/token.rs::test_debug_redacted,
+SPEC-11,R1,tracing only,merged,concept/observability,Folded into the node.
+SPEC-11,R2,layered registry,merged,concept/observability,Folded into the node.
+SPEC-11,R3,text and JSON formats,merged,concept/observability,Folded into the node.
+SPEC-11,R4,RUST_LOG,merged,concept/observability,Folded into the node.
+SPEC-11,R5,default levels,merged,concept/observability,Folded into the node.
+SPEC-11,R6,instrumented spans,merged,concept/observability,Not built.
+SPEC-11,R7,log state transitions,merged,concept/observability,Not built.
+SPEC-11,R8,correlation fields,merged,concept/observability,Folded into the node.
+SPEC-11,R9,fields in every line,merged,concept/observability,Folded into the node.
+SPEC-11,R9a,events at error level,merged,concept/observability,Not built.
+SPEC-11,R10,metrics feature gate,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R11,prometheus-client,merged,decision/observability-backends,Folded into the node.
+SPEC-11,R12,coordinator series,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R13,worker metrics via protocol,merged,decision/observability-backends,Folded into the node.
+SPEC-11,R14,protocol message series,merged,contract/metrics-endpoint,Not built.
+SPEC-11,R15,histogram buckets,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R16,low label cardinality,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R17,name prefix,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R18,register method,dropped,relativist-core/src/observability/metrics.rs,The code states it.
+SPEC-11,R19,endpoints gated,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R20,dedicated port,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R21,routes,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R22,ready states,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R22a,explicit ready flag,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R24,bind address,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R24a,shutdown with the run,merged,contract/metrics-endpoint,Folded into the node.
+SPEC-11,R23,server as background task,dropped,relativist-core/src/observability/http.rs,The code states it.
+SPEC-11,R25,otel feature gate,merged,concept/observability,Not built.
+SPEC-11,R26,OTel layer,merged,concept/observability,Not built.
+SPEC-11,R28,resource attributes,merged,concept/observability,Not built.
+SPEC-11,R29,span per round,merged,concept/observability,Not built.
+SPEC-11,R30,trace context on the wire,merged,concept/observability,Not built.
+SPEC-11,R27,OTLP over HTTP,merged,decision/observability-backends,Not built.
+SPEC-11,R31,init function,dropped,relativist-core/src/observability/tracing_init.rs,The code states it.
+SPEC-11,R32,double initialization panics,merged,concept/observability,Its test copies the guard instead of calling init_tracing.
+SPEC-11,R33,init event,dropped,relativist-core/src/observability/tracing_init.rs,The code states it.
+SPEC-11,R33a,"local mode logs, no endpoints",merged,concept/observability,Folded into the node.
+SPEC-11,R34,no log rotation,merged,concept/observability,Folded into the node.
+SPEC-11,R35,no dashboards or alerts,merged,concept/observability,Folded into the node.
+SPEC-11,R36,no OTel metrics,merged,decision/observability-backends,Folded into the node.
+SPEC-11,R37,no runtime level changes,merged,concept/observability,Folded into the node.
+SPEC-11,T1,init does not panic,dropped,relativist-core/src/observability/tracing_init.rs,The code states it; no test calls init_tracing.
+SPEC-11,T2,second init panics,merged,concept/observability,Its test copies the guard instead of calling init_tracing.
+SPEC-11,T3,JSON output test,dropped,relativist-core/src/observability/tracing_init.rs,No test captures JSON output.
+SPEC-11,T4,RUST_LOG override test,dropped,relativist-core/src/observability/tracing_init.rs,No test sets RUST_LOG.
+SPEC-11,T5,metric registration,test,relativist-core/src/observability/metrics.rs::test_register_metrics,
+SPEC-11,T6,health endpoint,test,relativist-core/src/observability/http.rs::test_health_endpoint,
+SPEC-11,T7,ready states,test,relativist-core/src/observability/http.rs::test_ready_not_ready,
+SPEC-11,T8,metrics format,test,relativist-core/src/observability/http.rs::test_metrics_endpoint,
+SPEC-11,T8a,metrics content type,test,relativist-core/src/observability/http.rs::test_metrics_endpoint,
+SPEC-11,T9,no server without the feature,dropped,relativist-core/Cargo.toml,The feature gate is the statement.
