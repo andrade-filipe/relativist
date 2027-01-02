@@ -591,3 +591,236 @@ SPEC-24,R38,threat model contents,merged,decision/wan-deployment-not-built,"Desi
 SPEC-24,R39,trust boundary diagram,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
 SPEC-24,R40,residual risk register,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
 SPEC-24,R41,findings amend the spec,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-12,R1,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R2,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R3,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R5,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R6,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R16,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R17,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R48,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R49,"three formats, extensions and detection",merged,contract/net-file-formats,One format contract; the code overrides: JSON is not built.
+SPEC-12,R4,binary roundtrip identity,test,relativist-core/src/io/mod.rs::test_bin_file_roundtrip,
+SPEC-12,R7,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R8,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R9,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R12,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R54,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R55,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R58,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R59,text DSL grammar and rejections,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R10,ids follow declaration order,merged,contract/net-file-formats,Distilled into one node.
+SPEC-12,R11,validate the parsed net,merged,contract/net-file-formats,The code overrides: the parser rejects the listed errors and runs no invariant pass afterwards.
+SPEC-12,R13,example .ic files,dropped,relativist-core/src/io/text_dsl.rs,Informative examples; the node shows one.
+SPEC-12,R14,example .ic files,dropped,relativist-core/src/io/text_dsl.rs,Informative examples; the node shows one.
+SPEC-12,R15,DSL serializer roundtrip,test,relativist-core/src/io/text_dsl.rs::test_format_roundtrip,
+SPEC-12,R56,root reference rules,merged,contract/net-file-formats,The code overrides: a free-port root parses but is an invalid net.
+SPEC-12,R57,root reference rules,merged,contract/net-file-formats,The code overrides: a free-port root parses but is an invalid net.
+SPEC-12,R18,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R19,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R23,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R24,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R25,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R32,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R33,reduce and generate behaviour and arguments,merged,contract/cli-net-tools,The code overrides: fewer arguments and examples than designed.
+SPEC-12,R20,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R21,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R22,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R26,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R44,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R44a,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R44b,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R45,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R46,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R47,"reduction summary, metrics file, round CSV, interaction limit",merged,contract/cli-net-tools,"Designed and not built, or only partly; the node says what runs."
+SPEC-12,R27,inspect arguments and statistics,merged,contract/cli-net-tools,The code overrides: counts by symbol and raw queue length only; no JSON.
+SPEC-12,R28,inspect arguments and statistics,merged,contract/cli-net-tools,The code overrides: counts by symbol and raw queue length only; no JSON.
+SPEC-12,R29,inspect arguments and statistics,merged,contract/cli-net-tools,The code overrides: counts by symbol and raw queue length only; no JSON.
+SPEC-12,R30,inspect arguments and statistics,merged,contract/cli-net-tools,The code overrides: counts by symbol and raw queue length only; no JSON.
+SPEC-12,R31,inspect arguments and statistics,merged,contract/cli-net-tools,The code overrides: counts by symbol and raw queue length only; no JSON.
+SPEC-12,R34,"generators valid, pure and shared with the benchmarks",merged,contract/cli-net-tools,Distilled into one node.
+SPEC-12,R35,"generators valid, pure and shared with the benchmarks",merged,contract/cli-net-tools,Distilled into one node.
+SPEC-12,R36,"generators valid, pure and shared with the benchmarks",merged,contract/cli-net-tools,Distilled into one node.
+SPEC-12,R37,ERA pairs generator,test,relativist-core/src/io/generators.rs::test_ep_annihilation_reduces_to_empty,
+SPEC-12,R38,CON pairs generator,test,relativist-core/src/io/generators.rs::test_ep_annihilation_con_reduces_to_empty,
+SPEC-12,R38a,DUP pairs generator,test,relativist-core/src/io/generators.rs::test_ep_annihilation_dup_reduces_to_empty,
+SPEC-12,R39,dual tree generator,merged,contract/cli-net-tools,The code overrides: depth 0 has no agents.
+SPEC-12,R40,CON-DUP pairs generator,test,relativist-core/src/io/generators.rs::test_con_dup_expansion,
+SPEC-12,R41,mixed rules generator,merged,contract/cli-net-tools,Distilled into one node.
+SPEC-12,R42,tree sum and erasure propagation shapes,dropped,relativist-core/src/io/generators.rs,The generator code states the shape.
+SPEC-12,R42a,tree sum and erasure propagation shapes,dropped,relativist-core/src/io/generators.rs,The generator code states the shape.
+SPEC-12,R43,confirmation printed by generate,dropped,relativist-core/src/commands.rs,"Output text, stated by the code."
+SPEC-12,R50,input format override flag,merged,contract/cli-net-tools,Not built.
+SPEC-12,R51,io module API and error type,dropped,relativist-core/src/io/mod.rs,Rust signatures; the code uses RelativistError instead of FileIoError.
+SPEC-12,R52,io module API and error type,dropped,relativist-core/src/io/mod.rs,Rust signatures; the code uses RelativistError instead of FileIoError.
+SPEC-12,R53,compute subcommand,merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-12,R60,size zero gives an empty net,merged,contract/cli-net-tools,The code overrides: tree-sum and sum-of-squares give Church(0).
+SPEC-12,R61,arity-aware validation of generated nets,dropped,relativist-core/src/io/types.rs,"Restates the arity rule of T1, which net code applies."
+SPEC-14,R1,"pure encoding module, composable builder",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R3,"pure encoding module, composable builder",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R4b,"pure encoding module, composable builder",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R2,encoding depends only on net types,merged,concept/church-numerals,"Purity kept; the code overrides the dependency rule (readback uses reduction, recipes use partition)."
+SPEC-14,R4,encode_nat and its cap,merged,concept/church-numerals,"The code overrides: panics above 1,000,000; 10,000 is the codec cap."
+SPEC-14,R5,"shape of Church 0, 1 and n, root, normal form",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R6,"shape of Church 0, 1 and n, root, normal form",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R7,"shape of Church 0, 1 and n, root, normal form",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R9,"shape of Church 0, 1 and n, root, normal form",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R10,"shape of Church 0, 1 and n, root, normal form",merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R8,encoded nets satisfy the net invariants,merged,concept/church-numerals,Tests check shape and normal form.
+SPEC-14,R11,structural read-only decode_nat,merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R12,structural read-only decode_nat,merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R13,structural read-only decode_nat,merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R14,structural read-only decode_nat,merged,concept/church-numerals,Distilled into one node.
+SPEC-14,R15,"build_add, build_mul, build_exp",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R16,"build_add, build_mul, build_exp",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R17,"build_add, build_mul, build_exp",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R18,arithmetic nets reduce to the numeral,merged,contract/arithmetic-nets,"The code overrides: a rootless, possibly shared form; exponent 2 and up is not decodable."
+SPEC-14,R20,agent and interaction complexity,merged,contract/arithmetic-nets,Only the interaction orders are kept; untested.
+SPEC-14,R19,optional factorial,dropped,relativist-core/src/encoding/arithmetic.rs,Not built.
+SPEC-14,R21,decode_nat is linear,dropped,relativist-core/src/encoding/church.rs,A single traversal; restates the code.
+SPEC-14,R22,"compute subcommand, its modes and output",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R23,"compute subcommand, its modes and output",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R24,"compute subcommand, its modes and output",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R25,"compute subcommand, its modes and output",merged,contract/arithmetic-nets,Distilled into one node.
+SPEC-14,R26,Church examples in generate and the benchmarks,merged,contract/cli-net-tools,Not built as generate examples; compute and the codecs cover it.
+SPEC-14,R27,Church examples in generate and the benchmarks,merged,contract/cli-net-tools,Not built as generate examples; compute and the codecs cover it.
+SPEC-21,R1,"streaming strategy trait, stateful and pure",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R2,"streaming strategy trait, stateful and pure",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R3,"streaming strategy trait, stateful and pure",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R9,"streaming strategy trait, stateful and pure",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R4,"round-robin and Fennel strategies, determinism, selection",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R5,"round-robin and Fennel strategies, determinism, selection",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R6,"round-robin and Fennel strategies, determinism, selection",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R8,"round-robin and Fennel strategies, determinism, selection",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R25,"round-robin and Fennel strategies, determinism, selection",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R7,every agent assigned once,test,relativist-core/src/partition/streaming.rs::c1_complete_coverage_fennel,
+SPEC-21,R10,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R11,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R12,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R13,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R14,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R16,"benchmark streams, default slicing, forward references",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R15,generator ids increase across batches,merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R17,"pipeline steps, one batch in flight, unresolved forward references are an error",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R18,"pipeline steps, one batch in flight, unresolved forward references are an error",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R19,"pipeline steps, one batch in flight, unresolved forward references are an error",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R22,"pipeline steps, one batch in flight, unresolved forward references are an error",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R20,result type compatible with split,dropped,relativist-core/src/partition/streaming.rs,Rust types state it.
+SPEC-21,R21,result type compatible with split,dropped,relativist-core/src/partition/streaming.rs,Rust types state it.
+SPEC-21,R23,accumulators sized to their own max id,merged,contract/chunked-partitioning,"The code overrides: sparse while building, dense at the end with the 4x rule."
+SPEC-21,R24,"chunk size, default and the no-chunking sentinel",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R26,"chunk size, default and the no-chunking sentinel",merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R27,output satisfies C1-C3 and the net invariants,merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R28,output satisfies C1-C3 and the net invariants,merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-21,R29,id ranges identical to split,merged,contract/chunked-partitioning,The code overrides: the streaming path builds its own ranges.
+SPEC-21,R29b,border ids of the streaming path,merged,contract/chunked-partitioning,"The code overrides: interface ids are observed batch by batch and skipped, no first-batch scan."
+SPEC-21,R30,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R31,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R32,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R34,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R35,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R37d,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R37e,"pull dispatch protocol, modes and barrier",merged,decision/pull-dispatch-not-wired,Designed and not wired into the TCP runtime.
+SPEC-21,R33,"invariants, delta compatibility and border graph under pull dispatch",merged,decision/pull-dispatch-not-wired,Designed and not wired.
+SPEC-21,R36,"invariants, delta compatibility and border graph under pull dispatch",merged,decision/pull-dispatch-not-wired,Designed and not wired.
+SPEC-21,R37f,"invariants, delta compatibility and border graph under pull dispatch",merged,decision/pull-dispatch-not-wired,Designed and not wired.
+SPEC-21,R37,pull dispatch improves uneven workers,dropped,decision/pull-dispatch-not-wired,A performance expectation of a path that does not run.
+SPEC-21,R37b,no recycling of border-referenced ids while streaming,merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-21,R37c,protocol version bump for the two messages,dropped,relativist-core/src/protocol/coordinator.rs,Done; the version history is in the code.
+SPEC-21,R37g,pending-wire lifetime bound,merged,contract/chunked-partitioning,Distilled into one node.
+SPEC-22,R1,"free-list field, LIFO, always on, safe Rust",merged,decision/free-list-not-compaction,Distilled into one node.
+SPEC-22,R5,"free-list field, LIFO, always on, safe Rust",merged,decision/free-list-not-compaction,Distilled into one node.
+SPEC-22,R28,"free-list field, LIFO, always on, safe Rust",merged,decision/free-list-not-compaction,Distilled into one node.
+SPEC-22,R31,"free-list field, LIFO, always on, safe Rust",merged,decision/free-list-not-compaction,Distilled into one node.
+SPEC-22,R2,"remove pushes, create pops, recycled slot is cleared",merged,concept/agent-id-allocation,Already covered by the allocation concept.
+SPEC-22,R3,"remove pushes, create pops, recycled slot is cleared",merged,concept/agent-id-allocation,Already covered by the allocation concept.
+SPEC-22,R4,"remove pushes, create pops, recycled slot is cleared",merged,concept/agent-id-allocation,Already covered by the allocation concept.
+SPEC-22,R6,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R7,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R9,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R10,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R10a,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R10b,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R10c,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R12,"free-list validity, ranges, protected ids, serialization and merge",merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R8,constructors start with an empty free list,dropped,relativist-core/src/net/core.rs,Restates the constructor.
+SPEC-22,R9a,free list bumps the protocol version,merged,contract/net-serialization,Done; the version history is in the code.
+SPEC-22,R11,free ids are not live agents,test,relativist-core/src/net/core.rs::count_live_excludes_free_list_entries,
+SPEC-22,R13,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R14,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R16,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R17,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R18,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R19,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R20,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R21,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R23,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R29,"SparseNet fields, operations, conversions and its place",merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R15,SparseNet operation complexity,dropped,relativist-core/src/net/sparse.rs,Hash-map complexity; restates the data structure.
+SPEC-22,R22,sparse build only above the 4x arena threshold,merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R22a,sparse build only above the 4x arena threshold,merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R30,sparse build only above the 4x arena threshold,merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R24,"uniqueness replaces monotonicity, also across workers",merged,invariant/agent-id-uniqueness,Already covered by the core invariant.
+SPEC-22,R25,"uniqueness replaces monotonicity, also across workers",merged,invariant/agent-id-uniqueness,Already covered by the core invariant.
+SPEC-22,R26,net invariants on SparseNet,merged,decision/sparse-build-above-threshold,Distilled into one node.
+SPEC-22,R27,debug assertions compatible with recycling,merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R27a,debug assertions compatible with recycling,merged,invariant/recycled-id-safety,Distilled into one node.
+SPEC-22,R32,bitmap free list at very large scale,merged,decision/free-list-not-compaction,Not built.
+SPEC-23,R1,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R2,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R3,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R4,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R5,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R6,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R7,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R8,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R9,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R10,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R11,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R12,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R13,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R14,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R15,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R16,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R17,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R18,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R19,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R20,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R21,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R22,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R23,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R24,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R25,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R26,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-23,R27,"bit-packed PortRef and Agent, migration and invariants",merged,decision/compact-portref-not-built,Design never built; only its decision is kept.
+SPEC-27,R1,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R2,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R3,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R4,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R5,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R6,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R7,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R8,"codec traits, errors, encode contract, Church codec",merged,contract/codec-api,The code overrides: the Church output has no interaction count.
+SPEC-27,R9,the v1 tests still pass after the refactoring,dropped,AGENTS.md,A one-time acceptance condition.
+SPEC-27,R10',"Horner codec, input, bounds and composable helpers",merged,contract/horner-codec,Distilled into one node.
+SPEC-27,R11',"Horner codec, input, bounds and composable helpers",merged,contract/horner-codec,Distilled into one node.
+SPEC-27,R12',"Horner codec, input, bounds and composable helpers",merged,contract/horner-codec,Distilled into one node.
+SPEC-27,R13',"Horner codec, input, bounds and composable helpers",merged,contract/horner-codec,Distilled into one node.
+SPEC-27,R13a',"Horner codec, input, bounds and composable helpers",merged,contract/horner-codec,Distilled into one node.
+SPEC-27,R14',"BigUint readback, output, edge cases, oracle and cross-check",merged,contract/horner-codec,The code overrides: readback is exact only inside a stated envelope.
+SPEC-27,R15',"BigUint readback, output, edge cases, oracle and cross-check",merged,contract/horner-codec,The code overrides: readback is exact only inside a stated envelope.
+SPEC-27,R16',"BigUint readback, output, edge cases, oracle and cross-check",merged,contract/horner-codec,The code overrides: readback is exact only inside a stated envelope.
+SPEC-27,R16a',"BigUint readback, output, edge cases, oracle and cross-check",merged,contract/horner-codec,The code overrides: readback is exact only inside a stated envelope.
+SPEC-27,R16b',"BigUint readback, output, edge cases, oracle and cross-check",merged,contract/horner-codec,The code overrides: readback is exact only inside a stated envelope.
+SPEC-27,R17,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R18,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R19,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R20,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R21,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R22,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R23,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R24,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R25,"registry, CLI and RecipeEncoder trait",merged,contract/codec-api,Distilled into one node.
+SPEC-27,R26,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
+SPEC-27,R27,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
+SPEC-27,R28,recipes over the wire from registered encoders,merged,contract/codec-api,Not built.
