@@ -25,8 +25,9 @@ are disjoint, so agents are copied by id with no remapping.
 
 - Internal wires are copied; non-border free ports are kept; `root` comes from the partition that has it.
 - Each border is restored with `Net::connect`, which queues a redex when both ends are principal; those are what the count reports.
-- An indexed end that is itself a free port (a rule tied two sentinels together) is followed through the other border towards its
-  agent end, at most 8 hops.
+- An indexed end that is itself a border (a rule tied two sentinels together) is not an end of the wire. The merge starts at a real
+  end and crosses one border after another, always leaving by the partition it did not enter from, however many there are
+  (SPEC-05 R5a). A wire with no end is a loop and vanishes. The walk crosses at most as many borders as the plan has.
 - A border with fewer than two indexed ends at merge time is skipped: no wire, no count, no error. The old spec blamed erasure, but
   erasure does not remove a sentinel, the new ERA takes it over ([[contract/free-port-index]]). In debug builds an agent port left
   unwired fails the invariant check below.
