@@ -33,7 +33,7 @@ One row per retired requirement or invariant. Columns: `spec,item,summary,fate,t
 
 | Column | Meaning |
 |--------|---------|
-| `spec` | `SPEC-00` to `SPEC-05`. |
+| `spec` | The retired spec: `SPEC-00`, `SPEC-01`, ... |
 | `item` | The old id inside that spec: `R6a`, `T1`, `I3'`, `D4b`; for the glossary (`SPEC-00`), a term-group slug such as `premises`. |
 | `summary` | One line of what the old item said. |
 | `fate` | `node`: the content lives in node `target`. `test`: the test `target` (`path::name`) is the spec; a node only links it. `merged`: folded with other items into node `target`. `dropped`: restates what the code or type system already says, or is obsolete. |
@@ -48,4 +48,5 @@ SPEC-01,T1,every live port connected to exactly one other port,node,invariant/po
 
 Coverage rule: every `**R...**` of SPEC-02 to SPEC-05, every invariant of SPEC-01 (T, I, D and its lettered
 sub-requirements, G1) and every term group of SPEC-00 has exactly one row; for `node` and `merged` the item is an
-alias of the target node. A SPEC-00 term group is one numbered section or a set of neighbouring terms that share a fate.
+alias of the target node. The later groups follow the same rule: one row per `**R...**`
+of each of their specs, and also one per numbered test requirement (`**T...**`) of SPEC-10 and SPEC-11. A `dropped` row is not an alias. A SPEC-00 term group is one numbered section or a set of neighbouring terms that share a fate.

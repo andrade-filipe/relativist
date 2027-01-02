@@ -187,3 +187,187 @@ SPEC-05,R38,merge is O(A + B),dropped,relativist-core/src/merge/core.rs,Not meas
 SPEC-05,R39,detection is O(B),dropped,relativist-core/src/merge/core.rs,Same as R14.
 SPEC-05,R40,border resolution cost can exceed B,merged,decision/lenient-and-strict-bsp,Context of the decision.
 SPEC-05,R41,full scan before declaring normal form,merged,contract/grid-loop,Code scans in debug builds only and has no release option.
+SPEC-06,R1,Message enum covering all communication,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R2,coordinator-to-worker messages,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R2a,registration handshake depends on the security tier,merged,contract/coordinator-worker-session,Code requires Register in every tier.
+SPEC-06,R3,worker-to-coordinator messages,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R3a,RequestWork and NoMoreWork for pull dispatch,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R3b,protocol version bumps as previous plus one,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R4,every message serializable with serde and bincode,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R5,new variants appended at the end,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R6,8-byte header of length and checksum,merged,contract/wire-frame,One contract for the frame.
+SPEC-06,R7,length is the exact payload size,merged,contract/wire-frame,One contract for the frame.
+SPEC-06,R8,"read header, verify checksum before decoding",merged,contract/wire-frame,One contract for the frame.
+SPEC-06,R9,"maximum payload size, default 256 MiB, checked before allocating",merged,contract/wire-frame,Code raised the default to 1 GiB.
+SPEC-06,R10,CRC32C checksum,merged,contract/wire-frame,"Code uses crc32fast, which computes the IEEE CRC-32, not the Castagnoli variant."
+SPEC-06,R11,bincode with fixed-width integers,merged,decision/wire-v2-encoding,Superseded by bincode 2 varint.
+SPEC-06,R12,types reachable from Message derive serde,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R13,payload is self-contained,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R14,deserialize(serialize(msg)) == msg,merged,contract/wire-messages,One contract for messages and version.
+SPEC-06,R15,payloads about half the prototype's,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-06,R16,TCP with persistent connections,merged,decision/tcp-session-shape,One decision about the session.
+SPEC-06,R17,"coordinator listens, default 127.0.0.1:9000",merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R18,workers connect to the configured address,merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R19,connections stay open until Shutdown or fatal error,merged,decision/tcp-session-shape,One decision about the session.
+SPEC-06,R20,async I/O with tokio,dropped,relativist-core/src/protocol/tcp.rs,The signatures say it.
+SPEC-06,R21,partitions sent concurrently,merged,decision/tcp-session-shape,One decision about the session.
+SPEC-06,R22,all results awaited before the merge,merged,decision/tcp-session-shape,One decision about the session.
+SPEC-06,R23,connect retry with exponential backoff,merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R24,"wait for all workers, 120 s",merged,contract/coordinator-worker-session,Timeout is set in NodeConfig only.
+SPEC-06,R25,lost connection aborts the run,merged,contract/coordinator-worker-session,Code returns the error without sending Shutdown to the other workers.
+SPEC-06,R26,historical coordinator FSM,dropped,relativist-core/src/protocol/coordinator.rs,"Historical text, superseded by the architecture spec."
+SPEC-06,R27,historical worker FSM,dropped,relativist-core/src/protocol/worker.rs,"Historical text, superseded by the architecture spec."
+SPEC-06,R28,historical note on FSM implementation,dropped,relativist-core/src/protocol/worker.rs,"Historical text, superseded by the architecture spec."
+SPEC-06,R29,checksum verified before decoding,merged,contract/wire-frame,One contract for the frame.
+SPEC-06,R30,distribute and collect timeouts,merged,contract/coordinator-worker-session,"Code applies the collect timeout to each worker, not to the round."
+SPEC-06,R31,"timeout aborts, no retry of rounds",merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R32,no per-message acknowledgements,merged,decision/tcp-session-shape,One decision about the session.
+SPEC-06,R33,per-round network metrics,merged,contract/grid-metrics,Metrics contract.
+SPEC-06,R34,byte counts include the header,merged,contract/wire-frame,One contract for the frame.
+SPEC-06,R35,metrics sufficient for communication overhead,merged,contract/grid-metrics,Metrics contract.
+SPEC-06,R36,NodeConfig fields and defaults,merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R37,configuration through the CLI,merged,contract/coordinator-worker-session,One contract for a TCP run.
+SPEC-06,R38,communication logs with tracing levels,dropped,relativist-core/src/protocol/worker.rs,The log calls say it.
+SPEC-06,R39,framing cost linear in payload,dropped,relativist-core/src/protocol/frame.rs,Complexity claim; one pass over the payload and not measured.
+SPEC-06,R40,communication cost linear per round,dropped,relativist-core/src/protocol/frame.rs,Follows from one frame per partition; not measured.
+SPEC-17,R1,Transport trait for connection establishment,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R2,type-erased stream usable by the framing functions,merged,contract/transport,One contract for the backends.
+SPEC-17,R3,trait is object safe,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R4,native async traits if they allow dyn dispatch,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R5,trait is Send and Sync,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R6,TcpTransport extracted from coordinator and worker,merged,contract/transport,One contract for the backends.
+SPEC-17,R7,tuning applied before any data,merged,contract/transport,One contract for the backends.
+SPEC-17,R8,TLS wraps TCP behind the tls feature,merged,contract/transport,Not built: no transport encrypts and the tls flags are refused.
+SPEC-17,R9,persistent connection model,merged,contract/transport,One contract for the backends.
+SPEC-17,R10,UnixTransport for same-host runs,merged,contract/transport,One contract for the backends.
+SPEC-17,R11,"default socket path in the user's home, mode 0700",merged,contract/transport,Follows the code: default in the home folder.
+SPEC-17,R12,stale socket removed before bind,merged,contract/transport,One contract for the backends.
+SPEC-17,R13,no TLS on Unix sockets,merged,contract/transport,One contract for the backends.
+SPEC-17,R14,Unix transport only on Unix platforms,merged,contract/transport,One contract for the backends.
+SPEC-17,R15,ChannelTransport in memory,merged,contract/transport,One contract for the backends.
+SPEC-17,R16,ChannelTransport pair constructor,merged,contract/transport,One contract for the backends.
+SPEC-17,R17,TCP_NODELAY on,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R18,send buffer 4 MiB,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R19,receive buffer 4 MiB,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R20,"keepalive 30 s, 10 s, 3 probes",merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R21,socket2 for keepalive,dropped,relativist-core/src/protocol/tcp.rs,Dependency choice visible in the code and manifest.
+SPEC-17,R22,"tuning configurable, defaults otherwise",merged,contract/transport,One contract for the backends.
+SPEC-17,R23,TransportConfig struct,merged,contract/transport,One contract for the backends.
+SPEC-17,R24,TransportConfig fields and defaults,merged,contract/transport,One contract for the backends.
+SPEC-17,R25,TransportConfig inside NodeConfig,merged,contract/transport,One contract for the backends.
+SPEC-17,R26,TransportConfig derives and Default,merged,contract/transport,One contract for the backends.
+SPEC-17,R27,TransportBackend enum,merged,contract/transport,One contract for the backends.
+SPEC-17,R28,Channel backend not selectable from the CLI,merged,contract/transport,One contract for the backends.
+SPEC-17,R29,"--transport flag, default tcp",merged,contract/transport,One contract for the backends.
+SPEC-17,R30,transport CLI flags,merged,contract/transport,"Code has --no-tcp-nodelay, not a boolean --tcp-nodelay."
+SPEC-17,R31,unix rejected on other platforms,merged,contract/transport,One contract for the backends.
+SPEC-17,R32,socket path ignored with a warning under TCP,merged,contract/transport,One contract for the backends.
+SPEC-17,R33,loopback advisory to use Unix sockets,merged,contract/transport,One contract for the backends.
+SPEC-17,R34,no automatic transport switch,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R35,refactor accept_workers to Transport,dropped,relativist-core/src/protocol/coordinator.rs,"Refactoring task, done; the signature says it."
+SPEC-17,R36,refactor connect_with_retry to Transport,dropped,relativist-core/src/protocol/worker.rs,"Refactoring task, done; the signature says it."
+SPEC-17,R37,coordinator and worker use no tokio::net directly,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R38,refactor keeps behaviour identical,dropped,relativist-core/src/protocol/worker.rs,Acceptance criterion of a finished refactoring.
+SPEC-17,R39,transport adds no invariant,merged,decision/transport-trait,One decision about the transport design.
+SPEC-17,R40,tuning adds no per-frame cost,dropped,relativist-core/src/protocol/tcp.rs,Tuning runs once per connection; the code shows it.
+SPEC-17,R41,Unix latency below TCP loopback,dropped,relativist-core/src/protocol/unix.rs,"Performance expectation, not measured here."
+SPEC-17,R42,log transport establishment,merged,contract/transport,One contract for the backends.
+SPEC-17,R43,log actual buffer sizes,merged,contract/transport,One contract for the backends.
+SPEC-17,R44,log stale socket removal,merged,contract/transport,One contract for the backends.
+SPEC-18,R1,bincode 2 with varint,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-18,R2,migrate call sites to the bincode 2 API,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-18,R3,discriminants encoded as varint,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R4,variants still appended at the end,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R5,compact PortRef encoding,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-18,R6,DISCONNECTED is one byte,test,relativist-core/src/net/types.rs::test_portref_compact_disconnected_is_one_byte,
+SPEC-18,R7,compact PortRef round-trips,test,relativist-core/src/net/types.rs::test_portref_compact_round_trip_t2_set,
+SPEC-18,R8,AgentPort takes 3 to 4 bytes,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-18,R9,LZ4 above a size threshold,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R10,LZ4 block compression with lz4_flex,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R11,"threshold configurable, default 1024",dropped,relativist-core/src/protocol/config.rs,The config field and its default say it; the flag that does not reach the send path is noted in contract/wire-frame.
+SPEC-18,R12,CRC over uncompressed payload,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R13,decompression failure rejects the frame,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R14,9-byte header with flags,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R15,flags byte layout,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R16,length is the size on the wire,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R17,flags not covered by the checksum,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R18,FrameHeader carries flags,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R19,reserved flag bits rejected,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R20,"rkyv behind the zero-copy feature, not default",merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R21,rkyv derives on partition types,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R22,archive only for the two partition messages,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R23,send path of the archive,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R24,receive path with validated access,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R25,16-byte aligned receive buffer,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R26,validation failure rejects the frame,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R27,archive round-trips,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R28,protocol version bumped for the free list,merged,contract/wire-messages,Current version is 7.
+SPEC-18,R29,version mismatch answered with RegisterNack,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R30,worker terminates on mismatch,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R31,no bridge between versions,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R32,round-trip identity through the full pipeline,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R33,round-trip through CompactSubnet including free_list,merged,contract/wire-messages,One contract for messages and version.
+SPEC-18,R34,compact PortRef identity,merged,decision/wire-v2-encoding,One decision about the encoding.
+SPEC-18,R35,new ProtocolError variants,dropped,relativist-core/src/protocol/error.rs,The enum states it.
+SPEC-18,R36,TransportTuning gains threshold and zero-copy fields,merged,decision/zero-copy-archive,Opt-in path that no run uses; one short node.
+SPEC-18,R37,both fields configurable from the CLI,merged,decision/zero-copy-archive,The flags exist; neither reaches the send path.
+SPEC-18,R38,byte metrics are on-wire bytes,merged,contract/wire-frame,One contract for the frame.
+SPEC-18,R39,compression metrics under observability,dropped,relativist-core/src/merge/types.rs,Never built: no compression metrics exist.
+SPEC-18,R40,LZ4 is linear and fast,dropped,relativist-core/src/protocol/compression.rs,Property of the lz4_flex dependency; not measured here.
+SPEC-18,R41,varint and PortRef encoding are constant time,dropped,relativist-core/src/net/types.rs,Follows from the fixed shape of the encoder.
+SPEC-19,R1,worker inspects border ports after reducing,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R2,has_border_activity in the round result,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R3,skip merge when no worker has border activity,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R4,global normal form condition,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R5,skipping does not change the result,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R6,coordinator-free round as strict-mode accelerator,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R7,compatible with both protocols,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R8,BorderGraph data structure,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R9,BorderState fields,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R10,graph initialised from the partition plan,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R11,apply_deltas updates ends and redex flag,merged,invariant/delta-border-equivalence,The property of the delta loop.
+SPEC-19,R12,detect_border_redexes,merged,invariant/delta-border-equivalence,The property of the delta loop.
+SPEC-19,R12a,no recycling of border-referenced ids under delta,merged,concept/agent-id-allocation,Recycling rules already live there.
+SPEC-19,R12b,graph extension for streamed chunks,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R13,coordinator resolves border redexes,merged,decision/coordinator-resolves-borders,Code resolves from a cached copy of the partitions (ADR 0004).
+SPEC-19,R14,same six rules at the coordinator,merged,decision/coordinator-resolves-borders,One decision about border resolution.
+SPEC-19,R15,dispatch updates and add new borders,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R16,annihilated borders removed,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R17,erased borders marked and removed,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R18,complexity and incremental redex set,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R19,BorderGraph is pure core,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R20,"delta_mode flag, default false",merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R21,"lifecycle: initial dispatch, delta rounds, final collection",merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R22,worker keeps its partition,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R23,RoundStart content,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R23a,"slot markers, ordering and duplicate check",merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R24,worker apply order in a delta round,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R25,worker tracks previous border state,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R26,RoundResult content,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R27,FinalStateRequest at convergence,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R28,FinalStateResult with the full partition,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R29,final merge,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R30,max_rounds still honoured,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R31,coordinator-to-worker delta variants,merged,contract/wire-messages,One contract for messages and version.
+SPEC-19,R32,worker-to-coordinator delta variants,merged,contract/wire-messages,One contract for messages and version.
+SPEC-19,R33,delta wire types,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R33b,Net::connect is the only wiring primitive,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R33c,rejection cases for local wiring,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R34,new messages serialize like the old ones,merged,contract/wire-messages,One contract for messages and version.
+SPEC-19,R35,full-partition delta messages get wire optimisations,merged,contract/wire-frame,One contract for the frame.
+SPEC-19,R35a,CompactSubnet carries free_list,merged,contract/wire-messages,One contract for messages and version.
+SPEC-19,R36,compression of small delta payloads,merged,contract/wire-frame,One contract for the frame.
+SPEC-19,R37,discriminant coordination and version bump,merged,contract/wire-messages,Variants are always compiled (ADR 0003); current version is 7.
+SPEC-19,R48,agent id allocation coordination,merged,decision/coordinator-resolves-borders,One decision about border resolution.
+SPEC-19,R48a,stray slot marker rejected,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R48b,empty local wiring is legal,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R38,G1 restated for the delta loop,merged,invariant/delta-border-equivalence,The property of the delta loop.
+SPEC-19,R39,border completeness by the border graph,merged,invariant/delta-border-equivalence,The property of the delta loop.
+SPEC-19,R40,termination in delta mode,merged,contract/delta-round,One contract for a delta round.
+SPEC-19,R41,GridConfig gains delta_mode and coordinator_free_rounds,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R42,delta_mode defaults to false,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R43,coordinator_free_rounds default,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R44,coordinator-free rounds independent of delta,merged,decision/coordinator-free-rounds,One decision; no command turns it on.
+SPEC-19,R45,delta metrics in GridMetrics,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R46,metrics enable wire-cost analyses,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-19,R47,metrics enable break-even calculation,merged,concept/delta-protocol,"Delta design, not run by any command."

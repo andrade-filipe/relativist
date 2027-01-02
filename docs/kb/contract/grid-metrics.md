@@ -2,7 +2,7 @@
 id: contract/grid-metrics
 type: contract
 title: GridMetrics and WorkerRoundStats
-aliases: [SPEC-05/R13, SPEC-05/R19, SPEC-05/R34, SPEC-05/R35, SPEC-05/R35a, SPEC-05/R36, SPEC-05/R37]
+aliases: [SPEC-05/R13, SPEC-05/R19, SPEC-05/R34, SPEC-05/R35, SPEC-05/R35a, SPEC-05/R36, SPEC-05/R37, SPEC-06/R33, SPEC-06/R35]
 modules: [relativist-core/src/merge/types.rs, relativist-core/src/merge/grid.rs, relativist-core/src/protocol/coordinator.rs]
 verified_by:
   - relativist-core/src/merge/grid.rs::test_run_grid_metrics_single_round
