@@ -1,0 +1,32 @@
+---
+status: accepted
+date: 2026-04-17
+decision-makers: maintainer (Filipe Andrade)
+---
+
+# The delta coordinator resolves borders from a cached copy of each partition
+
+## Context and Problem Statement
+
+In delta mode the coordinator resolves border redexes and needs the symbol and ports of both agents. SPEC-19
+R13 words this as the coordinator requesting the two agents from their workers.
+
+## Considered Options
+
+1. Keep a read-only copy of each worker's partition, updated from the `RoundResult` reports.
+2. Request the agents from the workers for each border redex.
+
+## Decision Outcome
+
+Option 1. The coordinator already holds every partition when it sends `InitialPartition`, so keeping it adds no
+wire traffic, while option 2 adds a round trip per border redex and a new message pair. `resolve_border_redex`
+takes `&[Partition]` and does not mutate it; `merge/grid.rs` maintains the cache.
+
+### Consequences
+
+- No agent-request message exists in the protocol.
+- The coordinator pays the memory of all partitions.
+- The cache must follow the workers (border deltas, minted agents, local reconnections). A missing agent is a
+  coordinator bug and panics.
+
+Source: `docs/_archive/spec-reviews/archive/SPEC-19-section-3.3-2.26B-design-choices-2026-04-17.md` (last present at commit `a909c2a`). Recorded here before the archive is removed.
