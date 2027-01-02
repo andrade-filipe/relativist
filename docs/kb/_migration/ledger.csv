@@ -371,3 +371,223 @@ SPEC-19,R44,coordinator-free rounds independent of delta,merged,decision/coordin
 SPEC-19,R45,delta metrics in GridMetrics,merged,concept/delta-protocol,"Delta design, not run by any command."
 SPEC-19,R46,metrics enable wire-cost analyses,merged,concept/delta-protocol,"Delta design, not run by any command."
 SPEC-19,R47,metrics enable break-even calculation,merged,concept/delta-protocol,"Delta design, not run by any command."
+SPEC-13,R1,rounds are BSP supersteps,merged,concept/grid-cycle,The core node already describes the cycle and the barrier.
+SPEC-13,R2,barrier before merge,merged,concept/grid-cycle,The core node already describes the cycle and the barrier.
+SPEC-13,R40,end-to-end data flow,merged,concept/grid-cycle,The core node already describes the cycle and the barrier.
+SPEC-13,R3,stop when the merged net is in normal form,merged,contract/grid-loop,Same termination rule.
+SPEC-13,R4,document BSP in the coordinator module,dropped,relativist-core/src/coordinator.rs,The module documentation says it.
+SPEC-13,R4a,no MapReduce or dataflow,merged,decision/bsp-star-topology,One architecture choice.
+SPEC-13,R27,workers do not know each other,merged,decision/bsp-star-topology,One architecture choice.
+SPEC-13,R35,no shared state between workers,merged,decision/bsp-star-topology,One architecture choice.
+SPEC-13,R5,single crate with eleven modules,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R6,core has no async or I/O,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R7,infrastructure may use tokio and depends on core,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R8,core never depends on infrastructure,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R10,one binary named relativist,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R34,core fully synchronous,merged,decision/core-infrastructure-split,The code overrides the single-crate rule: core and CLI are separate crates.
+SPEC-13,R9,observability and security feature-gated,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R11,always-on dependency list,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R12,feature-gated dependencies,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R14,justify new dependencies,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R37,feature list,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R38,empty default features,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R39,cfg-gated code with stubs,merged,decision/lean-default-build,One rule about optional dependencies; the manifest holds the lists.
+SPEC-13,R13,dev dependencies,dropped,relativist-core/Cargo.toml,The manifest lists them.
+SPEC-13,R15,thiserror per module,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R18,transient or fatal errors,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R19,coordinator FSM states,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R20,pure transition function,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R21,coordinator transition table,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R22,"enum FSM, not typestate",merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R23,log every transition,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R23a,coordinator pull-mode states,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R23b,worker pull-mode states,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R23c,push-mode FSMs unchanged,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R23d,barrier under pull dispatch,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R24,worker FSM states,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R25,worker transition table,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R26,worker reduces synchronously off the I/O loop,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R32,coordinator event loop,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R33,worker offloads reduction to a blocking task,merged,decision/runtime-state-machines,"The code overrides: the runtime is not driven by the machines, errors are not classed, reduction is not offloaded."
+SPEC-13,R16,error enum list,dropped,relativist-core/src/error.rs,The enums are the statement.
+SPEC-13,R17,top-level RelativistError,dropped,relativist-core/src/error.rs,The enums are the statement.
+SPEC-13,R28,"Transport trait of send, recv, close",dropped,relativist-core/src/protocol/transport.rs,Transport belongs to SPEC-17 (protocol group); the code trait connects and accepts instead of sending messages.
+SPEC-13,R29,TCP and channel transports,dropped,relativist-core/src/protocol/transport.rs,Transport belongs to SPEC-17 (protocol group); the code trait connects and accepts instead of sending messages.
+SPEC-13,R51,native async traits,dropped,relativist-core/src/protocol/transport.rs,Transport belongs to SPEC-17 (protocol group); the code trait connects and accepts instead of sending messages.
+SPEC-13,R30,TLS wraps TCP,merged,decision/wan-deployment-not-built,Not built: TLS flags are refused.
+SPEC-13,R31,channel transport for in-process runs,dropped,relativist-core/src/protocol/channel.rs,"The channel carries the framed bytes, so serialization is always exercised."
+SPEC-13,R52,serializing channel transport,dropped,relativist-core/src/protocol/channel.rs,"The channel carries the framed bytes, so serialization is always exercised."
+SPEC-13,R36,select in the coordinator loop,dropped,relativist-core/src/protocol/coordinator.rs,Implementation detail.
+SPEC-13,R41,direct reduce mode,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R41a,local mode runs the grid in process,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R42,net input formats,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R43,CLI subcommands,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R44,coordinator arguments,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R45,worker arguments,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R45a,local arguments,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R46,reduce arguments,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R47,inspect output,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R48,generate subcommand,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R48a,compute subcommand,merged,contract/command-line,The code overrides: local does not use the channel transport and JSON input is refused.
+SPEC-13,R49,v1 exclusions,merged,decision/v1-scope-exclusions,Reasons kept.
+SPEC-13,R50,document exclusions in a roadmap,dropped,docs/roadmap.md,The roadmap is that document.
+SPEC-15,R1,Linux release tarball,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R2,Windows release zip,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R4,release workflow on tag,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R6,release notes from commits,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R7,image pushed to GHCR,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R8,version and latest image tags,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R9,install script,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R10,install script verifies checksum,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R12,SHA256SUMS in every release,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R13,checksums computed by the workflow,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R15,bare Windows executable,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R18,Debian package,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R19,update subcommand,merged,contract/release-artifacts,The names and guarantees installers rely on; the code overrides in-place update and the Debian path.
+SPEC-15,R3,optional macOS builds,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R5,native runners in one matrix,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R11,cargo install fallback,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R14,SemVer tags matching Cargo.toml,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R16,document the SmartScreen bypass,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R17,code signing,merged,decision/prebuilt-binary-distribution,One distribution choice.
+SPEC-15,R20,completions subcommand,merged,contract/command-line,A subcommand of the CLI.
+SPEC-16,R1,daemon flag,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R2,single-shot unchanged,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R3,daemon loop,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R4,unlimited retry with backoff,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R5,2 s after success,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R6,5 s after failure,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R7,SIGINT and SIGTERM handled,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R8,log and exit 0 on signal,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R9,signal interrupts a running job,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R10,log the job number,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R11,log the outcome,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R12,coordinator unchanged,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-16,R13,no new messages,merged,contract/worker-daemon,"One behaviour contract; the code overrides R7 and R9 (Ctrl+C only, not during reduction)."
+SPEC-20,R0a,per-feature mode coverage,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R0b,delta equivalents of merge wording,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23,retain partitions,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23a,two retained slots,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23b,retained_initial contents,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23b-v1,initial in v1,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23b-delta,initial in delta,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23c,retained_last_acked contents,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23c-v1,last acked in v1,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23c-delta,last acked in delta,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R23d,priority between slots,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R24,re-dispatch per mode,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R24a,reclaim before any result,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R24b,reclaim after a result,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R24c,no mixed-trace merge,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R24d,fresh border ids,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R25,re-split for remaining slots,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R26,simultaneous departures in one cycle,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R26a,every worker departs at once,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R29,at-least-once,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R29a,proof gate per mode,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R30,id uniqueness on reclaim,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R31,release retained state,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R32,retention required for departure,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R39-G1-elastic-departure,G1 with departure,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,R39-G1-delta,G1 in delta mode,merged,decision/departure-recovery-deferred,"Designed, not built: one node with the decision and its state."
+SPEC-20,M0,mode matrix of delta_mode by strict_bsp,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R0c,mode fixed per run,merged,contract/mid-run-membership,The reason (no state migration) is what the code cannot say.
+SPEC-20,R1,hybrid coordinator keeps a partition,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R2,K plus 1 slots,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R2a,meaning of WorkerId 0,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R3,self-partition as in-process worker,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R3a,self-partition panic is fatal,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R3b,events processed while self reduces,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R3c,strict mode treats self like others,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R4,merge per mode,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R4-v1,merge includes the self partition,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R4-delta,deltas include the self worker,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R4-delta-self-symmetry,self worker runs the full delta loop,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R5,solo mode in batches,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R5a,solo termination,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R6,initial wait then solo,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R7,self stats marked,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R7a,WorkerId 0 reserved,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R15,solo to grid transition,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R27,solo fallback or error,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R38b,is_coordinator_self,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R39,invariants preserved,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R39-G1-v1,G1 without departure,merged,decision/hybrid-coordinator,"The code overrides: delta hybrid, initial wait, the four-arm select and the solo-to-grid switch are not built."
+SPEC-20,R0d,version mismatch rejected,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R8,self id range,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R9,accept between rounds,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R10,join window,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R10a,drain then arm,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R10b,buffer mid-round connections,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R11,monotonic WorkerId,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R11a,partition index differs from WorkerId,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R12,re-partition per mode,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R12-v1,re-split for the new count,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R12-delta,rejoin through reconstruct,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R12a,cost of a delta rejoin,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R13,recompute id ranges,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R14,joiner payload,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R14-v1,joiner gets AssignPartition,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R14-delta,joiner gets InitialPartition,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R16,no mid-round dispatch,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R17,log joins,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R18,timeout departure,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R19,connection-loss departure,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R20,LeaveRequest and LeaveAck,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R21,LeaveRequest variant,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R22a,clean leave,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R22b,urgent leave,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R22c,AfterResult without result becomes urgent,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R28,log departures,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R33,GridConfig fields,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R33a,defaults,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R34,CLI flags,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R35,new message variants,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R35-cross-spec-version-shape,shared version-mismatch shape,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R35a,LeaveAck before close,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R37a,Register or JoinRequest,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R38,elastic metrics,merged,contract/mid-run-membership,"One membership contract; the shipped worker sends neither join nor leave, and delta mode is not built."
+SPEC-20,R36,variants serializable,dropped,relativist-core/src/protocol/types.rs,The derives state it.
+SPEC-20,R37,protocol version bump,dropped,relativist-core/src/protocol/coordinator.rs,The constant has since moved on.
+SPEC-20,R38a,no collision with delta metrics,dropped,relativist-core/src/merge/types.rs,One struct cannot hold two fields of one name.
+SPEC-24,R34,bound frames before deserializing,dropped,relativist-core/src/protocol/frame.rs,The frame limit already exists for every connection; it belongs to SPEC-06.
+SPEC-24,R1,TLS 1.3 mandatory in WAN mode,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R2,coordinator certificate,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R3,workers verify it,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R4,WAN needs the tls feature,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R5,handshake timeout,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R6,mutual TLS,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R7,coordinator as certificate authority,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R8,enroll command,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R9,certificate expiry,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R10,revocation,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R11,token only on LAN,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R12,relay binary,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R13,minimal relay dependencies,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R14,relay protocol,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R15,relay isolation,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R16,relay TLS,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R17,document relay latency,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R18,session id,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R19,session id in RegisterAck,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R20,hold partition on drop,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R21,reconnect messages,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R22,reconnect handshake,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R23,expiry re-dispatches,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R24,expired session refused,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R25,adaptive timeouts,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R26,RTT estimate,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R27,per-round deadline,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R28,longer WAN connect timeout,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R29,rendezvous URL,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R30,relay scheme,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R31,direct WAN with TLS,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R32,drop unauthenticated at handshake,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R33,rate limit connections,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R35,log rejections,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R36,relay bandwidth limit,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R37,threat model first,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R38,threat model contents,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R39,trust boundary diagram,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R40,residual risk register,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."
+SPEC-24,R41,findings amend the spec,merged,decision/wan-deployment-not-built,"Designed, not built: one node with the decision and its state."

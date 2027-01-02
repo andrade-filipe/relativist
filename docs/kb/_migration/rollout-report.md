@@ -170,3 +170,71 @@ Questions asked to the old text and to the nodes, by the method and the rule des
 
 - **Found this way and put back:** that the checksum costs next to nothing, why unknown flag bits are refused, and that border changes go back to workers as deltas.
   The last row was measured after that, so it proves less than the first.
+
+## Group: distribution
+
+Scope: `SPEC-13-system-architecture.md`, `SPEC-15-distribution.md`, `SPEC-16-worker-daemon.md`, `SPEC-20-elastic-grid.md`,
+`SPEC-24-wan-deployment.md`. The old files were not touched.
+
+### Items by fate
+
+220 ledger rows: one per `**R...**` requirement, and one for SPEC-20's mode matrix `M0`.
+
+| Fate | Count | SPEC-13 | SPEC-15 | SPEC-16 | SPEC-20 | SPEC-24 |
+|------|-------|---------|---------|---------|---------|---------|
+| node | 0 | 0 | 0 | 0 | 0 | 0 |
+| merged | 205 | 49 | 20 | 13 | 83 | 40 |
+| test | 0 | 0 | 0 | 0 | 0 | 0 |
+| dropped | 15 | 11 | 0 | 0 | 3 | 1 |
+
+Nodes written: 13 (4 contracts, 9 decisions). Two core nodes gained `SPEC-13` aliases.
+
+### Size
+
+| | Words |
+|---|---|
+| Old in-scope text (five specs, whole) | 32,284 |
+| New nodes, whole files | about 2,700 |
+| New nodes, body only | about 2,150 |
+
+Whole-file ratio: about 8% of the words.
+
+### Contradictions between text and code, resolved for the code
+
+1. **Crates** (SPEC-13 R5): a library, a CLI crate and `xtask`, not one crate.
+2. **State machines** (SPEC-13 R19-R25): written and tested, not what drives the TCP coordinator or worker.
+3. **Error classes** (SPEC-13 R18): no transient/fatal classification.
+4. **Worker reduction** (SPEC-13 R26, R33): runs on the async task, not a blocking one.
+5. **Transport trait** (SPEC-13 R28): connects and accepts; it does not send and receive messages.
+6. **Local mode** (SPEC-13 R41a): `run_grid`, no channel transport. **JSON input** (R42): refused.
+7. **Update** (SPEC-15 R19): installs into a per-user folder, wherever the running copy is.
+8. **Install script** (SPEC-15 R9): on the Debian package path `INSTALL_DIR` has no effect.
+9. **Daemon signals** (SPEC-16 R7, R9): Ctrl+C only, and not acted on during a reduction.
+10. **Elastic grid** (SPEC-20): the shipped worker sends neither join nor leave; departure recovery, delta-mode elasticity, the
+    initial-wait timer and the solo-to-grid switch are not built.
+11. **WAN** (SPEC-24): nothing of it is built.
+
+### Gaps in tests
+
+- No test drives the solo loop or the join window of the real coordinator: the tests named for them copy the loop shape.
+- Daemon signal handling and the two post-job delays are untested.
+- Nothing tests the release workflow's asset names against what the installers ask for.
+
+### Verification
+
+Done by an agent that did not write the nodes, reading the five specs' nodes against the code. Fixed in place: false or
+overstated sentences (dependency direction of the core, what a mid-run `Register` and a lost joiner do, what
+`--elastic-departure` does, what `update` overwrites and which targets it names), lost reasons, limits and refused
+alternatives (mostly SPEC-20 recovery and join, SPEC-24, pull-dispatch barrier), one test credited with more than it proves,
+and the missing `M0` row. The word counts above are the author's, before these additions.
+
+Questions asked to the old text and to the nodes, by the method and the rule described in group 1:
+
+| | Facts | Full answers | Read |
+|---|---|---|---|
+| Old specs | 36 of 36 | 12 of 12 | 56,607 |
+| Nodes, first time | 31 of 36 | 7 of 12 | 14,967 |
+| Nodes, final text of all six groups | 36 of 36 | 12 of 12 | 14,721 |
+
+- **Found this way and put back:** where side effects live, that the hybrid coordinator reduces on a blocking thread, that a started batch runs to its end, and that the relay must not read or cache payloads.
+  The last row was measured after that, so it proves less than the first.

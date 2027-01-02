@@ -2,7 +2,7 @@
 id: contract/grid-loop
 type: contract
 title: run_grid - the round loop
-aliases: [SPEC-05/R24, SPEC-05/R25, SPEC-05/R26, SPEC-05/R27, SPEC-05/R28, SPEC-05/R29, SPEC-05/R41]
+aliases: [SPEC-05/R24, SPEC-05/R25, SPEC-05/R26, SPEC-05/R27, SPEC-05/R28, SPEC-05/R29, SPEC-05/R41, SPEC-13/R3]
 modules: [relativist-core/src/merge/grid.rs]
 verified_by:
   - relativist-core/src/merge/grid.rs::test_run_grid_already_normal_form
