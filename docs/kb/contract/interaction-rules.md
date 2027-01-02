@@ -2,7 +2,7 @@
 id: contract/interaction-rules
 type: contract
 title: The six interaction rules and the link guard
-aliases: [SPEC-03/R10, SPEC-03/R25]
+aliases: [SPEC-03/R10, SPEC-03/R25, SPEC-00/interaction-rules]
 modules: [relativist-core/src/reduction/rules.rs]
 verified_by:
   - relativist-core/src/reduction/rules.rs::test_interact_anni_con_con_cross
@@ -40,8 +40,9 @@ non-trivial reduction. **CON-DUP** creates DUPs `p`, `q` and CONs `r`, `s`. Exte
 `p.1 - r.1`, `p.2 - s.1`, `q.1 - r.2`, `q.2 - s.2`. Only external wires can form new redexes (up to 4 for commutation, 2 for annihilation and erasure).
 
 - **`link` is `connect` with a guard (R25).** If either end is an `AgentPort` of an already removed agent,
-  `link` does nothing. Without it, annihilation writes into slots of removed agents, leaving ghost entries
-  that violate [[invariant/reference-validity]]. A partial self-reference (only `a.1 - b.2`) skips just that link.
+  `link` does nothing. This happens when the pair's aux ports are wired to each other: the references saved before the
+  removal then point back to the two agents just removed. Without the guard, annihilation writes into their slots, leaving
+  ghost entries that violate [[invariant/reference-validity]]. In CON-CON, a partial self-reference (only `a.1 - b.2`) skips just that link.
 - **Self-loops are handled beyond the old spec.** A *self-loop* is an agent whose own aux ports are wired
   together (`p1 - p2`), the Church(0) identity. The code special-cases it: in annihilation, if only one agent
   loops, the *other* agent's external ports are linked to each other (a naive guarded link would leave them

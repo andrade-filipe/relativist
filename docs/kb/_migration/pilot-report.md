@@ -114,3 +114,17 @@ slots against `next_id`, weaker than the "ever assigned" wording of I3'.
   5. The explicit root mirrors HVM2's `ROOT` sentinel (prior art): `decision/explicit-root-field.md`.
   6. Allowed versus forbidden debug assertions on created ids (allowed: `agents[new_id].is_some()`, `next_id > new_id`; forbidden: any monotonicity claim such as `new_id > old_max_id` or `new_id == next_id - 1`): `concept/agent-id-allocation.md`.
 - **Caveat for the rollout.** Re-testing on the same 30 questions is contaminated (the fixes were written knowing which answers were lost), so it proves nothing. The M5 rollout uses fresh questions.
+
+## M3 verdict
+
+The maintainer was asked on 2027-01-02, in a working session, whether to retire these seven rows, which are repeated elsewhere or out
+of date, and said yes. An agent recorded it the same day on
+[issue #63](https://github.com/andrade-filipe/relativist/issues/63#issuecomment-8308864993), with the reason for each row.
+
+- M3 verdict SPEC-02/R5: agreed, 2027-01-02
+- M3 verdict SPEC-02/R15: agreed, 2027-01-02
+- M3 verdict SPEC-02/R21: agreed, 2027-01-02
+- M3 verdict SPEC-02/R27: agreed, 2027-01-02
+- M3 verdict SPEC-03/R16: agreed, 2027-01-02
+- M3 verdict SPEC-03/R21: agreed, 2027-01-02
+- M3 verdict SPEC-03/R22: agreed, 2027-01-02
