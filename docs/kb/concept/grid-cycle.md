@@ -2,7 +2,7 @@
 id: concept/grid-cycle
 type: concept
 title: The grid cycle, its roles and execution modes
-aliases: [SPEC-00/grid-roles, SPEC-00/execution-modes, SPEC-00/layers]
+aliases: [SPEC-00/grid-roles, SPEC-00/execution-modes, SPEC-00/layers, SPEC-13/R1, SPEC-13/R2, SPEC-13/R40]
 modules: [relativist-core/src/merge/grid.rs, relativist-core/src/protocol/, relativist-core/src/coordinator.rs, relativist-core/src/worker.rs]
 verified_by: []
 depends_on: [concept/partition-model, contract/grid-loop]
