@@ -2,7 +2,7 @@
 id: concept/net-model
 type: concept
 title: The Net data model
-aliases: [SPEC-02/R6, SPEC-02/R7, SPEC-02/R8, SPEC-02/R22]
+aliases: [SPEC-02/R6, SPEC-02/R7, SPEC-02/R8, SPEC-02/R22, SPEC-00/net-structures]
 modules: [relativist-core/src/net/]
 verified_by: []
 depends_on: [contract/net-types, decision/flat-port-array-storage]

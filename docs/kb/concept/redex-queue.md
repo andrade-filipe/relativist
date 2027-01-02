@@ -2,7 +2,7 @@
 id: concept/redex-queue
 type: concept
 title: The incremental redex queue and stale entries
-aliases: [SPEC-02/R9, SPEC-02/R16, SPEC-03/R11]
+aliases: [SPEC-02/R9, SPEC-02/R16, SPEC-03/R11, SPEC-00/reduction-machinery]
 modules: [relativist-core/src/net/core.rs, relativist-core/src/reduction/engine.rs]
 verified_by:
   - relativist-core/src/net/core.rs::test_connect_principal_enqueues_redex

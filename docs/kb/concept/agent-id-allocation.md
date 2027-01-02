@@ -34,6 +34,6 @@ Rules for the allocator:
   start) and a partition-local free list confined to that range; this removes post-reduction id
   remapping and keeps D4 (id uniqueness across workers). After merge, `next_id` is the maximum over partitions.
 - **Border-referenced ids must not be recycled while a delta/streaming round is active**, because the
-  border graph relies on slot-id stability. Default policy (`DisableUnderDelta`, "Strategy A") never pops
-  during such rounds; `BorderClean` ("Strategy B") pops only ids not in the border shadow and keeps
+  border graph relies on slot-id stability. Default policy (`DisableUnderDelta`, "Strategy A") does not pop
+  while the net is marked as being in such a round; `BorderClean` ("Strategy B") pops only ids not in the border shadow and keeps
   "protected tombstones" off the free list until the next clean boundary. `next_id` exhaustion at `u32::MAX` panics.

@@ -74,3 +74,116 @@ SPEC-01,I4,"queued pair is valid when dequeued, stale entries tolerated",node,in
 SPEC-01,I5,reduce_all terminates on terminating nets; reduce_n respects budget,node,invariant/reduction-termination,
 SPEC-01,I6,ERA auxiliary slots stay DISCONNECTED and unreferenced,node,invariant/era-slot-cleanliness,
 SPEC-01,I7,"root is valid, and its port is DISCONNECTED; FreePort root allowed by I7(c)",node,invariant/root-port-consistency,"I7(c) (FreePort root allowed) and T1's any-port root exception are contradicted by SPEC-02 R6a/R18a and the code; the node follows the code (root is AgentPort(id,0) only)."
+SPEC-00,conventions,naming and RFC 2119 conventions of the glossary,dropped,AGENTS.md,Conventions of the retired format.
+SPEC-00,net-structures,"agent, symbol, arity, port, wire, PortRef, net, active pair, AgentId",merged,concept/net-model,Already covered by the pilot net nodes.
+SPEC-00,interaction-rules,"rules, reduction step, annihilation, commutation, erasure, void",merged,contract/interaction-rules,Already covered by the pilot rule contract.
+SPEC-00,formal-properties,"confluence, locality, linearity, universality, normal form, reduced net, vicious circle, terminating net",merged,concept/interaction-combinators,One concept; strong confluence stays in its invariant.
+SPEC-00,distribution-terms,"free ports, partition, sigma, boundary, border wire and redex, plan, C1-C3, merge, id space",merged,concept/partition-model,One vocabulary concept; conditions and merge have their own nodes.
+SPEC-00,isomorphism,isomorphism of nets,merged,invariant/fundamental-property-g1,"Defined where it is used; the checker does not rename free ports, unlike the old text."
+SPEC-00,grid-roles,"grid, node, coordinator, worker, WorkerId, round, GridMetrics, grid loop, BSP",merged,concept/grid-cycle,One concept.
+SPEC-00,reduction-machinery,redex queue and reduce_all,merged,concept/redex-queue,Already covered by the pilot queue concept.
+SPEC-00,layers,core and infrastructure layers,merged,concept/grid-cycle,Layering paragraph; encoding is not claimed as core here.
+SPEC-00,wire-terms,"transport, wire protocol, frame, message",dropped,relativist-core/src/protocol,"The code defines them; the protocol cluster (SPEC-06, 13) distils the reasons."
+SPEC-00,execution-modes,"local, distributed and direct reduction",merged,concept/grid-cycle,Code overrides: local mode runs the loop in process with no transport.
+SPEC-00,premises,argument premises P1-P6,merged,concept/distributed-determinism,One table.
+SPEC-00,encoding,"Church numeral, encoding, decoding, arithmetic net, combinator",dropped,relativist-core/src/encoding,The encoding modules define them; the data cluster (SPEC-14) distils the reasons.
+SPEC-00,benchmark-metrics,"overhead profiles, MIPS, speedup, efficiency, border and overhead ratios, break-even, scaling curve",merged,concept/benchmark-metrics,Code overrides the overhead ratio: 1 - compute/elapsed.
+SPEC-00,mapping-table,Lafont to Haskell to Rust name table,dropped,relativist-core/src/net/types.rs,A name table; the types carry the Rust names.
+SPEC-00,fundamental-property,statement of the fundamental property,merged,invariant/fundamental-property-g1,Same property as SPEC-01 G1.
+SPEC-01,D1,split then merge without reduction is the identity,node,invariant/split-merge-identity,
+SPEC-01,D1a,each agent in exactly one partition,merged,invariant/partition-conditions,Part of conditions C1-C3.
+SPEC-01,D1b,every wire classified local or border,merged,invariant/partition-conditions,Part of conditions C1-C3.
+SPEC-01,D1c,each border id in exactly two partitions,merged,invariant/partition-conditions,Part of conditions C1-C3.
+SPEC-01,D1d,split does not alter internal wires,merged,invariant/partition-conditions,Part of conditions C1-C3.
+SPEC-01,D1e,split is a pure function of net and plan,merged,contract/partition-split,Part of the split contract.
+SPEC-01,D2,a local reduction equals the same reduction in the global net,node,invariant/local-reduction-equivalence,
+SPEC-01,D2a,new agents inherit boundary connections,merged,invariant/local-reduction-equivalence,Part of D2.
+SPEC-01,D2b,no ordering between partitions,merged,invariant/local-reduction-equivalence,Part of D2.
+SPEC-01,D3,all border redexes are resolved,node,invariant/border-redex-completeness,
+SPEC-01,D3a,detection examines all cut wires,merged,invariant/border-redex-completeness,Part of D3; strict mode reduces each once per round and loops.
+SPEC-01,D3b,each border redex reduced before the next round or the result,merged,invariant/border-redex-completeness,Part of D3; strict mode reduces each once per round and loops.
+SPEC-01,D3c,iterate while new border redexes appear,merged,invariant/border-redex-completeness,Part of D3; strict mode reduces each once per round and loops.
+SPEC-01,D3d,emergent border redexes are detected,merged,invariant/border-redex-completeness,Part of D3; strict mode reduces each once per round and loops.
+SPEC-01,D4,ids created by workers are globally unique,node,invariant/distributed-id-uniqueness,
+SPEC-01,D4a,each worker generates in a non-colliding range,merged,invariant/distributed-id-uniqueness,Part of D4.
+SPEC-01,D4b,static id space partitioning recommended,merged,decision/static-id-ranges,The chosen option; code overrides the division formula.
+SPEC-01,D4c,"a remap, if used, is bijective and total",merged,decision/static-id-ranges,"Condition on the rejected option, kept in the decision."
+SPEC-01,D4d,merged net isomorphic to the one with unique ids,merged,invariant/distributed-id-uniqueness,Part of D4.
+SPEC-01,D5,each live agent belongs to exactly one partition,merged,invariant/partition-conditions,Same property as C1.
+SPEC-01,D5a,partitioner assigns each agent once,merged,invariant/partition-conditions,Same property as C1.
+SPEC-01,D5b,no ids referencing other partitions during local reduction,merged,invariant/distributed-id-uniqueness,Same mechanism as D4.
+SPEC-01,D5c,both agents of a border redex are reunited before the rule,merged,invariant/border-redex-completeness,Part of border resolution.
+SPEC-01,D6,the round cycle terminates in both BSP modes,node,invariant/grid-termination,
+SPEC-01,G1,distributed result isomorphic to sequential result,node,invariant/fundamental-property-g1,
+SPEC-04,R1,"split takes net, n, strategy and returns a plan",merged,contract/partition-split,Code takes the net by value.
+SPEC-04,R2,n == 1 returns the whole net with no borders,merged,contract/partition-split,Part of the split contract.
+SPEC-04,R3,more workers than agents gives empty partitions,test,relativist-core/src/partition/split.rs::test_split_more_workers_than_agents,
+SPEC-04,R4,split is deterministic,merged,contract/partition-split,Part of the split contract.
+SPEC-04,R5,split is pure,merged,contract/partition-split,Part of the split contract.
+SPEC-04,R6,C1 complete agent coverage,merged,invariant/partition-conditions,One conditions node.
+SPEC-04,R7,C2 complete wire coverage,merged,invariant/partition-conditions,One conditions node.
+SPEC-04,R8,C3 FreePort bijectivity,merged,invariant/partition-conditions,One conditions node.
+SPEC-04,R9,internal wires unchanged,merged,invariant/partition-conditions,One conditions node.
+SPEC-04,R10,debug assertions for C1-C3,merged,invariant/partition-conditions,Code asserts C1 and C3 only; recorded as a gap.
+SPEC-04,R11,a cut wire becomes a sentinel pair recorded in the border map,merged,contract/partition-split,Part of the split contract.
+SPEC-04,R12,border ids unique and distinct from existing free ports,node,invariant/border-ids,
+SPEC-04,R13,per-partition index from border id to local port,node,contract/free-port-index,
+SPEC-04,R14,linearity preserved at boundaries,merged,invariant/partition-conditions,Part of C3.
+SPEC-04,R15,interface free ports are not border wires,merged,invariant/border-ids,Same property as R12 and R15a.
+SPEC-04,R15a,partition carries the border id range,merged,invariant/border-ids,Same property as R12 and R15.
+SPEC-04,R16,each worker gets an exclusive id range,merged,invariant/distributed-id-uniqueness,One range story.
+SPEC-04,R17,ranges disjoint and large enough,merged,invariant/distributed-id-uniqueness,One range story.
+SPEC-04,R18,range formula u32::MAX / n,merged,decision/static-id-ranges,"Code overrides: compact ranges from next_id, max(100000, 10 x next_id)."
+SPEC-04,R19,no post-reduction remapping,merged,decision/static-id-ranges,The decision is the rationale.
+SPEC-04,R20,range exhaustion signals an error,merged,invariant/distributed-id-uniqueness,Folded into the range statement; the node describes the debug assertion.
+SPEC-04,R21,PartitionStrategy trait,merged,contract/partition-strategy,Trait contract.
+SPEC-04,R22,default contiguous strategy,merged,decision/contiguous-baseline-partitioner,"Code is contiguous chunks, not round-robin."
+SPEC-04,R23,trait admits other strategies,merged,contract/partition-strategy,Trait contract.
+SPEC-04,R24,partition queues hold only internal pairs,merged,contract/partition-split,Part of the split contract.
+SPEC-04,R25,border redexes detectable after merge,merged,invariant/border-redex-completeness,Same property as D3.
+SPEC-04,R26,split is O(A + W),dropped,contract/partition-split,No test measures it; one cost line in the split contract.
+SPEC-04,R27,plan is O(A + W + B) in space,dropped,contract/partition-split,Follows from the types; not measured.
+SPEC-04,R28,root propagation,merged,contract/partition-split,Code propagates only an agent-port root; a FreePort root is invalid (root-port-consistency).
+SPEC-05,R1,merge consumes a plan and returns net and border count,merged,contract/merge,Merge contract.
+SPEC-05,R2,no AgentId collisions between partitions,merged,invariant/distributed-id-uniqueness,Same property as D4.
+SPEC-05,R3,copy internal connections,merged,contract/merge,Merge contract.
+SPEC-05,R4,look up both ends of each border,merged,contract/merge,Merge contract.
+SPEC-05,R5,reconnect with Net::connect,merged,contract/merge,Merge contract.
+SPEC-05,R6,one side missing: discard,merged,contract/merge,Merge contract.
+SPEC-05,R7,both sides missing: discard,merged,contract/merge,Merge contract.
+SPEC-05,R8,next_id is the maximum over partitions,test,relativist-core/src/merge/core.rs::test_merge_next_id_is_max,
+SPEC-05,R9,"queue holds border redexes, partition queues discarded",merged,contract/merge,Merge contract.
+SPEC-05,R10,merge satisfies split/merge identity,merged,invariant/split-merge-identity,Same property as D1.
+SPEC-05,R11,debug invariant check after merge,merged,contract/merge,Merge contract.
+SPEC-05,R12,border redexes detected by connect,merged,invariant/border-redex-completeness,Same mechanism as D3.
+SPEC-05,R13,record border redex count per round,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R14,detection is O(B),dropped,relativist-core/src/merge/core.rs,One pass over the border map; each border is looked up per partition; not measured.
+SPEC-05,R15,reduce_all after merge unless strict,merged,decision/lenient-and-strict-bsp,The decision holds both modes.
+SPEC-05,R16,border redexes use the same reduction engine,dropped,relativist-core/src/merge/grid.rs,The code calls reduce_all or reduce_border_once from the one engine.
+SPEC-05,R17,derived redexes resolved in the same call in lenient mode,merged,decision/lenient-and-strict-bsp,Part of the lenient option.
+SPEC-05,R18,lenient reduce_all processes all queued redexes,merged,decision/lenient-and-strict-bsp,Part of the lenient option.
+SPEC-05,R19,border interactions recorded separately,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R20,index accurate before returning a partition,merged,contract/free-port-index,Index contract.
+SPEC-05,R21,lazy reconstruction by scan,merged,decision/lazy-free-port-index,The decision is the rationale.
+SPEC-05,R22,"reconnection, erasure and CON-DUP cases",merged,contract/free-port-index,Code moves an erased end to a new ERA and also recovers free-port redirects.
+SPEC-05,R23,reconstruction cost,merged,decision/lazy-free-port-index,Cost argument of the decision.
+SPEC-05,R24,run_grid runs the full cycle,merged,contract/grid-loop,One loop contract.
+SPEC-05,R25,inputs and outputs of run_grid,merged,contract/grid-loop,One loop contract.
+SPEC-05,R26,n == 1 reduces without partitioning,merged,contract/grid-loop,One loop contract.
+SPEC-05,R27,terminate at normal form,merged,contract/grid-loop,One loop contract.
+SPEC-05,R28,new round while redexes remain,merged,contract/grid-loop,One loop contract.
+SPEC-05,R29,max_rounds safeguard,merged,contract/grid-loop,One loop contract.
+SPEC-05,R30,loop converges for terminating nets,merged,invariant/grid-termination,Same property as D6.
+SPEC-05,R30a,strict BSP mode,merged,decision/lenient-and-strict-bsp,The decision holds both modes.
+SPEC-05,R31,every redex eventually reduced,merged,invariant/border-redex-completeness,Same property as D3.
+SPEC-05,R32,completeness by three mechanisms,merged,invariant/border-redex-completeness,How the property holds.
+SPEC-05,R33,operational form of P3,merged,invariant/border-redex-completeness,Statement of the node.
+SPEC-05,R34,collect GridMetrics,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R35,required metric fields,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R35a,index rebuild time,merged,contract/grid-metrics,Code adds fields and never fills index rebuild time.
+SPEC-05,R36,network metrics,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R37,WorkerRoundStats fields,merged,contract/grid-metrics,Metrics contract.
+SPEC-05,R38,merge is O(A + B),dropped,relativist-core/src/merge/core.rs,Not measured; the code is the statement.
+SPEC-05,R39,detection is O(B),dropped,relativist-core/src/merge/core.rs,Same as R14.
+SPEC-05,R40,border resolution cost can exceed B,merged,decision/lenient-and-strict-bsp,Context of the decision.
+SPEC-05,R41,full scan before declaring normal form,merged,contract/grid-loop,Code scans in debug builds only and has no release option.

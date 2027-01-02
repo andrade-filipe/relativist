@@ -33,8 +33,8 @@ One row per retired requirement or invariant. Columns: `spec,item,summary,fate,t
 
 | Column | Meaning |
 |--------|---------|
-| `spec` | `SPEC-01`, `SPEC-02`, `SPEC-03`. |
-| `item` | The old id inside that spec: `R6a`, `T1`, `I3'`. |
+| `spec` | `SPEC-00` to `SPEC-05`. |
+| `item` | The old id inside that spec: `R6a`, `T1`, `I3'`, `D4b`; for the glossary (`SPEC-00`), a term-group slug such as `premises`. |
 | `summary` | One line of what the old item said. |
 | `fate` | `node`: the content lives in node `target`. `test`: the test `target` (`path::name`) is the spec; a node only links it. `merged`: folded with other items into node `target`. `dropped`: restates what the code or type system already says, or is obsolete. |
 | `target` | Node id, or `path::test_name`, or (for `dropped`) the place that already says it. |
@@ -46,5 +46,6 @@ SPEC-02,R5,Agent has at least symbol and id,dropped,relativist-core/src/net/type
 SPEC-01,T1,every live port connected to exactly one other port,node,invariant/port-linearity,
 ```
 
-Coverage rule: every `**R...**` of SPEC-02 and SPEC-03 and every T and I invariant of SPEC-01 (sections 3.1 and 3.3)
-has exactly one row; for `node` and `merged` the item is an alias of the target node.
+Coverage rule: every `**R...**` of SPEC-02 to SPEC-05, every invariant of SPEC-01 (T, I, D and its lettered
+sub-requirements, G1) and every term group of SPEC-00 has exactly one row; for `node` and `merged` the item is an
+alias of the target node. A SPEC-00 term group is one numbered section or a set of neighbouring terms that share a fate.
