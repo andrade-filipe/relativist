@@ -18,8 +18,8 @@ status: current
 
 **Why it matters.** A reference to a removed agent is a ghost wire: the next rule would read or rewire a slot that
 belongs to nobody (or, with id recycling, to a different agent). The classic way to break it is reconnecting a saved
-`PortRef` after both agents of an annihilation were removed; the `link` guard exists for exactly this
-([[contract/interaction-rules]]).
+`PortRef` after both agents of an annihilation were removed. The rules find the other end of such a wire first, and the
+`link` guard is the last defense ([[contract/interaction-rules]]).
 
 **How it is checked.** `Net::assert_refs_valid` in debug builds, run by `assert_all_invariants` after each reduction step;
 the self-reference tests check there are no ghost slots after annihilation. The old spec also required queued pairs

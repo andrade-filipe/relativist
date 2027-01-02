@@ -17,6 +17,10 @@ verified_by:
   - relativist-core/src/reduction/rules.rs::test_interact_anni_partial_self_reference
   - relativist-core/src/reduction/rules.rs::test_self_loop_con_con_b_has_self_loop
   - relativist-core/src/reduction/rules.rs::test_self_loop_con_con_both_self_loops
+  - relativist-core/src/reduction/rules.rs::annihilation_follows_a_wire_inside_the_pair
+  - relativist-core/src/reduction/rules.rs::commutation_keeps_a_wire_inside_the_pair
+  - relativist-core/src/reduction/rules.rs::commutation_with_a_loop_on_the_dup_crosses_the_new_dups
+  - relativist-core/src/reduction/rules.rs::erasure_of_an_agent_with_a_loop_leaves_nothing
 depends_on: [contract/rule-dispatch, invariant/rule-correctness, concept/freeport-and-border]
 status: current
 ---
@@ -35,20 +39,22 @@ their auxiliary ports.
 | CON-ERA, DUP-ERA (erasure) | a new ERA on each of `a.1`, `a.2` | 2 / 2 |
 
 The cross-versus-parallel asymmetry is what makes the system universal; swapping them silently breaks every
-non-trivial reduction. **CON-DUP** creates DUPs `p`, `q` and CONs `r`, `s`. External wires: `p.0 - a.1`,
+non-trivial reduction. *Cross* and *parallel* are about port numbers: gamma-gamma is the rule that exchanges the two
+ports (Lafont 1997, section 2.1). Do not judge it by a drawing, where the lower agent is turned around, and so are
+its ports. **CON-DUP** creates DUPs `p`, `q` and CONs `r`, `s`. External wires: `p.0 - a.1`,
 `q.0 - a.2` (old CON side), `r.0 - b.1`, `s.0 - b.2` (old DUP side). Internal wires, crossed:
 `p.1 - r.1`, `p.2 - s.1`, `q.1 - r.2`, `q.2 - s.2`. Only external wires can form new redexes (up to 4 for commutation, 2 for annihilation and erasure).
 
-- **`link` is `connect` with a guard (R25).** If either end is an `AgentPort` of an already removed agent,
-  `link` does nothing. This happens when the pair's aux ports are wired to each other: the references saved before the
-  removal then point back to the two agents just removed. Without the guard, annihilation writes into their slots, leaving
-  ghost entries that violate [[invariant/reference-validity]]. In CON-CON, a partial self-reference (only `a.1 - b.2`) skips just that link.
-- **Self-loops are handled beyond the old spec.** A *self-loop* is an agent whose own aux ports are wired
-  together (`p1 - p2`), the Church(0) identity. The code special-cases it: in annihilation, if only one agent
-  loops, the *other* agent's external ports are linked to each other (a naive guarded link would leave them
-  dangling); both loop gives nothing; erasure of a looping agent creates no ERA; commutation with one loop
-  leaves two copies of the looping agent (same symbol), each attached to one external peer of the other agent;
-  with both loops nothing remains.
+- **A wire between two aux ports of the pair is a wire of the net (R25).** It can join the two agents
+  (`a.1 - b.1`) or two ports of one agent (a *self-loop*, as in the Church(0) identity). No case is special.
+  Annihilation starts at each neighbour outside the pair and follows inner wires and joins to the neighbour at
+  the other end; what closes on itself vanishes. In commutation and erasure, `link_heirs` links the principal
+  ports of the two new agents that take the places of the ends, which makes a new redex.
+- **The saved targets may name ports of the pair, and a new agent may get the id of a removed one.** Compare a
+  target with the old ports before using it as a port of the net; otherwise the wire goes to the wrong agent.
+- **`link` is `connect` with a guard.** If either end is an `AgentPort` of an already removed agent, `link` does
+  nothing. It protects [[invariant/reference-validity]] as a last defense. It is not the way to handle inner
+  wires: up to v0.23.1 the rules relied on it and lost them.
 - **`FreePort` neighbours are legal** in partitioned sub-nets; rules treat them like any `PortRef`
   ([[concept/freeport-and-border]]).
 - Rule functions assume live, normalized agents ([[contract/rule-dispatch]]); `reduce_step` guarantees it.

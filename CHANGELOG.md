@@ -56,6 +56,17 @@ Future work tracked in `docs/reference/next-steps.md`.
   happened depended on the order of the borders in the map. Up to 0.11.0, two
   borders were enough. Such a wire also counts as one border redex now, not as
   one for each border (SPEC-05 R5a).
+- **Reduction:** a rule lost the wire between two auxiliary ports of the
+  active pair, unless the wire closed on itself, so ports stayed without a wire
+  and the result could be wrong, also in a sequential run. SPEC-03 R25 asked
+  for this and is corrected (since the first version).
+- **Reduction:** a CON that met a DUP with its auxiliary ports joined left two
+  DUP closed on themselves, and not the two crossed DUP of the rule (since
+  0.20.0-pre).
+- **Reduction:** agents with their auxiliary ports joined now follow the rules
+  with no shortcut. The result is the same, but nets that have them, such as
+  the ones with Church(0), count more interactions than before, and the count
+  no longer depends on the order.
 
 ---
 
