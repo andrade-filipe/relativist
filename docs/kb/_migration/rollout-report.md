@@ -95,3 +95,78 @@ This group, with the 8 questions about the nodes that existed before it:
 - **One fact left out of both columns:** SPEC-05 says that erasure makes a border lose its end. The code moves that end to a new ERA
   agent, and the nodes say so.
 - One run is one sample: between two runs over nearly the same text, one or two facts of 58 change sides.
+
+## Group: protocol
+
+Scope: `SPEC-06-wire-protocol.md`, `SPEC-17-transport-abstraction.md`, `SPEC-18-wire-format-v2.md`,
+`SPEC-19-delta-protocol.md`. The old files were not touched.
+
+### Items by fate
+
+184 ledger rows, one per `**R...**` (SPEC-19's lettered ones included).
+
+| Fate | Count | SPEC-06 | SPEC-17 | SPEC-18 | SPEC-19 |
+|------|-------|---------|---------|---------|---------|
+| node | 0 | 0 | 0 | 0 | 0 |
+| merged | 164 | 36 | 38 | 34 | 56 |
+| test | 2 | 0 | 0 | 2 | 0 |
+| dropped | 18 | 7 | 6 | 5 | 0 |
+
+Nodes written: 13 (1 concept, 4 contracts, 1 invariant, 7 decisions). `concept/agent-id-allocation` and
+`contract/grid-metrics` gained aliases.
+
+### Size
+
+| | Words |
+|---|---|
+| Old in-scope text (four specs whole) | 33,303 |
+| New nodes, whole files | 3,483 |
+| New nodes, body only | 2,865 |
+
+Whole-file ratio: 10% of the words.
+
+### Contradictions between text and code, resolved for the code
+
+1. **Checksum** (SPEC-06 R10): `crc32fast`, the IEEE CRC-32, not CRC32C.
+2. **Frame limit** (SPEC-06 R9): 1 GiB, not 256 MiB.
+3. **Registration** (SPEC-06 R2a): `Register` is required with or without a token.
+4. **Collect timeout** (SPEC-06 R30): per worker, not per round.
+5. **Failure** (SPEC-06 R25): no `Shutdown` is sent to the other workers.
+6. **Nagle flag** (SPEC-17 R30): `--no-tcp-nodelay`.
+7. **TLS** (SPEC-17 R8): not built.
+8. **Compression threshold and zero-copy** (SPEC-18 R11, R23, R37): the flags are accepted and do not reach the send path.
+9. **Protocol version** (SPEC-18 R28, SPEC-19 R37): 7.
+10. **Delta mode** (SPEC-19): runs only in process; no command runs it. Borders are resolved from cached partitions
+    (ADR 0004) and the variants are always compiled (ADR 0003).
+11. **Coordinator-free rounds** (SPEC-19 R3-R7): only in `run_grid`, and no command turns them on.
+12. **Mint echo** (SPEC-19 R24): one per new agent, not one per request.
+13. **Streamed borders** (SPEC-19 R12b): the graph method has no caller in a run path.
+
+`contract/net-serialization` (core) described the TCP frame as a 4-byte big-endian prefix; the verification corrected it to
+point at [[contract/wire-frame]].
+
+### Gaps in tests
+
+- Delta mode: no property test over random nets, no per-round comparison of the border graph with a full merge, no network run.
+- No test that the TCP coordinator applies the per-worker collect timeout or aborts on a lost worker.
+- No test that socket buffer sizes or keepalive values match the configured numbers.
+- Complexity and performance claims are not measured.
+
+### Verification
+
+Done by an agent that did not write the nodes. Fixed in the nodes: false or overstated sentences (rejection before any
+wiring, one echo per request, in-memory backend only for tests, one extra round only for CON-DUP, streamed borders as if
+wired, the stale TCP frame), lost reasons and limits (checksum over TCP, the HVM2 port encoding set aside, Pregel/Giraph,
+the coordinator's partition cache, delta metrics not built), missing `gap:` and `verified_by` entries, and three ledger rows
+that claimed a node that did not carry them.
+
+Questions asked to the old text and to the nodes, by the method and the rule described in group 1:
+
+| | Facts | Full answers | Read |
+|---|---|---|---|
+| Old specs | 35 of 36 | 11 of 12 | 65,623 |
+| Nodes, first time | 31 of 36 | 8 of 12 | 20,341 |
+| Nodes, final text of all six groups | 35 of 36 | 11 of 12 | 23,093 |
+
+- **Found this way and put back:** that the checksum costs next to nothing, why unknown flag bits are refused, and that border changes go back to workers as deltas.
+  The last row was measured after that, so it proves less than the first.

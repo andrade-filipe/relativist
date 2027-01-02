@@ -22,5 +22,6 @@ without touching the queue. Validity is checked at dequeue ([[invariant/redex-qu
 Caveat that has bitten before: **an empty queue is necessary, not sufficient, evidence of normal form.**
 `is_reduced()` only tests `redex_queue.is_empty()`. For nets built through `connect` it is reliable; for nets
 built by deserialization or direct mutation the queue may be incomplete. The canonical normal-form check is
-to run `reduce_all` (which drains stale entries) and then see no valid pair; the counting helper
+to run `reduce_all` (which checks each pair it takes, both agents alive and joined by their principal ports, and
+drops the stale ones in silence) and then see no valid pair; the counting helper
 `count_valid_pairs` (reduction/mod.rs) prunes stale entries and is what decoders use.

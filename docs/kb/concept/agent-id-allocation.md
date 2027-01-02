@@ -2,7 +2,7 @@
 id: concept/agent-id-allocation
 type: concept
 title: AgentId allocation, recycling and distributed id ranges
-aliases: [SPEC-02/R2, SPEC-02/R10]
+aliases: [SPEC-02/R2, SPEC-02/R10, SPEC-19/R12a]
 modules: [relativist-core/src/net/core.rs, relativist-core/src/partition/]
 verified_by:
   - relativist-core/src/net/core.rs::create_agent_with_one_free_list_entry_recycles

@@ -25,4 +25,4 @@ status: current
 - `Net` derives `PartialEq`/`Eq`: that is *structural* equality and needs identical `AgentId`s. For equality up
   to id renaming use `nets_isomorphic` (bench/isomorphism); `is_behaviorally_equal` compares live set,
   root, `next_id`, redex set and free-list order while ignoring trailing disconnected slots.
-- TCP framing (4-byte big-endian length prefix) and the exact byte layout belong to the protocol layer, not here.
+- The TCP frame and its byte layout belong to the protocol layer: [[contract/wire-frame]].
