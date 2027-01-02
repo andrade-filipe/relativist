@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-04-16
-decision-makers: maintainer (Filipe Andrade)
+decision-makers: spec review agent named in the source; merged by the maintainer (Filipe Andrade)
 ---
 
 # An archived frame is told apart by validating it against both payload types
@@ -15,11 +15,13 @@ archive flag but no message tag, and SPEC-18 does not say how the receiver tells
 
 1. Validate as the `AssignPartition` archive, then as the `PartitionResult` archive.
 2. Add a sub-tag to the frame, which changes the header defined in SPEC-18 section 4.2.
+3. Use one of the reserved flag bits as the tag.
 
 ## Decision Outcome
 
-Option 1, in that fixed order. The two payload structs have different archive layouts and `rkyv::access`
-validates structure, so no header change is needed.
+Option 1, in that fixed order. The source reasons that the two payload structs have different archive layouts
+and that `rkyv::access` validates structure, so neither a header change nor a reserved bit (kept for forward
+compatibility) is worth it for an optional optimisation.
 
 ### Consequences
 

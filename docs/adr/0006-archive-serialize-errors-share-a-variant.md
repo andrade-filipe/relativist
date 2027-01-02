@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-04-16
-decision-makers: maintainer (Filipe Andrade)
+decision-makers: spec review agent named in the source; merged by the maintainer (Filipe Andrade)
 ---
 
 # `rkyv` send errors reuse `ArchiveValidationFailed`
@@ -18,8 +18,8 @@ send side.
 
 ## Decision Outcome
 
-Option 2. The failure is rare, every caller treats all `ProtocolError` values alike, and a new variant would
-have needed a spec change. The prefix keeps the two sides distinguishable in logs.
+Option 2. The failure is rare, callers at the time treated all `ProtocolError` values alike, and a new variant
+would have needed a spec change. The prefix keeps the two sides distinguishable in logs.
 
 ### Consequences
 
