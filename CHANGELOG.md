@@ -35,6 +35,11 @@ Future work tracked in `docs/reference/next-steps.md`.
   machine could take first. **If something of yours expects the old path**, or
   the coordinator and the worker run with different home folders (two users, two
   containers), pass the same `--socket-path` to both.
+- **Docker Compose:** the coordinator's port 9000 is now published on
+  `127.0.0.1` only. The Compose file sets no token, and before, a machine that
+  could reach yours could join as a worker. **If you join workers from another
+  machine through Compose**, set a token and change the published address
+  (`docs/operations/docker.md`).
 
 ### Fixed
 
