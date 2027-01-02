@@ -117,6 +117,10 @@ slots against `next_id`, weaker than the "ever assigned" wording of I3'.
 
 ## M3 verdict
 
+The maintainer was asked on 2027-01-02, in a working session, whether to retire these seven rows, which are repeated elsewhere or out
+of date, and said yes. An agent recorded it the same day on
+[issue #63](https://github.com/andrade-filipe/relativist/issues/63#issuecomment-8308864993), with the reason for each row.
+
 - M3 verdict SPEC-02/R5: agreed, 2027-01-02
 - M3 verdict SPEC-02/R15: agreed, 2027-01-02
 - M3 verdict SPEC-02/R21: agreed, 2027-01-02

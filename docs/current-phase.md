@@ -33,8 +33,6 @@ the place of #93 and #102.
 
 - Every pull request from `develop` to `main`, and when to cut the next release.
 - [ADR 0002](adr/0002-release-model.md): accept the release model.
-- The verdict on the 7 rows that the knowledge-base pilot dropped (`grep ',dropped,' docs/kb/_migration/ledger.csv`). The node
-  format was approved on 2026-12-18, but the migration of the other specs (#63) waits for this.
 - The baseline run: it spends tokens, so it needs an explicit OK with the cost shown first.
 
 ## How to read the plans
